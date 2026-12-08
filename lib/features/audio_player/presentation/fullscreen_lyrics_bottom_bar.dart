@@ -1,5 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/ui/hook_glass.dart';
 
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
@@ -85,8 +89,8 @@ class _FullscreenLyricsBottomBarState
     final playBtnFg = isLight ? Colors.white : colors.background;
 
     final inactiveTrack = isLight
-        ? Colors.black.withValues(alpha: 0.16)
-        : colors.border.withValues(alpha: 0.5);
+        ? Colors.black.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.18);
 
     final timeStyle = TextStyle(
       color: textSecondary,
@@ -95,24 +99,22 @@ class _FullscreenLyricsBottomBarState
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          top: BorderSide(
-            color: colors.border.withValues(alpha: 0.6),
-            width: 1,
+    final glassFill = isLight
+        ? Colors.white.withValues(alpha: 0.72)
+        : colors.surface.withValues(alpha: 0.74);
+    final glassBorder = isLight
+        ? Colors.black.withValues(alpha: 0.08)
+        : Colors.white.withValues(alpha: 0.14);
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Container(
+          decoration: BoxDecoration(
+            color: glassFill,
+            border: Border(top: BorderSide(color: glassBorder, width: 0.75)),
           ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
+          child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
@@ -143,17 +145,20 @@ class _FullscreenLyricsBottomBarState
                     Expanded(
                       child: SliderTheme(
                         data: SliderThemeData(
-                          trackHeight: 3.5,
+                          trackHeight: 4.5,
+                          trackShape: HookThinTrackShape(
+                            activeBoost: _dragValue != null ? 2.5 : 0,
+                          ),
                           thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
+                            enabledThumbRadius: 0,
                           ),
                           overlayShape: const RoundSliderOverlayShape(
-                            overlayRadius: 14,
+                            overlayRadius: 12,
                           ),
-                          activeTrackColor: colors.accent,
+                          activeTrackColor: textPrimary.withValues(alpha: 0.90),
                           inactiveTrackColor: inactiveTrack,
-                          thumbColor: colors.accent,
-                          overlayColor: colors.accent.withValues(alpha: 0.15),
+                          thumbColor: textPrimary,
+                          overlayColor: textPrimary.withValues(alpha: 0.12),
                         ),
                         child: Slider(
                           value: sliderVal,
@@ -354,19 +359,14 @@ class _FullscreenLyricsBottomBarState
                     const SizedBox(width: 2),
 
                     // Collapse fullscreen lyrics button
-                    IconButton(
+                    HookGlassCircleButton(
                       key: const ValueKey('player-lyrics-bottom-collapse'),
                       tooltip: strings.exitFullscreenLyrics,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 36,
-                      ),
-                      padding: EdgeInsets.zero,
-                      icon: Icon(
-                        HookIcons.fullscreenExit,
-                        size: 20,
-                        color: textSecondary,
-                      ),
+                      icon: HookIcons.fullscreenExit,
+                      color: textSecondary,
+                      isLightBackdrop: isLight,
+                      diameter: 36,
+                      iconSize: 18,
                       onPressed: () {
                         HookHaptics.tap();
                         widget.onCollapse();
@@ -377,6 +377,8 @@ class _FullscreenLyricsBottomBarState
               ),
             ],
           ),
+        ),
+        ),
         ),
       ),
     );

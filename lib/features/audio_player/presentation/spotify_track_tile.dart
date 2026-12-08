@@ -27,6 +27,7 @@ class SpotifyTrackTile extends ConsumerWidget {
   final bool showArtwork;
   final bool showSource;
   final bool isCurrent;
+  final bool artistTappable;
   final EdgeInsetsGeometry padding;
 
   const SpotifyTrackTile({
@@ -39,6 +40,7 @@ class SpotifyTrackTile extends ConsumerWidget {
     this.showArtwork = true,
     this.showSource = false,
     this.isCurrent = false,
+    this.artistTappable = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
   });
 
@@ -53,10 +55,13 @@ class SpotifyTrackTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = theme.colors;
     final strings = AppLocalizations.of(context);
-    final playing = ref.watch(currentTrackProvider);
     final isPlayingTrack =
         isCurrent ||
-        (playing?.id == track.id && playing?.source == track.source);
+        ref.watch(
+          currentTrackProvider.select(
+            (playing) => playing?.id == track.id && playing?.source == track.source,
+          ),
+        );
     final isFavorite = ref.watch(
       favoritesProvider.select(
         (tracks) => tracks.any(
@@ -73,148 +78,184 @@ class SpotifyTrackTile extends ConsumerWidget {
       ),
     );
     final duration = formatDuration(track.duration);
+    final subtitleRest = [
+      if (showSource)
+        track.source.labelFor(strings)
+      else if (track.album?.isNotEmpty == true)
+        track.album!,
+    ].where((part) => part.isNotEmpty).join(' • ');
+    final subtitleText = [
+      track.artist.trim(),
+      if (subtitleRest.isNotEmpty) subtitleRest,
+    ].where((part) => part.isNotEmpty).join(' • ');
+    final subtitleStyle = TextStyle(
+      color: colors.textSecondary,
+      fontSize: HookType.bodySmall,
+      height: 1.2,
+    );
 
     return Semantics(
       button: true,
       label: strings.trackSemantics(track.title, track.artist),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        onLongPress: () => showSpotifyTrackActions(
-          context,
-          ref,
-          theme: theme,
-          track: track,
-          onFindArtist: onFindArtist,
-        ),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: isPlayingTrack
-                ? colors.primary.withValues(alpha: 0.12)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          onLongPress: () => showSpotifyTrackActions(
+            context,
+            ref,
+            theme: theme,
+            track: track,
+            onFindArtist: onFindArtist,
           ),
-          child: Row(
-            children: [
-              if (showArtwork) ...[
-                Stack(
-                  children: [
-                    TrackArtwork(
-                      url: track.artworkUrl,
-                      artist: track.artist,
-                      title: track.title,
-                      duration: track.duration,
-                      size: 52,
-                      borderRadius: BorderRadius.circular(4),
-                      placeholderColor: colors.surface,
-                      iconColor: colors.textSecondary,
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              color: isPlayingTrack
+                  ? colors.primary.withValues(alpha: 0.09)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                if (showArtwork) ...[
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: colors.border.withValues(alpha: 0.45),
+                        width: 0.6,
+                      ),
                     ),
-                    if (isPlayingTrack)
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.48),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              HookIcons.waveform,
-                              size: 22,
-                              color: colors.primary,
+                    child: Stack(
+                      children: [
+                        TrackArtwork(
+                          url: track.artworkUrl,
+                          artist: track.artist,
+                          title: track.title,
+                          duration: track.duration,
+                          size: 48,
+                          borderRadius: BorderRadius.circular(9.5),
+                          placeholderColor: colors.surface,
+                          iconColor: colors.textSecondary,
+                        ),
+                        if (isPlayingTrack)
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.46),
+                                borderRadius: BorderRadius.circular(9.5),
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  HookIcons.waveform,
+                                  size: 20,
+                                  color: colors.primary,
+                                ),
+                              ),
                             ),
                           ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isPlayingTrack
+                              ? colors.primary
+                              : colors.textPrimary,
+                          fontSize: HookType.body,
+                          height: 1.2,
+                          fontWeight: isPlayingTrack
+                              ? FontWeight.w700
+                              : FontWeight.w600,
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 3),
+                      if (artistTappable)
+                        InteractiveArtistText(
+                          artist: track.artist,
+                          theme: theme,
+                          rest: subtitleRest,
+                          style: subtitleStyle,
+                          onArtistTap: onFindArtist != null
+                              ? (_) => onFindArtist!()
+                              : null,
+                        )
+                      else
+                        Text(
+                          subtitleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: subtitleStyle,
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isPlayingTrack
-                            ? colors.primary
-                            : colors.textPrimary,
-                        fontSize: HookType.body,
-                        height: 1.15,
-                        fontWeight: isPlayingTrack
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
+                if (isDownloaded)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Icon(
+                      HookIcons.downloadDone,
+                      color: colors.primary,
+                      size: 15,
                     ),
-                    const SizedBox(height: 3),
-                    InteractiveArtistText(
-                      artist: track.artist,
-                      theme: theme,
-                      rest: [
-                        if (showSource)
-                          track.source.labelFor(strings)
-                        else if (track.album?.isNotEmpty == true)
-                          track.album!,
-                      ].where((part) => part.isNotEmpty).join(' • '),
+                  ),
+                if (isFavorite)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Icon(
+                      HookIcons.heartFilled,
+                      color: colors.primary,
+                      size: 15,
+                    ),
+                  ),
+                if (showDuration && duration.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      duration,
                       style: TextStyle(
                         color: colors.textSecondary,
-                        fontSize: HookType.bodySmall,
-                        height: 1.15,
+                        fontSize: HookType.label,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                      onArtistTap: onFindArtist != null
-                          ? (_) => onFindArtist!()
-                          : null,
                     ),
-                  ],
-                ),
-              ),
-              if (isDownloaded)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Icon(
-                    HookIcons.downloadDone,
-                    color: colors.primary,
-                    size: 17,
+                  ),
+                const SizedBox(width: 2),
+                IconButton(
+                  tooltip: strings.trackActions,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 36,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    HookIcons.more,
+                    color: colors.textSecondary,
+                    size: 19,
+                  ),
+                  onPressed: () => showSpotifyTrackActions(
+                    context,
+                    ref,
+                    theme: theme,
+                    track: track,
+                    onFindArtist: onFindArtist,
                   ),
                 ),
-              if (isFavorite)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Icon(
-                    HookIcons.heartFilled,
-                    color: colors.primary,
-                    size: 18,
-                  ),
-                ),
-              if (showDuration && duration.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Text(
-                    duration,
-                    style: TextStyle(color: colors.textSecondary, fontSize: HookType.label),
-                  ),
-                ),
-              IconButton(
-                tooltip: strings.trackActions,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  HookIcons.more,
-                  color: colors.textSecondary,
-                  size: 21,
-                ),
-                onPressed: () => showSpotifyTrackActions(
-                  context,
-                  ref,
-                  theme: theme,
-                  track: track,
-                  onFindArtist: onFindArtist,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -289,8 +330,8 @@ Future<void> showSpotifyTrackActions(
                       artist: track.artist,
                       title: track.title,
                       duration: track.duration,
-                      size: 54,
-                      borderRadius: BorderRadius.circular(4),
+                      size: 52,
+                      borderRadius: BorderRadius.circular(10),
                       placeholderColor: colors.background,
                       iconColor: colors.textSecondary,
                     ),
@@ -309,12 +350,45 @@ Future<void> showSpotifyTrackActions(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            track.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: colors.textSecondary),
+                          const SizedBox(height: 3),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              (onFindArtist ??
+                                      () => showArtistPickerOrOpen(
+                                            context,
+                                            theme,
+                                            track.artist,
+                                          ))
+                                  .call();
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      track.artist,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: colors.textSecondary,
+                                        fontSize: HookType.bodySmall,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    HookIcons.forward,
+                                    size: 13,
+                                    color: colors.textSecondary,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
                       ),

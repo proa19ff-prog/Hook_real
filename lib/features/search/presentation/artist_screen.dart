@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/ui/hook_glass.dart';
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_tokens.dart';
 
@@ -248,6 +249,133 @@ class _InteractiveArtistTextState extends State<InteractiveArtistText> {
   }
 }
 
+/// Minimalist, unmistakable tappable artist card used in search discovery
+/// ([compact] = false) and horizontal artist strips in search results
+/// ([compact] = true).
+class HookArtistCard extends StatelessWidget {
+  const HookArtistCard({
+    super.key,
+    required this.theme,
+    required this.name,
+    this.artworkUrl = '',
+    this.sampleTrackTitle,
+    this.sampleTrackDuration,
+    this.compact = false,
+    required this.onTap,
+  });
+
+  final HookTheme theme;
+  final String name;
+  final String artworkUrl;
+  final String? sampleTrackTitle;
+  final Duration? sampleTrackDuration;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = theme.colors;
+    final radius = compact ? BorderRadius.circular(14) : HookRadius.mdAll;
+    final avatarSize = compact ? 36.0 : 62.0;
+
+    final avatar = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: colors.border.withValues(alpha: 0.5),
+          width: 0.65,
+        ),
+      ),
+      child: TrackArtwork(
+        url: artworkUrl,
+        artist: name,
+        title: sampleTrackTitle,
+        duration: sampleTrackDuration,
+        size: avatarSize,
+        borderRadius: BorderRadius.circular(avatarSize / 2),
+        placeholderColor: colors.background,
+        iconColor: colors.textSecondary,
+      ),
+    );
+
+    return Material(
+      color: colors.surface.withValues(alpha: 0.72),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: colors.border.withValues(alpha: 0.55),
+          width: 0.65,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          HookHaptics.tap();
+          onTap();
+        },
+        borderRadius: radius,
+        child: compact
+            ? Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    avatar,
+                    const SizedBox(width: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 160),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: HookType.bodySmall,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      HookIcons.forward,
+                      size: 14,
+                      color: colors.textSecondary,
+                    ),
+                  ],
+                ),
+              )
+            : SizedBox(
+                width: 106,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      avatar,
+                      const SizedBox(height: 8),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: HookType.caption + 1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
 /// All findable recordings by one artist: structured catalog discography
 /// merged with a multi-source search, playable as a list or as a wave seed.
 class ArtistScreen extends ConsumerStatefulWidget {
@@ -318,26 +446,18 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Row(
                   children: [
-                    IconButton(
+                    HookGlassCircleButton(
                       tooltip: strings.back,
-                      icon: Icon(
-                        HookIcons.back,
-                        color: colors.textPrimary,
-                      ),
+                      icon: HookIcons.back,
+                      color: colors.textPrimary,
+                      fillColor: colors.surface.withValues(alpha: 0.78),
+                      borderColor: colors.border.withValues(alpha: 0.55),
+                      diameter: 40,
+                      iconSize: 19,
                       onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        strings.goToArtist,
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: HookType.body,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -345,62 +465,116 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Center(
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: colors.border.withValues(alpha: 0.6),
+                          width: 0.8,
+                        ),
+                      ),
                       child: TrackArtwork(
                         url: artwork,
                         artist: leadTrack?.artist ?? widget.artistName,
                         title: leadTrack?.title,
                         duration: leadTrack?.duration,
-                        size: 160,
-                        borderRadius: BorderRadius.circular(80),
+                        size: 104,
+                        borderRadius: BorderRadius.circular(52),
                         placeholderColor: colors.surface,
                         iconColor: colors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 16),
                     Text(
                       widget.artistName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: colors.textPrimary,
-                        fontSize: 28,
+                        fontSize: 25,
                         height: 1.15,
-                        letterSpacing: -0.7,
+                        letterSpacing: -0.6,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       tracks == null
                           ? strings.searchingSources
                           : strings.artistTracksCount(tracks.length),
-                      style: TextStyle(color: colors.textSecondary),
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: HookType.bodySmall,
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Spacer(),
-                        IconButton.filled(
-                          tooltip: strings.waveFromArtist,
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.primary,
-                            foregroundColor: colors.onPrimary,
-                            minimumSize: const Size(54, 54),
+                        if (tracks != null && tracks.isNotEmpty) ...[
+                          FilledButton.icon(
+                            onPressed: () {
+                              HookHaptics.tap();
+                              ref
+                                  .read(queueProvider.notifier)
+                                  .playQueue(tracks, startIndex: 0);
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: colors.textPrimary,
+                              foregroundColor: colors.background,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                                vertical: 12,
+                              ),
+                            ),
+                            icon: const Icon(HookIcons.play, size: 18),
+                            label: Text(
+                              strings.play,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                          icon: const Icon(
-                            HookIcons.waveform,
-                            size: 26,
-                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        FilledButton.tonalIcon(
                           onPressed: tracks == null || tracks.isEmpty
                               ? null
-                              : () => ref
-                                  .read(queueProvider.notifier)
-                                  .startWave(tracks.first),
+                              : () {
+                                  HookHaptics.tap();
+                                  ref
+                                      .read(queueProvider.notifier)
+                                      .startWave(tracks.first);
+                                },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colors.primary.withValues(
+                              alpha: 0.14,
+                            ),
+                            foregroundColor: colors.primary,
+                            disabledBackgroundColor: colors.surface,
+                            disabledForegroundColor: colors.textSecondary,
+                            shape: StadiumBorder(
+                              side: BorderSide(
+                                color: colors.primary.withValues(alpha: 0.32),
+                                width: 0.75,
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 12,
+                            ),
+                          ),
+                          icon: const Icon(HookIcons.waveform, size: 19),
+                          label: Text(
+                            strings.waveFromArtist,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ],
                     ),
@@ -411,7 +585,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
             if (tracks != null && tracks.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
                   child: Text(
                     strings.popularTracksUpper,
                     style: TextStyle(
@@ -440,21 +614,15 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                 ),
               )
             else
-              SliverList.separated(
+              SliverList.builder(
+                itemCount: tracks.length,
                 itemBuilder: (context, index) => SpotifyTrackTile(
                   theme: widget.theme,
                   track: tracks[index],
-                  showSource: true,
                   onTap: () => ref
                       .read(queueProvider.notifier)
                       .playQueue(tracks, startIndex: index),
                 ),
-                separatorBuilder: (_, __) => Divider(
-                  height: 1,
-                  indent: 80,
-                  color: colors.border.withValues(alpha: 0.6),
-                ),
-                itemCount: tracks.length,
               ),
             const SliverToBoxAdapter(child: SizedBox(height: 60)),
           ],

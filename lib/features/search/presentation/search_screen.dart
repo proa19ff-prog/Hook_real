@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/localized_labels.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_skeleton.dart';
+import '../../../core/ui/hook_tap_scale.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../artwork/artwork_service.dart';
@@ -340,11 +341,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           fontSize: HookType.body,
         ),
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.surface.withValues(alpha: 0.78),
         prefixIcon: Icon(
           HookIcons.search,
           color: colors.textSecondary,
-          size: 22,
+          size: 20,
         ),
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: _searchController,
@@ -356,31 +357,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   icon: Icon(
                     HookIcons.close,
                     color: colors.textSecondary,
-                    size: 20,
+                    size: 18,
                   ),
                 ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: HookSpace.lg,
-          vertical: 14,
+          vertical: 13,
         ),
         border: OutlineInputBorder(
           borderRadius: HookRadius.lgAll,
           borderSide: BorderSide(
-            color: colors.border.withValues(alpha: 0.45),
-            width: 1,
+            color: colors.border.withValues(alpha: 0.55),
+            width: 0.8,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: HookRadius.lgAll,
           borderSide: BorderSide(
-            color: colors.border.withValues(alpha: 0.45),
-            width: 1,
+            color: colors.border.withValues(alpha: 0.55),
+            width: 0.8,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: HookRadius.lgAll,
-          borderSide: BorderSide(color: colors.primary, width: 1.5),
+          borderSide: BorderSide(
+            color: colors.primary.withValues(alpha: 0.85),
+            width: 1.2,
+          ),
         ),
       ),
       textInputAction: TextInputAction.search,
@@ -398,25 +402,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Expanded(
       child: Semantics(
         selected: selected,
-        child: InkWell(
-          borderRadius: HookRadius.smAll,
-          onTap: () => _changeMode(mode),
-          child: AnimatedContainer(
-            duration: HookMotion.fast,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: selected
-                  ? colors.textPrimary.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: HookRadius.smAll,
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: selected ? colors.textPrimary : colors.textSecondary,
-                fontSize: HookType.bodySmall,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        child: HookTapScale(
+          scaleDown: 0.96,
+          child: InkWell(
+            borderRadius: HookRadius.smAll,
+            onTap: () => _changeMode(mode),
+            child: AnimatedContainer(
+              duration: HookMotion.fast,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: selected
+                    ? colors.textPrimary.withValues(alpha: 0.14)
+                    : Colors.transparent,
+                borderRadius: HookRadius.smAll,
+              ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: selected ? colors.textPrimary : colors.textSecondary,
+                  fontSize: HookType.bodySmall,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ),
@@ -429,29 +436,33 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   /// live in a sheet, so the header stays a single tidy line.
   Widget _sourceFilterButton(AppLocalizations strings) {
     final colors = widget.theme.colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: 0.7),
-        borderRadius: HookRadius.mdAll,
-        border: Border.all(
-          color: colors.border.withValues(alpha: 0.35),
-          width: 1,
+    return HookTapScale(
+      scaleDown: 0.90,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface.withValues(alpha: 0.7),
+          borderRadius: HookRadius.mdAll,
+          border: Border.all(
+            color: colors.border.withValues(alpha: 0.35),
+            width: 1,
+          ),
         ),
-      ),
-      child: IconButton(
-        tooltip: _source == null
-            ? strings.allSources
-            : '${strings.allSources}: ${_source!.labelFor(strings)}',
-        visualDensity: VisualDensity.compact,
-        onPressed: _showSourceSheet,
-        icon: Badge(
-          isLabelVisible: _source != null,
-          smallSize: 7,
-          backgroundColor: colors.primary,
-          child: Icon(
-            HookIcons.filter,
-            size: 20,
-            color: _source == null ? colors.textSecondary : colors.textPrimary,
+        child: IconButton(
+          tooltip: _source == null
+              ? strings.allSources
+              : '${strings.allSources}: ${_source!.labelFor(strings)}',
+          visualDensity: VisualDensity.compact,
+          onPressed: _showSourceSheet,
+          icon: Badge(
+            isLabelVisible: _source != null,
+            smallSize: 7,
+            backgroundColor: colors.primary,
+            child: Icon(
+              HookIcons.filter,
+              size: 20,
+              color:
+                  _source == null ? colors.textSecondary : colors.textPrimary,
+            ),
           ),
         ),
       ),
@@ -624,16 +635,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     }
     if (!_hasSearched) return _buildDiscovery();
+    final resultArtists = <String, MediaTrack>{};
+    for (final track in _results.take(12)) {
+      for (final name in ArtworkService.splitArtists(track.artist)) {
+        if (name.isEmpty) continue;
+        resultArtists.putIfAbsent(name, () => track);
+        if (resultArtists.length >= 6) break;
+      }
+      if (resultArtists.length >= 6) break;
+    }
+
+    final showArtistsStrip =
+        _mode == MusicSearchMode.tracks && resultArtists.isNotEmpty;
+    final headerCount = 1 + (showArtistsStrip ? 1 : 0);
+
     return ListView.builder(
       key: const ValueKey('search-results'),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: _results.length == 1 ? 1 : _results.length + 1,
+      itemCount: _results.length == 1
+          ? headerCount
+          : _results.length + headerCount,
       itemBuilder: (_, index) {
         if (index == 0) return _buildTopResult();
-        if (index == 1) {
+        if (showArtistsStrip && index == 1) {
+          return _buildSearchArtistsStrip(resultArtists);
+        }
+        final trackHeaderIndex = headerCount;
+        if (index == trackHeaderIndex) {
           return Padding(
-            padding: const EdgeInsets.fromLTRB(12, 24, 12, 10),
+            padding: const EdgeInsets.fromLTRB(12, 18, 12, 8),
             child: Text(
               _mode == MusicSearchMode.lyrics
                   ? strings.lyricMatchesUpper
@@ -647,7 +678,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           );
         }
-        final trackIndex = index - 1;
+        final trackIndex = index - trackHeaderIndex;
         final track = _results[trackIndex];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -660,7 +691,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             if (_snippets[track] case final String snippet)
               Padding(
-                padding: const EdgeInsets.fromLTRB(80, 0, 24, 12),
+                padding: const EdgeInsets.fromLTRB(76, 0, 24, 12),
                 child: Text(
                   '«$snippet»',
                   maxLines: 3,
@@ -678,6 +709,60 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  Widget _buildSearchArtistsStrip(Map<String, MediaTrack> artists) {
+    final colors = widget.theme.colors;
+    final strings = AppLocalizations.of(context);
+    final entries = artists.entries.toList();
+    final stripHeight =
+        (MediaQuery.textScalerOf(context).scale(HookType.bodySmall) * 1.4 + 36)
+            .clamp(52.0, 76.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          child: Text(
+            strings.statsTopArtists.toUpperCase(),
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: HookType.label,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ),
+        SizedBox(
+          height: stripHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: entries.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final entry = entries[index];
+              final sample = entry.value;
+              final art = ArtworkService.instance.displayUrl(
+                    sample.artworkUrl,
+                    artist: sample.artist,
+                    title: sample.title,
+                  ) ??
+                  sample.artworkUrl;
+              return HookArtistCard(
+                theme: widget.theme,
+                name: entry.key,
+                artworkUrl: art,
+                sampleTrackTitle: sample.title,
+                sampleTrackDuration: sample.duration,
+                compact: true,
+                onTap: () => openArtistScreen(context, widget.theme, entry.key),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildTopResult() {
     final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
@@ -685,115 +770,192 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Semantics(
       button: true,
       label: strings.playTrack(track.title, track.artist),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _play(0),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.surfaceGlass,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.fromBorderSide(
-                BorderSide(color: colors.border.withValues(alpha: 0.5)),
-              ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Material(
+          color: colors.surfaceGlass,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: colors.border.withValues(alpha: 0.5),
+              width: 0.7,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _mode == MusicSearchMode.lyrics
-                      ? strings.familiarLinesUpper
-                      : strings.bestMatchUpper,
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: HookType.label,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _play(0),
+            onLongPress: () => showSpotifyTrackActions(
+              context,
+              ref,
+              theme: widget.theme,
+              track: track,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _mode == MusicSearchMode.lyrics
+                              ? strings.familiarLinesUpper
+                              : strings.bestMatchUpper,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: HookType.label,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          [
+                            track.source.labelFor(strings),
+                            SpotifyTrackTile.formatDuration(track.duration),
+                          ].where((value) => value.isNotEmpty).join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: HookType.caption,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    TrackArtwork(
-                      url: track.artworkUrl,
-                      artist: track.artist,
-                      title: track.title,
-                      duration: track.duration,
-                      size: 84,
-                      borderRadius: BorderRadius.circular(12),
-                      placeholderColor: colors.surface,
-                      iconColor: colors.textSecondary,
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            track.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: 23,
-                              height: 1.1,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.6,
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      TrackArtwork(
+                        url: track.artworkUrl,
+                        artist: track.artist,
+                        title: track.title,
+                        duration: track.duration,
+                        size: 68,
+                        borderRadius: BorderRadius.circular(12),
+                        placeholderColor: colors.surface,
+                        iconColor: colors.textSecondary,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              track.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontSize: 19,
+                                height: 1.15,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.4,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            track.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: HookType.body,
+                            const SizedBox(height: 6),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => showArtistPickerOrOpen(
+                                context,
+                                widget.theme,
+                                track.artist,
+                              ),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colors.textPrimary.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: colors.border.withValues(alpha: 0.4),
+                                    width: 0.6,
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          track.artist,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: colors.textPrimary
+                                                .withValues(alpha: 0.88),
+                                            fontSize: HookType.bodySmall,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        HookIcons.forward,
+                                        size: 13,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            [
-                              track.source.labelFor(strings),
-                              SpotifyTrackTile.formatDuration(track.duration),
-                            ].where((value) => value.isNotEmpty).join(' · '),
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: HookType.label,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colors.textPrimary,
+                        ),
+                        child: Icon(
+                          HookIcons.play,
+                          size: 20,
+                          color: colors.background,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_snippets[track] case final String snippet) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      '«$snippet»',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: HookType.body,
+                        height: 1.5,
                       ),
                     ),
                   ],
-                ),
-                if (_snippets[track] case final String snippet) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    '«$snippet»',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontSize: HookType.body,
-                      height: 1.5,
+                  if (track.source.isCatalog) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      strings.fullVersionOnPlayback,
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: HookType.caption,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-                if (track.source.isCatalog) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    strings.fullVersionOnPlayback,
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontSize: HookType.caption,
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -921,44 +1083,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 112,
+            height: 98 + MediaQuery.textScalerOf(context).scale(16),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: artistArt.length.clamp(0, 10),
-              separatorBuilder: (_, __) => const SizedBox(width: 14),
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
               itemBuilder: (context, index) {
                 final name = artistArt.keys.elementAt(index);
                 final artistTrack = artistTracks[name];
-                return GestureDetector(
+                return HookArtistCard(
+                  theme: widget.theme,
+                  name: name,
+                  artworkUrl: artistArt[name] ?? '',
+                  sampleTrackTitle: artistTrack?.title,
+                  sampleTrackDuration: artistTrack?.duration,
                   onTap: () => openArtistScreen(context, widget.theme, name),
-                  child: SizedBox(
-                    width: 76,
-                    child: Column(
-                      children: [
-                        TrackArtwork(
-                          url: artistArt[name] ?? '',
-                          artist: name,
-                          title: artistTrack?.title,
-                          duration: artistTrack?.duration,
-                          size: 68,
-                          borderRadius: BorderRadius.circular(34),
-                          placeholderColor: colors.surface,
-                          iconColor: colors.textSecondary,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.textSecondary,
-                            fontSize: HookType.caption,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 );
               },
             ),
@@ -1053,32 +1192,35 @@ class _PinnedSearchFieldDelegate extends SliverPersistentHeaderDelegate {
     // dark bar. As content scrolls underneath, smoothly introduce frosted blur and
     // a gentle boundary line so rows don't clash with the search bar.
     final progress = (shrinkOffset / 20.0).clamp(0.0, 1.0);
-    final hasBackdrop = shrinkOffset > 0 || overlapsContent;
+    final hasBackdrop = (shrinkOffset > 0 || overlapsContent) && progress > 0.02;
 
+    final bar = Container(
+      width: double.infinity,
+      height: _extent,
+      decoration: BoxDecoration(
+        color: hasBackdrop
+            ? background.withValues(alpha: 0.84 * progress)
+            : Colors.transparent,
+        border: hasBackdrop
+            ? Border(
+                bottom: BorderSide(
+                  color: borderColor.withValues(alpha: 0.25 * progress),
+                  width: 0.5,
+                ),
+              )
+            : null,
+      ),
+      child: child,
+    );
+
+    if (!hasBackdrop) return bar;
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: 16.0 * progress,
-          sigmaY: 16.0 * progress,
+          sigmaX: 10.0 * progress,
+          sigmaY: 10.0 * progress,
         ),
-        child: Container(
-          width: double.infinity,
-          height: _extent,
-          decoration: BoxDecoration(
-            color: hasBackdrop
-                ? background.withValues(alpha: 0.82 * progress)
-                : Colors.transparent,
-            border: hasBackdrop
-                ? Border(
-                    bottom: BorderSide(
-                      color: borderColor.withValues(alpha: 0.25 * progress),
-                      width: 0.5,
-                    ),
-                  )
-                : null,
-          ),
-          child: child,
-        ),
+        child: bar,
       ),
     );
   }

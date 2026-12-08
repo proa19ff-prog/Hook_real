@@ -8,8 +8,8 @@ import '../models/media_track.dart';
 import '../models/resolved_stream.dart';
 import '../../../core/diagnostics/playback_diagnostics.dart';
 import 'music_source.dart';
-import 'audio_stream_probe.dart';
 import 'youtube_http_client.dart';
+import 'youtube_innertube.dart';
 import 'youtube_proxy.dart';
 
 /// Public YouTube audio. No cookies, paid previews, downloader proxy or private
@@ -145,10 +145,7 @@ class YouTubeMusicSource implements MusicSource {
   Future<bool> checkAvailability() async {
     try {
       return await _request((_, _, proxy) async {
-        return await _resolveWithClientChain(
-              videoId: 'dQw4w9WgXcQ',
-              proxy: proxy,
-            ) !=
+        return await _resolveDirect(videoId: 'dQw4w9WgXcQ', proxy: proxy) !=
             null;
       }, const Duration(seconds: 14));
     } catch (error) {
@@ -214,9 +211,24 @@ class YouTubeMusicSource implements MusicSource {
 
   @override
   Future<List<MediaTrack>> searchTracks(String query, {int limit = 20}) async {
-    if (query.trim().isEmpty || limit <= 0) return const [];
-    return _request((client, _, _) async {
-      final results = await client.search.search(query.trim());
+    final trimmed = query.trim();
+    if (trimmed.isEmpty || limit <= 0) return const [];
+    return _request((client, transport, _) async {
+      try {
+        final musicTracks = await YouTubeInnertube.searchMusic(
+          transport,
+          trimmed,
+          limit: limit,
+        );
+        if (musicTracks.isNotEmpty) return musicTracks;
+      } catch (error) {
+        PlaybackDiagnostics.record(
+          'youtube.music_search.failed',
+          source: source.name,
+          error: error,
+        );
+      }
+      final results = await client.search.search(trimmed);
       return results
           .map(fromVideo)
           .whereType<MediaTrack>()
@@ -231,12 +243,173 @@ class YouTubeMusicSource implements MusicSource {
       return null;
     }
     return _request((_, _, proxy) async {
-      return _resolveWithClientChain(
+      return _resolveDirect(
         videoId: track.id,
         proxy: proxy,
         duration: track.duration,
       );
-    }, const Duration(seconds: 22));
+    }, const Duration(seconds: 24));
+  }
+
+  /// BitChord's order: the InnerTube client catalog first (plain URLs, no
+  /// cipher, checked mid-file), and only when every client there is refused,
+  /// the youtube_explode chain as the failsafe.
+  Future<ResolvedStream?> _resolveDirect({
+    required String videoId,
+    required String? proxy,
+    Duration? duration,
+  }) async {
+    try {
+      return await _resolveInnertube(
+        videoId: videoId,
+        proxy: proxy,
+        duration: duration,
+      );
+    } on InnertubeUnplayableException catch (error) {
+      // Removed, claimed or region-locked: no other client will differ.
+      if (!error.isClientSpecific) rethrow;
+    } catch (_) {
+      // Fall through to the failsafe below.
+    }
+    // The failsafe walks youtube_explode's own clients. When the whole
+    // InnerTube catalog was refused it rarely does better, so it gets a short
+    // leash instead of 7 s per client.
+    return _resolveWithClientChain(
+      videoId: videoId,
+      proxy: proxy,
+      duration: duration,
+    ).timeout(const Duration(seconds: 7));
+  }
+
+  static InnertubeClient? _preferredInnertube;
+
+  static List<InnertubeClient> _orderedInnertube() {
+    final preferred = _preferredInnertube;
+    const catalog = InnertubeClient.catalog;
+    if (preferred == null) return catalog;
+    return [preferred, ...catalog.where((c) => c != preferred)];
+  }
+
+  /// A hedge between clients: the preferred one starts at once, the next
+  /// joins as soon as a running one fails or every [_hedgeDelay] without an
+  /// answer. The first URL proven playable at its head and its middle wins.
+  static const _hedgeDelay = Duration(milliseconds: 900);
+
+  Future<ResolvedStream?> _resolveInnertube({
+    required String videoId,
+    required String? proxy,
+    Duration? duration,
+    bool download = false,
+  }) async {
+    final http = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 5)
+      ..idleTimeout = const Duration(seconds: 8)
+      ..findProxy = (_) => proxy == null ? 'DIRECT' : 'PROXY $proxy';
+    final clients = _orderedInnertube();
+    final done = Completer<ResolvedStream>();
+    Object? lastError;
+    var next = 0;
+    var running = 0;
+
+    void finishIfExhausted() {
+      if (!done.isCompleted && running == 0 && next >= clients.length) {
+        done.completeError(
+          lastError ?? StateError('no InnerTube client answered'),
+        );
+      }
+    }
+
+    void launch() {
+      if (done.isCompleted || _closed || next >= clients.length) return;
+      final client = clients[next++];
+      running++;
+      () async {
+        try {
+          final result = await YouTubeInnertube.player(http, client, videoId);
+          if (result.formats.isEmpty) {
+            throw StateError('no direct audio for ${client.label}');
+          }
+          final headers = client.mediaHeaders();
+          InnertubeAudioFormat? verified;
+          Object? verifyError;
+          for (final candidate in result.formats.take(2)) {
+            try {
+              await YouTubeInnertube.verifyPlayable(
+                http,
+                candidate.url,
+                headers,
+                contentLength: candidate.contentLength,
+              );
+              verified = candidate;
+              break;
+            } catch (err) {
+              verifyError = err;
+            }
+          }
+          if (verified == null) {
+            throw verifyError ?? StateError('unplayable formats for ${client.label}');
+          }
+          final format = verified;
+          if (done.isCompleted) return;
+          if (_preferredInnertube != client) {
+            PlaybackDiagnostics.record(
+              'youtube.client.selected',
+              source: source.name,
+              detail: client.label,
+            );
+          }
+          _preferredInnertube = client;
+          done.complete(
+            ResolvedStream(
+              format.url,
+              headers: headers,
+              source: source,
+              duration: duration ?? result.duration,
+              fileExtension: download ? format.fileExtension : null,
+              bitrateKbps: format.kbps,
+            ),
+          );
+        } catch (error) {
+          lastError = error;
+          PlaybackDiagnostics.record(
+            'youtube.client.failed',
+            source: source.name,
+            detail: client.label,
+            error: error,
+          );
+          // A final refusal (removed, claimed) ends the search at once.
+          if (error is InnertubeUnplayableException &&
+              !error.isClientSpecific &&
+              !done.isCompleted) {
+            done.completeError(error);
+            return;
+          }
+          launch();
+        } finally {
+          running--;
+          finishIfExhausted();
+        }
+      }();
+    }
+
+    launch();
+    final hedge = Timer.periodic(_hedgeDelay, (timer) {
+      if (done.isCompleted || next >= clients.length) {
+        timer.cancel();
+      } else {
+        launch();
+      }
+    });
+    try {
+      return await done.future.timeout(const Duration(seconds: 12));
+    } finally {
+      hedge.cancel();
+      // The losers may still be mid-request; let them run out first.
+      Future<void>.delayed(
+        const Duration(seconds: 10),
+        () => http.close(force: true),
+      );
+    }
   }
 
   /// Walks the client chain until one yields an audio stream that passes a
@@ -346,6 +519,18 @@ class YouTubeMusicSource implements MusicSource {
       return null;
     }
     return _request((_, _, proxy) async {
+      try {
+        return await _resolveInnertube(
+          videoId: track.id,
+          proxy: proxy,
+          duration: track.duration,
+          download: true,
+        );
+      } on InnertubeUnplayableException catch (error) {
+        if (!error.isClientSpecific) rethrow;
+      } catch (_) {
+        // The youtube_explode chain below is the failsafe.
+      }
       Object? failure;
       for (final ytClient in _orderedClients()) {
         if (_closed) throw StateError('YouTube source is closed');
@@ -394,7 +579,7 @@ class YouTubeMusicSource implements MusicSource {
         Error.throwWithStackTrace(failure, StackTrace.current);
       }
       return null;
-    }, const Duration(seconds: 22));
+    }, const Duration(seconds: 30));
   }
 
   /// Best full (non-HLS) default-track audio-only stream: prefer AAC in MP4
@@ -436,10 +621,11 @@ class YouTubeMusicSource implements MusicSource {
     // against another catalog source. Check only a few offered audio formats.
     for (final stream in streams.take(3)) {
       try {
-        await probeAudioStream(
+        await YouTubeInnertube.verifyPlayable(
           transport,
-          stream.url,
+          stream.url.toString(),
           headers,
+          contentLength: stream.size.totalBytes,
         ).timeout(const Duration(seconds: 8));
         return ResolvedStream(
           stream.url.toString(),

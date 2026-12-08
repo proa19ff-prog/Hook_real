@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -61,8 +62,10 @@ class DynamicShaderBackground extends StatefulWidget {
 
 class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
     with SingleTickerProviderStateMixin {
-  static const _frameInterval = Duration(
-      milliseconds: 33); // ~30 fps for smooth, battery-friendly ambient flow
+  // Subtle ambient drift needs far fewer shader passes on mobile GPUs.
+  static Duration get _frameInterval => (Platform.isAndroid || Platform.isIOS)
+      ? const Duration(milliseconds: 80)
+      : const Duration(milliseconds: 33);
 
   late final Ticker _ticker;
   final ValueNotifier<double> _time = ValueNotifier(0);

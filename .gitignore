@@ -63,3 +63,6 @@ build_win.log
 build_win_err.log
 vs_update_out.log
 vs_repair_done.txt
+.agents/
+skills-lock.json
+

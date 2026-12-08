@@ -154,7 +154,7 @@ void main() {
     expect(find.text(_track.title), findsOneWidget);
   });
 
-  testWidgets('player bar restores timecodes and volume when there is room', (
+  testWidgets('player bar restores timecodes when there is room', (
     tester,
   ) async {
     await mount(
@@ -165,7 +165,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('0:30'), findsOneWidget);
     expect(find.text('3:21'), findsOneWidget);
-    // Seek line plus the system volume slider.
+    // Both the seek line and the inline desktop volume slider return.
     expect(find.byType(Slider), findsNWidgets(2));
   });
 

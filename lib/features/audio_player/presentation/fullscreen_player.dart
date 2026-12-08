@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/localized_labels.dart';
+import '../../../core/ui/hook_glass.dart';
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
+import '../../../core/ui/hook_tap_scale.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../extractor/models/media_track.dart';
 import '../../library/presentation/library_provider.dart';
+import '../../lyrics/data/lyrics_result.dart';
 import '../../lyrics/presentation/karaoke_lyrics_view.dart';
 import '../../lyrics/presentation/lyrics_mode_selector.dart';
 import '../../search/presentation/artist_screen.dart';
@@ -198,35 +201,97 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
     required AudioPlayerService player,
   }) {
     final ambient = AmbientThemeScope.of(context);
+    final isLight = ambient?.isLight ?? !widget.theme.isDark;
     final text = ambient?.textPrimary ?? colors.textPrimary;
+    final muted = ambient?.textSecondary ?? colors.textSecondary;
 
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          // Top bar for fullscreen lyrics
+          // Top bar matching BitChord's lyrics view: compact cover + track
+          // info on the left, mode selector and exit controls on the right.
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+            padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
             child: Row(
               children: [
-                IconButton(
+                HookGlassCircleButton(
                   key: const ValueKey('player-fullscreen-lyrics-collapse-top'),
                   tooltip: strings.exitFullscreenLyrics,
-                  icon: Icon(HookIcons.collapse, color: text),
+                  icon: HookIcons.collapse,
+                  color: text,
+                  isLightBackdrop: isLight,
+                  diameter: 38,
+                  iconSize: 20,
                   onPressed: () {
                     HookHaptics.tap();
                     setState(() => _lyricsFullscreen = false);
                   },
                 ),
-                Expanded(
-                  child: Center(
-                    child: LyricsModeButton(theme: widget.theme),
+                if (track != null) ...[
+                  const SizedBox(width: 4),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isLight
+                            ? Colors.black.withValues(alpha: 0.10)
+                            : Colors.white.withValues(alpha: 0.16),
+                        width: 0.6,
+                      ),
+                    ),
+                    child: TrackArtwork(
+                      url: track.artworkUrl,
+                      artist: track.artist,
+                      title: track.title,
+                      duration: track.duration,
+                      size: 38,
+                      borderRadius: BorderRadius.circular(8),
+                      placeholderColor: colors.surface,
+                      iconColor: colors.textSecondary,
+                    ),
                   ),
-                ),
-                IconButton(
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: text,
+                            fontSize: HookType.bodySmall,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        Text(
+                          track.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: HookType.label,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else
+                  const Spacer(),
+                const SizedBox(width: 8),
+                LyricsModeButton(theme: widget.theme),
+                HookGlassCircleButton(
                   key: const ValueKey('player-fullscreen-lyrics-exit-top'),
                   tooltip: strings.exitFullscreenLyrics,
-                  icon: Icon(HookIcons.fullscreenExit, color: text),
+                  icon: HookIcons.fullscreenExit,
+                  color: text,
+                  isLightBackdrop: isLight,
+                  diameter: 38,
+                  iconSize: 19,
                   onPressed: () {
                     HookHaptics.tap();
                     setState(() => _lyricsFullscreen = false);
@@ -281,10 +346,10 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
     final track = ref.watch(currentTrackProvider);
     final source = ref.watch(playbackSourceProvider);
     final player = ref.watch(audioPlayerServiceProvider);
+    final isPlaying = ref.watch(isPlayingProvider);
     final autoHide = ref.watch(lyricsAutoHideProvider);
-    final lyrics = _showLyrics
-        ? ref.watch(trackLyricsProvider).valueOrNull
-        : null;
+    final allLyrics = ref.watch(trackLyricsProvider).valueOrNull;
+    final lyrics = _showLyrics ? allLyrics : null;
     final colors = widget.theme.colors;
 
     // Keep the header badge honest when the app comes back or the track
@@ -398,6 +463,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final ambient = AmbientThemeScope.of(context);
+                        final isLight = ambient?.isLight ?? !widget.theme.isDark;
                         final text = ambient?.textPrimary ?? colors.textPrimary;
                         final muted =
                             ambient?.textSecondary ?? colors.textSecondary;
@@ -405,169 +471,195 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                           context,
                         );
                         final header = Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-                          child: Row(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
-                                tooltip: strings.collapsePlayer,
-                                onPressed: () => Navigator.of(context).pop(),
-                                icon: Icon(HookIcons.collapse, color: text),
+                              Container(
+                                width: 36,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: text.withValues(alpha: 0.28),
+                                  borderRadius: HookRadius.pillAll,
+                                ),
                               ),
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      'Hook',
-                                      style: TextStyle(
-                                        color: text,
-                                        fontSize: HookType.heading,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  HookGlassCircleButton(
+                                    tooltip: strings.collapsePlayer,
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    icon: HookIcons.collapse,
+                                    color: text,
+                                    isLightBackdrop: isLight,
+                                    diameter: 40,
+                                    iconSize: 20,
+                                  ),
+                                  Expanded(
+                                    child: Text(
                                       sourceLabel,
+                                      textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: muted,
                                         fontSize: HookType.label,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.15,
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: isDownloaded
-                                    ? strings.removeDownload
-                                    : strings.download,
-                                onPressed: track == null || isDownloading
-                                    ? null
-                                    : () {
-                                        final notifier = ref.read(
-                                          trackDownloadsProvider.notifier,
-                                        );
-                                        if (isDownloaded) {
-                                          notifier.remove(track);
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                strings.trackRemovedFromCache,
-                                              ),
-                                              behavior:
-                                                  SnackBarBehavior.floating,
-                                            ),
-                                          );
-                                        } else {
-                                          notifier.download(track);
-                                        }
-                                      },
-                                icon: isDownloading
-                                    ? SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: text,
-                                        ),
-                                      )
-                                    : Icon(
-                                        isDownloaded
-                                            ? HookIcons.downloadDone
-                                            : HookIcons.download,
-                                        color: isDownloaded
-                                            ? colors.primary
-                                            : isFailed
-                                            ? colors.danger
-                                            : text,
-                                      ),
-                              ),
-                              // The header used to carry five icons and the
-                              // eye could not tell queue from shuffle from
-                              // download. Two verbs stay visible — download
-                              // and everything-else — and the third opens a
-                              // named menu instead of another glyph.
-                              PopupMenuButton<String>(
-                                tooltip: strings.moreActions,
-                                icon: Icon(HookIcons.moreVertical, color: text),
-                                onSelected: (value) {
-                                  if (value == 'artist' && track != null) {
-                                    showArtistPickerOrOpen(
-                                      context,
-                                      widget.theme,
-                                      track.artist,
-                                    );
-                                  }
-                                  if (value == 'queue') _showQueueSheet();
-                                  if (value == 'random') _playRandomPick();
-                                  if (value == 'fullscreen_lyrics') {
-                                    setState(() {
-                                      _showLyrics = true;
-                                      _lyricsFullscreen = true;
-                                    });
-                                  }
-                                },
-                                itemBuilder: (menuContext) => [
-                                  if (track != null)
-                                    PopupMenuItem(
-                                      value: 'artist',
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            HookIcons.social,
-                                            size: 18,
-                                            color: colors.textSecondary,
-                                          ),
-                                          const SizedBox(width: HookSpace.md),
-                                          Text(strings.goToArtist),
-                                        ],
-                                      ),
-                                    ),
-                                  if (track != null)
-                                    PopupMenuItem(
-                                      value: 'fullscreen_lyrics',
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            HookIcons.fullscreen,
-                                            size: 18,
-                                            color: colors.textSecondary,
-                                          ),
-                                          const SizedBox(width: HookSpace.md),
-                                          Text(strings.fullscreenLyrics),
-                                        ],
-                                      ),
-                                    ),
-                                  PopupMenuItem(
-                                    value: 'queue',
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          HookIcons.queue,
-                                          size: 18,
-                                          color: colors.textSecondary,
-                                        ),
-                                        const SizedBox(width: HookSpace.md),
-                                        Text(strings.queue),
-                                      ],
                                     ),
                                   ),
-                                  PopupMenuItem(
-                                    value: 'random',
-                                    enabled: !_randomBusy,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          HookIcons.dice,
-                                          size: 18,
-                                          color: colors.textSecondary,
+                                  HookGlassCircleButton(
+                                    tooltip: isDownloaded
+                                        ? strings.removeDownload
+                                        : strings.download,
+                                    onPressed: track == null || isDownloading
+                                        ? null
+                                        : () {
+                                            final notifier = ref.read(
+                                              trackDownloadsProvider.notifier,
+                                            );
+                                            if (isDownloaded) {
+                                              notifier.remove(track);
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    strings
+                                                        .trackRemovedFromCache,
+                                                  ),
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
+                                                ),
+                                              );
+                                            } else {
+                                              notifier.download(track);
+                                            }
+                                          },
+                                    icon: isDownloading
+                                        ? HookIcons.download
+                                        : isDownloaded
+                                        ? HookIcons.downloadDone
+                                        : HookIcons.download,
+                                    color: isDownloaded
+                                        ? colors.accent
+                                        : isFailed
+                                        ? colors.danger
+                                        : text,
+                                    isLightBackdrop: isLight,
+                                    diameter: 40,
+                                    iconSize: 19,
+                                  ),
+                                  PopupMenuButton<String>(
+                                    tooltip: strings.moreActions,
+                                    icon: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: isLight
+                                            ? Colors.black.withValues(
+                                                alpha: 0.07,
+                                              )
+                                            : Colors.white.withValues(
+                                                alpha: 0.13,
+                                              ),
+                                        border: Border.all(
+                                          color: isLight
+                                              ? Colors.black.withValues(
+                                                  alpha: 0.10,
+                                                )
+                                              : Colors.white.withValues(
+                                                  alpha: 0.16,
+                                                ),
+                                          width: 0.75,
                                         ),
-                                        const SizedBox(width: HookSpace.md),
-                                        Text(strings.randomPick),
-                                      ],
+                                      ),
+                                      child: Icon(
+                                        HookIcons.more,
+                                        color: text,
+                                        size: 20,
+                                      ),
                                     ),
+                                    onSelected: (value) {
+                                      if (value == 'artist' && track != null) {
+                                        showArtistPickerOrOpen(
+                                          context,
+                                          widget.theme,
+                                          track.artist,
+                                        );
+                                      }
+                                      if (value == 'queue') _showQueueSheet();
+                                      if (value == 'random') _playRandomPick();
+                                      if (value == 'fullscreen_lyrics') {
+                                        setState(() {
+                                          _showLyrics = true;
+                                          _lyricsFullscreen = true;
+                                        });
+                                      }
+                                    },
+                                    itemBuilder: (menuContext) => [
+                                      if (track != null)
+                                        PopupMenuItem(
+                                          value: 'artist',
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                HookIcons.social,
+                                                size: 18,
+                                                color: colors.textSecondary,
+                                              ),
+                                              const SizedBox(width: HookSpace.md),
+                                              Text(strings.goToArtist),
+                                            ],
+                                          ),
+                                        ),
+                                      if (track != null)
+                                        PopupMenuItem(
+                                          value: 'fullscreen_lyrics',
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                HookIcons.fullscreen,
+                                                size: 18,
+                                                color: colors.textSecondary,
+                                              ),
+                                              const SizedBox(width: HookSpace.md),
+                                              Text(strings.fullscreenLyrics),
+                                            ],
+                                          ),
+                                        ),
+                                      PopupMenuItem(
+                                        value: 'queue',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              HookIcons.queue,
+                                              size: 18,
+                                              color: colors.textSecondary,
+                                            ),
+                                            const SizedBox(width: HookSpace.md),
+                                            Text(strings.queue),
+                                          ],
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'random',
+                                        enabled: !_randomBusy,
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              HookIcons.dice,
+                                              size: 18,
+                                              color: colors.textSecondary,
+                                            ),
+                                            const SizedBox(width: HookSpace.md),
+                                            Text(strings.randomPick),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -600,20 +692,69 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                     builder: (context, bounds) {
                                       final width = (bounds.maxWidth - 48)
                                           .clamp(0.0, 420.0);
-                                      final size = (bounds.maxHeight - 16)
+                                      final size = (bounds.maxHeight - 28)
                                           .clamp(0.0, width);
+                                      final artworkScale = reduceMotion
+                                          ? 1.0
+                                          : (isPlaying ? 1.0 : 0.88);
                                       return Center(
-                                        child: TrackArtwork(
-                                          url: track.artworkUrl,
-                                          artist: track.artist,
-                                          title: track.title,
-                                          duration: track.duration,
-                                          size: size,
-                                          borderRadius: BorderRadius.circular(
-                                            12,
+                                        child: AnimatedScale(
+                                          scale: artworkScale,
+                                          duration: const Duration(
+                                            milliseconds: 360,
                                           ),
-                                          placeholderColor: colors.surface,
-                                          iconColor: colors.textSecondary,
+                                          curve: Curves.easeOutCubic,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(22),
+                                              border: Border.all(
+                                                color: isLight
+                                                    ? Colors.black.withValues(
+                                                        alpha: 0.08,
+                                                      )
+                                                    : Colors.white.withValues(
+                                                        alpha: 0.14,
+                                                      ),
+                                                width: 0.75,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(
+                                                        alpha: isPlaying
+                                                            ? 0.34
+                                                            : 0.18,
+                                                      ),
+                                                  blurRadius:
+                                                      isPlaying ? 22 : 12,
+                                                  spreadRadius: -4,
+                                                  offset: Offset(
+                                                    0,
+                                                    isPlaying ? 8 : 4,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            child: HookTapScale(
+                                              scaleDown: 0.98,
+                                              enableHaptic: true,
+                                              onTap: player.togglePlayPause,
+                                              child: TrackArtwork(
+                                                url: track.artworkUrl,
+                                                artist: track.artist,
+                                                title: track.title,
+                                                duration: track.duration,
+                                                size: size,
+                                                borderRadius:
+                                                    BorderRadius.circular(22),
+                                                placeholderColor:
+                                                    colors.surface,
+                                                iconColor:
+                                                    colors.textSecondary,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       );
                                     },
@@ -621,156 +762,232 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                           ),
                         );
                         final details = Padding(
-                          padding: const EdgeInsets.fromLTRB(28, 16, 16, 4),
-                          child: Row(
+                          padding: const EdgeInsets.fromLTRB(24, 14, 16, 4),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    SizedBox(
-                                      height:
-                                          MediaQuery.textScalerOf(context)
-                                              .scale(_showLyrics ? 18 : 24) *
-                                          1.2 *
-                                          (_showLyrics ? 1 : 2),
-                                      child: Text(
-                                        track?.title ?? strings.queueEmpty,
-                                        maxLines: _showLyrics ? 1 : 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: text,
-                                          fontSize: _showLyrics ? 18 : 24,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -0.5,
-                                          height: 1.2,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SizedBox(
+                                          height:
+                                              MediaQuery.textScalerOf(context)
+                                                  .scale(
+                                                    _showLyrics ? 18 : 22,
+                                                  ) *
+                                              1.2 *
+                                              (_showLyrics ? 1 : 2),
+                                          child: Text(
+                                            track?.title ?? strings.queueEmpty,
+                                            maxLines: _showLyrics ? 1 : 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: text,
+                                              fontSize: _showLyrics ? 18 : 22,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: -0.5,
+                                              height: 1.2,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                        const SizedBox(height: 4),
+                                        if (track != null)
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Flexible(
+                                                child: InteractiveArtistText(
+                                                  artist: track.artist,
+                                                  theme: widget.theme,
+                                                  style: TextStyle(
+                                                    color: muted,
+                                                    fontSize: HookType.body,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Icon(
+                                                HookIcons.forward,
+                                                size: 14,
+                                                color: muted.withValues(
+                                                  alpha: 0.78,
+                                                ),
+                                              ),
+                                            ],
+                                          )
+                                        else
+                                          Text(
+                                            strings.findMusicStart,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: muted,
+                                              fontSize: HookType.body,
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 6),
-                                    if (track != null)
-                                      InteractiveArtistText(
-                                        artist: track.artist,
-                                        theme: widget.theme,
-                                        style: TextStyle(
-                                          color: muted,
-                                          fontSize: HookType.body,
-                                        ),
-                                      )
-                                    else
-                                      Text(
-                                        strings.findMusicStart,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: muted,
-                                          fontSize: HookType.body,
-                                        ),
-                                      ),
-                                  ],
-                                ),
+                                  ),
+                                  HookGlassCircleButton(
+                                    tooltip: isFavorite
+                                        ? strings.removeFavorite
+                                        : strings.addFavorite,
+                                    onPressed: track == null
+                                        ? null
+                                        : () {
+                                            HookHaptics.tap();
+                                            ref
+                                                .read(
+                                                  favoritesProvider.notifier,
+                                                )
+                                                .toggleFavorite(track);
+                                          },
+                                    icon: isFavorite
+                                        ? HookIcons.heartFilled
+                                        : HookIcons.heart,
+                                    color: isFavorite ? colors.accent : text,
+                                    isLightBackdrop: isLight,
+                                    diameter: 40,
+                                    iconSize: 20,
+                                  ),
+                                  HookGlassCircleButton(
+                                    tooltip: strings.queue,
+                                    onPressed: _showQueueSheet,
+                                    icon: HookIcons.queue,
+                                    color: text,
+                                    isLightBackdrop: isLight,
+                                    diameter: 40,
+                                    iconSize: 20,
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                tooltip: isFavorite
-                                    ? strings.removeFavorite
-                                    : strings.addFavorite,
-                                onPressed: track == null
-                                    ? null
-                                    : () {
-                                        HookHaptics.tap();
-                                        ref
-                                            .read(favoritesProvider.notifier)
-                                            .toggleFavorite(track);
-                                      },
-                                icon: Icon(
-                                  isFavorite
-                                      ? HookIcons.heartFilled
-                                      : HookIcons.heart,
-                                  color: isFavorite ? colors.accent : muted,
+                              if (!_showLyrics &&
+                                  allLyrics != null &&
+                                  !allLyrics.isEmpty)
+                                _LiveLyricPreview(
+                                  lyrics: allLyrics,
+                                  textColor: text,
+                                  mutedColor: muted,
+                                  onTap: () {
+                                    HookHaptics.tap();
+                                    setState(() => _showLyrics = true);
+                                  },
                                 ),
-                              ),
                             ],
                           ),
                         );
                         final footer = Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 12,
-                            runSpacing: 8,
-                            children: [
-                              TextButton.icon(
-                                key: const ValueKey('player-lyrics-toggle'),
-                                onPressed: track == null
-                                    ? null
-                                    : () => setState(
-                                        () => _showLyrics = !_showLyrics,
-                                      ),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: _showLyrics ? text : muted,
-                                  backgroundColor: _showLyrics
-                                      ? colors.surface
-                                      : null,
-                                  minimumSize: const Size(48, 48),
-                                ),
-                                icon: Icon(
-                                  _showLyrics
-                                      ? HookIcons.disc
-                                      : HookIcons.lyrics,
-                                  size: 20,
-                                ),
-                                label: Text(
-                                  _showLyrics
-                                      ? strings.cover
-                                      : strings.karaokeLyrics,
-                                ),
-                              ),
-                              if (_showLyrics)
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                          child: HookGlassContainer(
+                            theme: widget.theme,
+                            borderRadius: HookRadius.pillAll,
+                            blurSigma: 14,
+                            fillColor: isLight
+                                ? Colors.black.withValues(alpha: 0.06)
+                                : Colors.white.withValues(alpha: 0.10),
+                            borderColor: isLight
+                                ? Colors.black.withValues(alpha: 0.09)
+                                : Colors.white.withValues(alpha: 0.14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
                                 TextButton.icon(
-                                  key: const ValueKey(
-                                    'player-lyrics-fullscreen-button',
-                                  ),
+                                  key: const ValueKey('player-lyrics-toggle'),
                                   onPressed: track == null
                                       ? null
                                       : () => setState(
-                                          () => _lyricsFullscreen = true,
+                                          () => _showLyrics = !_showLyrics,
                                         ),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: text,
-                                    backgroundColor: colors.surface,
-                                    minimumSize: const Size(48, 48),
+                                    foregroundColor: _showLyrics ? text : muted,
+                                    backgroundColor: _showLyrics
+                                        ? (isLight
+                                              ? Colors.black.withValues(
+                                                  alpha: 0.08,
+                                                )
+                                              : Colors.white.withValues(
+                                                  alpha: 0.14,
+                                                ))
+                                        : null,
+                                    shape: const StadiumBorder(),
+                                    minimumSize: const Size(48, 42),
+                                  ),
+                                  icon: Icon(
+                                    _showLyrics
+                                        ? HookIcons.disc
+                                        : HookIcons.lyrics,
+                                    size: 19,
+                                  ),
+                                  label: Text(
+                                    _showLyrics
+                                        ? strings.cover
+                                        : strings.karaokeLyrics,
+                                  ),
+                                ),
+                                if (_showLyrics)
+                                  TextButton.icon(
+                                    key: const ValueKey(
+                                      'player-lyrics-fullscreen-button',
+                                    ),
+                                    onPressed: track == null
+                                        ? null
+                                        : () => setState(
+                                            () => _lyricsFullscreen = true,
+                                          ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: text,
+                                      shape: const StadiumBorder(),
+                                      minimumSize: const Size(48, 42),
+                                    ),
+                                    icon: const Icon(
+                                      HookIcons.fullscreen,
+                                      size: 19,
+                                    ),
+                                    label: Text(strings.fullscreenLyrics),
+                                  ),
+                                TextButton.icon(
+                                  onPressed: track == null || _isChangingTrack
+                                      ? null
+                                      : () async {
+                                          setState(
+                                            () => _isChangingTrack = true,
+                                          );
+                                          try {
+                                            await ref
+                                                .read(queueProvider.notifier)
+                                                .startWave(track);
+                                          } finally {
+                                            if (mounted) {
+                                              setState(
+                                                () => _isChangingTrack = false,
+                                              );
+                                            }
+                                          }
+                                        },
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: muted,
+                                    shape: const StadiumBorder(),
+                                    minimumSize: const Size(48, 42),
                                   ),
                                   icon: const Icon(
-                                    HookIcons.fullscreen,
-                                    size: 20,
+                                    HookIcons.waveform,
+                                    size: 19,
                                   ),
-                                  label: Text(strings.fullscreenLyrics),
+                                  label: Text(strings.startWave),
                                 ),
-                              TextButton.icon(
-                                onPressed: track == null || _isChangingTrack
-                                    ? null
-                                    : () async {
-                                        setState(() => _isChangingTrack = true);
-                                        try {
-                                          await ref
-                                              .read(queueProvider.notifier)
-                                              .startWave(track);
-                                        } finally {
-                                          if (mounted) {
-                                            setState(
-                                              () => _isChangingTrack = false,
-                                            );
-                                          }
-                                        }
-                                      },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: muted,
-                                  minimumSize: const Size(48, 48),
-                                ),
-                                icon: const Icon(HookIcons.waveform, size: 20),
-                                label: Text(strings.startWave),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         );
                         final scrollLayout =
@@ -928,5 +1145,110 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
   ),
 ),
 );
+  }
+}
+
+class _LiveLyricPreview extends ConsumerWidget {
+  final LyricsResult lyrics;
+  final Color textColor;
+  final Color mutedColor;
+  final VoidCallback onTap;
+
+  const _LiveLyricPreview({
+    required this.lyrics,
+    required this.textColor,
+    required this.mutedColor,
+    required this.onTap,
+  });
+
+  String _currentLine(Duration position) {
+    if (lyrics.hasSynced) {
+      String? active;
+      for (final line in lyrics.lines) {
+        final trimmed = line.text.trim();
+        if (trimmed.isEmpty) continue;
+        if (line.startTime <= position) {
+          active = trimmed;
+        } else {
+          active ??= trimmed;
+          break;
+        }
+      }
+      if (active != null && active.isNotEmpty) return active;
+    }
+    final plain = lyrics.plainLyrics;
+    if (plain != null && plain.isNotEmpty) {
+      for (final raw in plain.split('\n')) {
+        final trimmed = raw.trim();
+        if (trimmed.isNotEmpty) return trimmed;
+      }
+    }
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final position = ref.watch(positionStreamProvider).asData?.value ?? Duration.zero;
+    final line = _currentLine(position);
+    if (line.isEmpty) return const SizedBox.shrink();
+
+    final isLight = AmbientThemeScope.of(context)?.isLight ?? false;
+    final pillFill = isLight
+        ? Colors.black.withValues(alpha: 0.06)
+        : Colors.white.withValues(alpha: 0.09);
+    final pillBorder = isLight
+        ? Colors.black.withValues(alpha: 0.09)
+        : Colors.white.withValues(alpha: 0.14);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: HookRadius.pillAll,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: pillFill,
+              borderRadius: HookRadius.pillAll,
+              border: Border.all(color: pillBorder, width: 0.7),
+            ),
+            child: Row(
+              children: [
+                Icon(HookIcons.lyrics, size: 15, color: mutedColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        ...previousChildren,
+                        if (currentChild != null) currentChild,
+                      ],
+                    ),
+                    child: Text(
+                      line,
+                      key: ValueKey(line),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor.withValues(alpha: 0.92),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(HookIcons.chevron, size: 14, color: mutedColor),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

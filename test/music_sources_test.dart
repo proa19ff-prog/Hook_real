@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hook/features/extractor/models/media_track.dart';
 import 'package:hook/features/extractor/soundcloud/soundcloud_extractor.dart';
 import 'package:hook/features/extractor/sources/audius_source.dart';
+import 'package:hook/features/extractor/sources/youtube_innertube.dart';
 import 'package:hook/features/extractor/sources/youtube_music_source.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -273,4 +274,140 @@ void main() {
       );
     },
   );
+
+  test('InnertubeClient.forStreamUrl selects matching VISIONOS and Android clients', () {
+    expect(
+      InnertubeClient.forStreamUrl(
+        'https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&cver=0.1',
+      ),
+      same(InnertubeClient.visionOs01),
+    );
+    expect(
+      InnertubeClient.forStreamUrl(
+        'https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&cver=1.02',
+      ),
+      same(InnertubeClient.visionOs),
+    );
+    expect(
+      InnertubeClient.forStreamUrl(
+        'https://rr1---sn.googlevideo.com/videoplayback?c=ANDROID&cver=20.10.38',
+      ),
+      same(InnertubeClient.android),
+    );
+    expect(
+      InnertubeClient.forStreamUrl('https://rr1---sn.googlevideo.com/videoplayback'),
+      same(InnertubeClient.visionOs01),
+    );
+  });
+
+  test('YouTubeInnertube.parseMusicSearch parses WEB_REMIX songs and filters short clips', () {
+    final json = {
+      'contents': {
+        'tabbedSearchResultsRenderer': {
+          'tabs': [
+            {
+              'tabRenderer': {
+                'content': {
+                  'sectionListRenderer': {
+                    'contents': [
+                      {
+                        'musicShelfRenderer': {
+                          'contents': [
+                            {
+                              'musicResponsiveListItemRenderer': {
+                                'playlistItemData': {'videoId': 'dQw4w9WgXcQ'},
+                                'thumbnail': {
+                                  'musicThumbnailRenderer': {
+                                    'thumbnail': {
+                                      'thumbnails': [
+                                        {
+                                          'url':
+                                              'https://lh3.googleusercontent.com/abc=w120-h120-l90-rj',
+                                        },
+                                      ],
+                                    },
+                                  },
+                                },
+                                'flexColumns': [
+                                  {
+                                    'musicResponsiveListItemFlexColumnRenderer': {
+                                      'text': {
+                                        'runs': [
+                                          {'text': 'Never Gonna Give You Up'},
+                                        ],
+                                      },
+                                    },
+                                  },
+                                  {
+                                    'musicResponsiveListItemFlexColumnRenderer': {
+                                      'text': {
+                                        'runs': [
+                                          {'text': 'Song'},
+                                          {'text': ' • '},
+                                          {'text': 'Rick Astley'},
+                                          {'text': ' • '},
+                                          {'text': 'Whenever You Need Somebody'},
+                                          {'text': ' • '},
+                                          {'text': '3:33'},
+                                        ],
+                                      },
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              'musicResponsiveListItemRenderer': {
+                                'playlistItemData': {'videoId': 'short123456'},
+                                'flexColumns': [
+                                  {
+                                    'musicResponsiveListItemFlexColumnRenderer': {
+                                      'text': {
+                                        'runs': [
+                                          {'text': 'Short Clip'},
+                                        ],
+                                      },
+                                    },
+                                  },
+                                  {
+                                    'musicResponsiveListItemFlexColumnRenderer': {
+                                      'text': {
+                                        'runs': [
+                                          {'text': 'Someone'},
+                                          {'text': ' • '},
+                                          {'text': '0:25'},
+                                        ],
+                                      },
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    final tracks = YouTubeInnertube.parseMusicSearch(json);
+    expect(tracks, hasLength(1));
+    final track = tracks.first;
+    expect(track.id, 'dQw4w9WgXcQ');
+    expect(track.title, 'Never Gonna Give You Up');
+    expect(track.artist, 'Rick Astley');
+    expect(track.album, 'Whenever You Need Somebody');
+    expect(track.duration, const Duration(minutes: 3, seconds: 33));
+    expect(
+      track.artworkUrl,
+      'https://lh3.googleusercontent.com/abc=w544-h544-l90-rj',
+    );
+    expect(track.source, TrackSource.youtubeMusic);
+  });
 }

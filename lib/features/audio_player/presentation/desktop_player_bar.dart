@@ -1,7 +1,10 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/localized_labels.dart';
+import '../../../core/ui/hook_glass.dart';
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_tokens.dart';
@@ -16,11 +19,7 @@ import 'player_state_provider.dart';
 import 'volume_control.dart';
 
 /// The bottom player bar for a wide window: track on the left, transport and a
-/// seek line in the middle, output controls on the right.
-///
-/// On a phone the same track lives in [MiniPlayer]; this version exists because
-/// a 1400px-wide window showing a 360px-wide bar with three buttons wastes the
-/// space and hides the volume entirely.
+/// slim seek line in the middle, lyrics and expand controls on the right.
 class DesktopPlayerBar extends ConsumerStatefulWidget {
   const DesktopPlayerBar({super.key, required this.theme});
 
@@ -65,154 +64,179 @@ class _DesktopPlayerBarState extends ConsumerState<DesktopPlayerBar> {
         // At that width the fixed track block and the inline volume slider would
         // squeeze the transport into an overflow, so both give way first.
         final roomy = constraints.maxWidth >= 1000;
-        return Container(
-          decoration: BoxDecoration(
-            color: colors.raised,
-            border: Border(top: BorderSide(color: colors.border)),
-          ),
-          padding: const EdgeInsets.fromLTRB(
-            HookSpace.lg,
-            HookSpace.md,
-            HookSpace.lg,
-            HookSpace.md,
-          ),
-          child: Row(
-            children: [
-              // ---- Now playing -------------------------------------------
-              _TrackBlock(
-                theme: theme,
-                track: track,
-                loading: loading,
-                width: roomy ? 260 : 176,
-                onTap: () => _openPlayer(context),
+        final isLight = !theme.isDark;
+        final disableMotion = MediaQuery.disableAnimationsOf(context);
+        final barFill = isLight
+            ? const Color(0xFFF7F7FA).withValues(alpha: 0.84)
+            : Color.alphaBlend(
+                colors.surface.withValues(alpha: 0.78),
+                Colors.black,
+              ).withValues(alpha: 0.84);
+        final rim = isLight
+            ? Colors.black.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.12);
+        return ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: disableMotion ? 0 : 20,
+              sigmaY: disableMotion ? 0 : 20,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: barFill,
+                border: Border(top: BorderSide(color: rim, width: 0.75)),
               ),
-              const SizedBox(width: HookSpace.lg),
-
-              // ---- Transport ---------------------------------------------
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _TransportIcon(
-                          theme: theme,
-                          tooltip: strings.shuffle,
-                          icon: HookIcons.shuffle,
-                          active: service.isShuffle,
-                          onPressed: service.toggleShuffle,
-                        ),
-                        const SizedBox(width: HookSpace.sm),
-                        _TransportIcon(
-                          theme: theme,
-                          tooltip: strings.previousTrack,
-                          icon: HookIcons.previous,
-                          size: 24,
-                          onPressed: service.skipToPrevious,
-                        ),
-                        const SizedBox(width: HookSpace.xs),
-                        _PlayButton(
-                          theme: theme,
-                          playing: playing,
-                          loading: loading,
-                          tooltip: playing ? strings.pause : strings.play,
-                          onPressed: service.togglePlayPause,
-                        ),
-                        const SizedBox(width: HookSpace.xs),
-                        _TransportIcon(
-                          theme: theme,
-                          tooltip: strings.next,
-                          icon: HookIcons.next,
-                          size: 24,
-                          onPressed: service.next,
-                        ),
-                        const SizedBox(width: HookSpace.sm),
-                        _TransportIcon(
-                          theme: theme,
-                          tooltip: strings.repeatPlayback,
-                          icon: service.loopMode == PlayerLoopMode.one
-                              ? HookIcons.repeatOne
-                              : HookIcons.repeat,
-                          active: service.loopMode != PlayerLoopMode.off,
-                          onPressed: service.toggleLoopMode,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: HookSpace.xs),
-                    // A narrow bar keeps the seek line and drops the readable
-                    // timecodes: scrubbing matters more than the clock.
-                    Row(
-                      children: [
-                        if (roomy)
-                          SizedBox(
-                            width: 40,
-                            child: Text(
-                              _format(shown),
-                              textAlign: TextAlign.right,
-                              style: _timeStyle(colors),
-                            ),
-                          ),
-                        if (roomy) const SizedBox(width: HookSpace.sm),
-                        Expanded(
-                          child: _SeekLine(
-                            theme: theme,
-                            value: value,
-                            max: totalMs > 0 ? totalMs : 1.0,
-                            buffered: buffered.inMilliseconds.toDouble(),
-                            enabled: totalMs > 0,
-                            onChanged: (next) =>
-                                setState(() => _dragValue = next),
-                            onChangeEnd: (next) {
-                              service.seek(
-                                Duration(milliseconds: next.round()),
-                              );
-                              setState(() => _dragValue = null);
-                            },
-                          ),
-                        ),
-                        if (roomy) const SizedBox(width: HookSpace.sm),
-                        if (roomy)
-                          SizedBox(
-                            width: 40,
-                            child: Text(
-                              _format(duration),
-                              style: _timeStyle(colors),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+              padding: const EdgeInsets.fromLTRB(
+                HookSpace.lg,
+                HookSpace.md,
+                HookSpace.lg,
+                HookSpace.md,
               ),
-              const SizedBox(width: HookSpace.lg),
-
-              // ---- Output --------------------------------------------------
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Row(
                 children: [
-                  VolumeCluster(theme: theme, sliderWidth: roomy ? 88 : 0),
-                  _TransportIcon(
+                  // ---- Now playing -------------------------------------------
+                  _TrackBlock(
                     theme: theme,
-                    tooltip: strings.volumeMixer,
-                    icon: HookIcons.mixer,
-                    onPressed: () => showVolumeMixer(context, theme: theme),
+                    track: track,
+                    loading: loading,
+                    width: roomy ? 260 : 176,
+                    onTap: () => _openPlayer(context),
                   ),
-                  _TransportIcon(
-                    theme: theme,
-                    tooltip: strings.karaokeLyrics,
-                    icon: HookIcons.lyrics,
-                    onPressed: () => _openPlayer(context, lyrics: true),
+                  const SizedBox(width: HookSpace.lg),
+
+                  // ---- Transport ---------------------------------------------
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _TransportIcon(
+                              theme: theme,
+                              tooltip: strings.shuffle,
+                              icon: HookIcons.shuffle,
+                              active: service.isShuffle,
+                              onPressed: service.toggleShuffle,
+                            ),
+                            const SizedBox(width: HookSpace.sm),
+                            _TransportIcon(
+                              theme: theme,
+                              tooltip: strings.previousTrack,
+                              icon: HookIcons.previous,
+                              size: 24,
+                              onPressed: service.skipToPrevious,
+                            ),
+                            const SizedBox(width: HookSpace.xs),
+                            _PlayButton(
+                              theme: theme,
+                              playing: playing,
+                              loading: loading,
+                              tooltip: playing ? strings.pause : strings.play,
+                              onPressed: service.togglePlayPause,
+                            ),
+                            const SizedBox(width: HookSpace.xs),
+                            _TransportIcon(
+                              theme: theme,
+                              tooltip: strings.next,
+                              icon: HookIcons.next,
+                              size: 24,
+                              onPressed: service.next,
+                            ),
+                            const SizedBox(width: HookSpace.sm),
+                            _TransportIcon(
+                              theme: theme,
+                              tooltip: strings.repeatPlayback,
+                              icon: service.loopMode == PlayerLoopMode.one
+                                  ? HookIcons.repeatOne
+                                  : HookIcons.repeat,
+                              active: service.loopMode != PlayerLoopMode.off,
+                              onPressed: service.toggleLoopMode,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: HookSpace.xs),
+                        // A narrow bar keeps the seek line and drops the readable
+                        // timecodes: scrubbing matters more than the clock.
+                        Row(
+                          children: [
+                            if (roomy)
+                              SizedBox(
+                                width: 40,
+                                child: Text(
+                                  _format(shown),
+                                  textAlign: TextAlign.right,
+                                  style: _timeStyle(colors),
+                                ),
+                              ),
+                            if (roomy) const SizedBox(width: HookSpace.sm),
+                            Expanded(
+                              child: _SeekLine(
+                                theme: theme,
+                                value: value,
+                                max: totalMs > 0 ? totalMs : 1.0,
+                                buffered: buffered.inMilliseconds.toDouble(),
+                                enabled: totalMs > 0,
+                                onChanged: (next) =>
+                                    setState(() => _dragValue = next),
+                                onChangeEnd: (next) {
+                                  service.seek(
+                                    Duration(milliseconds: next.round()),
+                                  );
+                                  setState(() => _dragValue = null);
+                                },
+                              ),
+                            ),
+                            if (roomy) const SizedBox(width: HookSpace.sm),
+                            if (roomy)
+                              SizedBox(
+                                width: 40,
+                                child: Text(
+                                  _format(duration),
+                                  style: _timeStyle(colors),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                  _TransportIcon(
+                  const SizedBox(width: HookSpace.lg),
+
+                  // ---- Output --------------------------------------------------
+                  HookGlassContainer(
                     theme: theme,
-                    tooltip: strings.openPlayer,
-                    icon: HookIcons.expand,
-                    onPressed: () => _openPlayer(context),
+                    borderRadius: HookRadius.pillAll,
+                    blurSigma: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HookSpace.xs,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TransportIcon(
+                          theme: theme,
+                          tooltip: strings.karaokeLyrics,
+                          icon: HookIcons.lyrics,
+                          onPressed: () => _openPlayer(context, lyrics: true),
+                        ),
+                        VolumeCluster(
+                          theme: theme,
+                          sliderWidth: roomy ? 84 : 0,
+                        ),
+                        _TransportIcon(
+                          theme: theme,
+                          tooltip: strings.openPlayer,
+                          icon: HookIcons.expand,
+                          onPressed: () => _openPlayer(context),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -389,9 +413,10 @@ class _SeekLine extends StatelessWidget {
           ),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+              trackHeight: 4,
+              trackShape: const HookThinTrackShape(),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
               activeTrackColor: colors.textPrimary,
               inactiveTrackColor: Colors.transparent,
               thumbColor: colors.textPrimary,

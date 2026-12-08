@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../features/extractor/models/media_track.dart';
+import '../../features/extractor/sources/googlevideo_chunk_proxy.dart';
 import '../diagnostics/playback_diagnostics.dart';
 
 class CachedTrack {
@@ -136,9 +137,16 @@ class AudioCacheManager {
       final nonce =
           '${DateTime.now().microsecondsSinceEpoch}_${_temporarySequence++}';
       temporaryFile = File('$stem.$nonce.part');
+      // googlevideo throttles a whole-file GET to playback speed; through the
+      // chunk proxy the same bytes arrive as bounded ranges at line rate.
+      var fetchUrl = streamUrl;
+      if (GoogleVideoChunkProxy.handles(streamUrl)) {
+        fetchUrl = await GoogleVideoChunkProxy.wrap(streamUrl, headers ?? {});
+        headers = null;
+      }
       final response = await _dio
           .download(
-            streamUrl,
+            fetchUrl,
             temporaryFile.path,
             cancelToken: token,
             options: Options(

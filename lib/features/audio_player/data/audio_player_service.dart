@@ -12,6 +12,7 @@ import '../../../core/storage/local_storage_service.dart';
 import '../../artwork/artwork_service.dart';
 import '../../extractor/models/media_track.dart';
 import '../../extractor/models/resolved_stream.dart';
+import '../../extractor/sources/googlevideo_chunk_proxy.dart';
 import '../../extractor/sources/remote_resolver_source.dart';
 import '../../extractor/stream_resolver.dart';
 import '../../recommendations/recommendation_service.dart';
@@ -359,21 +360,13 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   void prefetch(Iterable<MediaTrack> tracks, {int deep = 1}) {
     if (!prefetchEnabled) return;
     var resolved = 0;
-    final youtubeIds = <String>[];
     for (final track in tracks) {
       if (track.source == TrackSource.local) continue;
-      if (track.source == TrackSource.youtubeMusic) {
-        // A prefetched direct YouTube url is wasted work: the signed link is
-        // short-lived and the player resolves again on tap anyway. The server
-        // hint is worth something though — it puts the audio in server RAM.
-        youtubeIds.add(track.id);
-        continue;
-      }
+      // A prefetched direct YouTube url is wasted work: the signed link is
+      // short-lived and the player resolves again on tap anyway.
+      if (track.source == TrackSource.youtubeMusic) continue;
       if (resolved++ >= deep) continue;
       _resolveUrl(track).catchError((_) => null).ignore();
-    }
-    if (youtubeIds.isNotEmpty) {
-      _resolver.remoteSource?.warm(youtubeIds).ignore();
     }
   }
 
@@ -594,6 +587,14 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       // Load failures are handled by the synchronous retry path below, not by
       // the native event listener as well (which would start two recoveries).
       _runtimeErrorHandler = null;
+      // googlevideo throttles one open-ended read to roughly playback speed
+      // and some clients' URLs refuse wide ranges; the loopback chunk proxy
+      // fetches bounded ranges at line rate, dressed as the minting client.
+      final chunked = isRemote && GoogleVideoChunkProxy.handles(playUrl);
+      final sourceUrl = chunked
+          ? await GoogleVideoChunkProxy.wrap(playUrl, stream?.headers ?? {})
+          : playUrl;
+      if (requestId != _playRequestId) return true;
       final audioSource = isLocal
           ? AudioSource.file(
               playUrl.startsWith('file:')
@@ -602,9 +603,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
               tag: _toMediaItem(track),
             )
           : AudioSource.uri(
-              Uri.parse(playUrl),
+              Uri.parse(sourceUrl),
               tag: _toMediaItem(track),
-              headers: stream == null || stream.headers.isEmpty
+              headers: chunked || stream == null || stream.headers.isEmpty
                   ? null
                   : stream.headers,
             );

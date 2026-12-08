@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/audio_cache_manager.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_skeleton.dart';
+import '../../../core/ui/hook_tap_scale.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
@@ -327,75 +328,81 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 4,
-              ),
-              leading: PlaylistArtwork(
-                urls: tracks.map((track) => track.artworkUrl),
-                tracks: tracks,
-                size: 50,
-                borderRadius: BorderRadius.circular(10),
-                placeholderColor: colors.surface,
-                iconColor: colors.textSecondary,
-              ),
-              title: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: HookType.body,
+          child: HookTapScale(
+            scaleDown: 0.98,
+            child: Material(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
                 ),
-              ),
-              subtitle: Text(
-                strings.tracksCount(tracks.length),
-                style: TextStyle(color: colors.textSecondary, fontSize: HookType.label),
-              ),
-              trailing: PopupMenuButton<String>(
-                tooltip: strings.playlistActions,
-                icon: Icon(
-                  HookIcons.more,
-                  color: colors.textSecondary,
+                leading: PlaylistArtwork(
+                  urls: tracks.map((track) => track.artworkUrl),
+                  tracks: tracks,
+                  size: 50,
+                  borderRadius: BorderRadius.circular(10),
+                  placeholderColor: colors.surface,
+                  iconColor: colors.textSecondary,
                 ),
-                onSelected: (value) {
-                  if (value == 'play') queueNotifier.playQueue(tracks);
-                  if (value == 'delete') {
-                    ref.read(playlistsProvider.notifier).deletePlaylist(name);
-                  }
+                title: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: HookType.body,
+                  ),
+                ),
+                subtitle: Text(
+                  strings.tracksCount(tracks.length),
+                  style: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: HookType.label,
+                  ),
+                ),
+                trailing: PopupMenuButton<String>(
+                  tooltip: strings.playlistActions,
+                  icon: Icon(
+                    HookIcons.more,
+                    color: colors.textSecondary,
+                  ),
+                  onSelected: (value) {
+                    if (value == 'play') queueNotifier.playQueue(tracks);
+                    if (value == 'delete') {
+                      ref.read(playlistsProvider.notifier).deletePlaylist(name);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'play',
+                      enabled: tracks.isNotEmpty,
+                      child: Text(strings.playPlaylist),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        strings.deletePlaylist,
+                        style: TextStyle(color: widget.theme.colors.danger),
+                      ),
+                    ),
+                  ],
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PlaylistDetailScreen(
+                        theme: widget.theme,
+                        name: name,
+                        tracks: tracks,
+                      ),
+                    ),
+                  );
                 },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'play',
-                    enabled: tracks.isNotEmpty,
-                    child: Text(strings.playPlaylist),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      strings.deletePlaylist,
-                      style: TextStyle(color: widget.theme.colors.danger),
-                    ),
-                  ),
-                ],
               ),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PlaylistDetailScreen(
-                      theme: widget.theme,
-                      name: name,
-                      tracks: tracks,
-                    ),
-                  ),
-                );
-              },
             ),
           ),
         );

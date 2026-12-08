@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/localization/localized_labels.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/platform/system_volume.dart';
+import 'core/ui/hook_glass.dart';
 import 'core/ui/hook_haptics.dart';
 import 'core/ui/hook_icons.dart';
 import 'core/ui/hook_shortcuts.dart';
@@ -51,6 +53,11 @@ class HookApp extends ConsumerWidget {
       // search both muted the machine and swallowed the letter. Every binding
       // is therefore gated on "no text field has focus".
       builder: (context, child) {
+        final isDesktopPlatform =
+            defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS ||
+            HookBreakpoints.isDesktop(context);
         final tree = CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.space):
@@ -79,19 +86,22 @@ class HookApp extends ConsumerWidget {
                 HookShortcuts.whenNotTyping(
                   () => ref.read(audioPlayerServiceProvider).skipToPrevious(),
                 ),
-            // Volume needs a modifier: bare ↑/↓ belong to list navigation.
-            const SingleActivator(LogicalKeyboardKey.arrowUp, control: true):
-                HookShortcuts.whenNotTyping(
-                  () => ref.read(systemVolumeProvider.notifier).nudge(1),
-                ),
-            const SingleActivator(LogicalKeyboardKey.arrowDown, control: true):
-                HookShortcuts.whenNotTyping(
-                  () => ref.read(systemVolumeProvider.notifier).nudge(-1),
-                ),
-            const SingleActivator(LogicalKeyboardKey.keyM):
-                HookShortcuts.whenNotTyping(
-                  () => ref.read(systemVolumeProvider.notifier).toggleMute(),
-                ),
+            if (isDesktopPlatform) ...{
+              const SingleActivator(LogicalKeyboardKey.arrowUp, control: true):
+                  HookShortcuts.whenNotTyping(
+                    () => ref.read(systemVolumeProvider.notifier).nudge(1),
+                  ),
+              const SingleActivator(
+                LogicalKeyboardKey.arrowDown,
+                control: true,
+              ): HookShortcuts.whenNotTyping(
+                () => ref.read(systemVolumeProvider.notifier).nudge(-1),
+              ),
+              const SingleActivator(LogicalKeyboardKey.keyM):
+                  HookShortcuts.whenNotTyping(
+                    () => ref.read(systemVolumeProvider.notifier).toggleMute(),
+                  ),
+            },
           },
           child: Focus(autofocus: true, child: child!),
         );
@@ -130,8 +140,6 @@ class MainNavigationShell extends ConsumerStatefulWidget {
 }
 
 class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
-  static const _navigationHeight = 76.0;
-
   int _currentIndex = 0;
   int _searchFocusRequest = 0;
   bool _youtubeWarningDismissed = false;
@@ -258,18 +266,19 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
       ],
     );
 
-    return Scaffold(
-      bottomNavigationBar: desktop || keyboardOpen
-          ? null
-          : PlaybackDock(theme: theme, navigation: _buildNavigationBar(theme)),
-      body: DynamicShaderBackground(
-        theme: theme,
-        artworkUrl: ArtworkService.instance.displayUrl(
-          currentTrack?.artworkUrl ?? '',
-          artist: currentTrack?.artist,
-          title: currentTrack?.title,
-        ),
-        child: desktop
+    return DynamicShaderBackground(
+      theme: theme,
+      artworkUrl: ArtworkService.instance.displayUrl(
+        currentTrack?.artworkUrl ?? '',
+        artist: currentTrack?.artist,
+        title: currentTrack?.title,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        bottomNavigationBar: desktop || keyboardOpen
+            ? null
+            : PlaybackDock(theme: theme, navigation: _buildNavigationBar(theme)),
+        body: desktop
             ? Row(
                 children: [
                   _DesktopRail(
@@ -336,54 +345,70 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
   Widget _buildNavigationBar(HookTheme theme) {
     final strings = AppLocalizations.of(context);
     final colors = theme.colors;
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        backgroundColor: colors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        indicatorColor: colors.surface,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            color: states.contains(WidgetState.selected)
-                ? colors.textPrimary
-                : colors.textSecondary,
-            fontSize: HookType.label,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w600
-                : FontWeight.w400,
+    final isLight = !theme.isDark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: HookSpace.md + 2),
+      child: HookGlassContainer(
+        theme: theme,
+        borderRadius: BorderRadius.circular(22),
+        blurSigma: 24,
+        tintOpacity: isLight ? 0.80 : 0.72,
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            indicatorColor: isLight
+                ? Colors.black.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.14),
+            indicatorShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                color: states.contains(WidgetState.selected)
+                    ? colors.textPrimary
+                    : colors.textSecondary,
+                fontSize: HookType.caption,
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w600
+                    : FontWeight.w500,
+              ),
+            ),
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                color: states.contains(WidgetState.selected)
+                    ? colors.textPrimary
+                    : colors.textSecondary,
+                size: 22,
+              ),
+            ),
+          ),
+          child: NavigationBar(
+            height: 62,
+            selectedIndex: _currentIndex,
+            backgroundColor: Colors.transparent,
+            onDestinationSelected: (index) {
+              FocusManager.instance.primaryFocus?.unfocus();
+              HookHaptics.tap();
+              setState(() => _currentIndex = index);
+            },
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(HookIcons.home),
+                label: strings.home,
+              ),
+              NavigationDestination(
+                icon: const Icon(HookIcons.search),
+                label: strings.search,
+              ),
+              NavigationDestination(
+                icon: const Icon(HookIcons.library),
+                label: strings.library,
+              ),
+            ],
           ),
         ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? colors.textPrimary
-                : colors.textSecondary,
-            size: 24,
-          ),
-        ),
-      ),
-      child: NavigationBar(
-        height: _navigationHeight,
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          FocusManager.instance.primaryFocus?.unfocus();
-          HookHaptics.tap();
-          setState(() => _currentIndex = index);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(HookIcons.home),
-            label: strings.home,
-          ),
-          NavigationDestination(
-            icon: const Icon(HookIcons.search),
-            label: strings.search,
-          ),
-          NavigationDestination(
-            icon: const Icon(HookIcons.library),
-            label: strings.library,
-          ),
-        ],
       ),
     );
   }
@@ -423,42 +448,56 @@ class _DesktopRail extends StatelessWidget {
       final selected = index == value;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: HookSpace.sm),
-        child: Material(
-          color: selected ? colors.wash : Colors.transparent,
-          borderRadius: HookRadius.mdAll,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: HookRadius.mdAll,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HookSpace.md,
-                vertical: HookSpace.md,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    icon,
-                    size: 22,
-                    color: selected ? colors.textPrimary : colors.textSecondary,
-                  ),
-                  const SizedBox(width: HookSpace.md),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: selected
-                            ? colors.textPrimary
-                            : colors.textSecondary,
-                        fontSize: HookType.bodySmall,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: selected
+                ? colors.textPrimary.withValues(alpha: 0.09)
+                : Colors.transparent,
+            borderRadius: HookRadius.pillAll,
+            border: selected
+                ? Border.all(
+                    color: colors.border.withValues(alpha: 0.55),
+                    width: 0.7,
+                  )
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: HookRadius.pillAll,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: HookRadius.pillAll,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HookSpace.md,
+                  vertical: HookSpace.md,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      size: 21,
+                      color: selected ? colors.textPrimary : colors.textSecondary,
+                    ),
+                    const SizedBox(width: HookSpace.md),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selected
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                          fontSize: HookType.bodySmall,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

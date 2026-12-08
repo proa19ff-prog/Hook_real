@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/platform/system_volume.dart';
+import '../../../core/ui/hook_glass.dart';
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_tokens.dart';
@@ -414,9 +415,10 @@ class VolumeCluster extends ConsumerWidget {
             width: sliderWidth,
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                trackHeight: 3.5,
+                trackShape: const HookThinTrackShape(),
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 11),
                 activeTrackColor: colors.textPrimary,
                 inactiveTrackColor: colors.textPrimary.withValues(alpha: 0.16),
                 thumbColor: colors.textPrimary,

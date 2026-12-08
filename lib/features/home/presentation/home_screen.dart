@@ -4,7 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ui/hook_glass.dart';
 import '../../../core/ui/hook_icons.dart';
+import '../../../core/ui/hook_tap_scale.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
@@ -86,17 +88,15 @@ class HomeScreen extends ConsumerWidget {
                         // nobody could tell apart; it now lives inside
                         // settings, where the rest of the appearance options
                         // already are.
-                        IconButton(
+                        HookGlassCircleButton(
                           key: const ValueKey('home-settings-button'),
                           tooltip: strings.settings,
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          icon: Icon(
-                            HookIcons.settings,
-                            color: colors.textSecondary,
-                          ),
+                          icon: HookIcons.settings,
+                          color: colors.textPrimary,
+                          fillColor: colors.surface.withValues(alpha: 0.72),
+                          borderColor: colors.border.withValues(alpha: 0.6),
+                          diameter: 44,
+                          iconSize: 20,
                           onPressed: () => Navigator.of(context).push(
                             PageRouteBuilder<void>(
                               pageBuilder: (_, __, ___) =>
@@ -129,32 +129,48 @@ class HomeScreen extends ConsumerWidget {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Material(
-                            color: colors.surface,
-                            borderRadius: HookRadius.lgAll,
-                            child: InkWell(
-                              borderRadius: HookRadius.lgAll,
-                              onTap: onOpenSearch,
-                              child: Padding(
-                                padding: const EdgeInsets.all(HookSpace.lg),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      HookIcons.search,
-                                      color: colors.textSecondary,
-                                      size: 22,
+                          child: HookTapScale(
+                            scaleDown: 0.98,
+                            child: HookGlassContainer(
+                              theme: theme,
+                              borderRadius: HookRadius.pillAll,
+                              blurSigma: 0,
+                              fillColor: colors.surface.withValues(alpha: 0.72),
+                              borderColor: colors.border.withValues(
+                                alpha: 0.55,
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: HookRadius.pillAll,
+                                  onTap: onOpenSearch,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: HookSpace.lg,
+                                      vertical: 14,
                                     ),
-                                    const SizedBox(width: HookSpace.md),
-                                    Expanded(
-                                      child: Text(
-                                        strings.homeSearchHint,
-                                        style: TextStyle(
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          HookIcons.search,
                                           color: colors.textSecondary,
-                                          fontSize: HookType.body,
+                                          size: 20,
                                         ),
-                                      ),
+                                        const SizedBox(width: HookSpace.md),
+                                        Expanded(
+                                          child: Text(
+                                            strings.homeSearchHint,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: colors.textSecondary,
+                                              fontSize: HookType.body,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -198,48 +214,63 @@ class HomeScreen extends ConsumerWidget {
                           final track = recent[index];
                           return SizedBox(
                             width: 144,
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: HookRadius.mdAll,
-                                onTap: () => ref
-                                    .read(queueProvider.notifier)
-                                    .playQueue(recent, startIndex: index),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    TrackArtwork(
-                                      url: track.artworkUrl,
-                                      artist: track.artist,
-                                      title: track.title,
-                                      duration: track.duration,
-                                      size: 144,
-                                      borderRadius: HookRadius.mdAll,
-                                      placeholderColor: colors.surface,
-                                      iconColor: colors.textSecondary,
-                                    ),
-                                    const SizedBox(height: HookSpace.sm),
-                                    Text(
-                                      track.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: colors.textPrimary,
-                                        fontSize: HookType.body,
-                                        fontWeight: FontWeight.w600,
+                            child: HookTapScale(
+                              scaleDown: 0.96,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: HookRadius.mdAll,
+                                  onTap: () => ref
+                                      .read(queueProvider.notifier)
+                                      .playQueue(recent, startIndex: index),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: HookRadius.mdAll,
+                                          border: Border.all(
+                                            color: colors.border.withValues(
+                                              alpha: 0.55,
+                                            ),
+                                            width: 0.65,
+                                          ),
+                                        ),
+                                        child: TrackArtwork(
+                                          url: track.artworkUrl,
+                                          artist: track.artist,
+                                          title: track.title,
+                                          duration: track.duration,
+                                          size: 144,
+                                          borderRadius: HookRadius.mdAll,
+                                          placeholderColor: colors.surface,
+                                          iconColor: colors.textSecondary,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: HookSpace.hair),
-                                    Text(
-                                      track.artist,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: colors.textSecondary,
-                                        fontSize: HookType.label,
+                                      const SizedBox(height: HookSpace.sm),
+                                      Text(
+                                        track.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: colors.textPrimary,
+                                          fontSize: HookType.body,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: HookSpace.hair),
+                                      Text(
+                                        track.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: colors.textSecondary,
+                                          fontSize: HookType.label,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -345,11 +376,12 @@ class _WaveField extends ConsumerWidget {
         HookSpace.xl,
         0,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: HookRadius.xlAll,
-        ),
+      child: HookGlassContainer(
+        theme: theme,
+        borderRadius: HookRadius.xlAll,
+        blurSigma: 18,
+        fillColor: colors.surface.withValues(alpha: 0.74),
+        borderColor: colors.border.withValues(alpha: 0.6),
         padding: const EdgeInsets.all(HookSpace.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,7 +587,8 @@ class _WavePainter extends CustomPainter {
     final phase = motion.value * math.pi * 2;
     for (var layer = 0; layer < 4; layer++) {
       final path = Path();
-      for (var x = 0.0; x <= size.width; x += 2) {
+      final step = size.width >= 600 ? 3.0 : 5.0;
+      for (var x = 0.0; x <= size.width; x += step) {
         final t = x / math.max(1, size.width);
         final envelope = math.pow(math.sin(t * math.pi), 1.4);
         final y =
@@ -753,26 +786,30 @@ class _HomeRandomButtonState extends ConsumerState<_HomeRandomButton> {
   Widget build(BuildContext context) {
     final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
-    return Material(
-      color: colors.surface,
-      borderRadius: HookRadius.lgAll,
-      child: InkWell(
+    return HookTapScale(
+      scaleDown: 0.90,
+      enableHaptic: true,
+      child: Material(
+        color: colors.surface,
         borderRadius: HookRadius.lgAll,
-        onTap: _isLoading ? null : _playRandom,
-        child: Tooltip(
-          message: strings.randomPick,
-          child: Padding(
-            padding: const EdgeInsets.all(HookSpace.lg),
-            child: _isLoading
-                ? SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colors.accent,
-                    ),
-                  )
-                : Icon(HookIcons.shuffle, color: colors.accent, size: 22),
+        child: InkWell(
+          borderRadius: HookRadius.lgAll,
+          onTap: _isLoading ? null : _playRandom,
+          child: Tooltip(
+            message: strings.randomPick,
+            child: Padding(
+              padding: const EdgeInsets.all(HookSpace.lg),
+              child: _isLoading
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.accent,
+                      ),
+                    )
+                  : Icon(HookIcons.shuffle, color: colors.accent, size: 22),
+            ),
           ),
         ),
       ),
