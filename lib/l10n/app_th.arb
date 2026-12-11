@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "เพลงที่อยากกลับมาฟังจะอยู่ที่นี่",
   "tracksCount": "{count, plural, other{{count} เพลง}}",
   "homeSearchHint": "เพลง ศิลปิน หรือเนื้อร้อง",
+  "mixes": "มิกซ์",
+  "mixesDetail": "จัดตามรสนิยมของคุณ",
+  "mixSupermix": "ซูเปอร์มิกซ์",
+  "mixWeekly": "มิกซ์ประจำสัปดาห์",
+  "mixThrowback": "ย้อนวันวาน",
+  "mixEnergy": "พลังงาน",
+  "mixNight": "ไนท์ไดรฟ์",
+  "mixChill": "ชิล",
   "searchUpper": "ค้นหา",
   "findFirstTrack": "หาเพลงแรกของคุณ",
   "continuationAfter": "เพลงเพิ่มเติมหลังจาก {artist}",
@@ -258,13 +266,25 @@
   "waveLoading": "กำลังค้นหาเพลงที่คล้ายกัน…",
   "sleepTimer": "ตัวตั้งเวลานอน",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "จนจบเพลง",
   "sleepCancel": "ปิด",
   "dislike": "ไม่ชอบ",
   "dislikeRemove": "ลบจากรายการซ่อน",
   "dislikeSaved": "ซ่อนแล้ว: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "ส่งออก CSV",
   "playlistExported": "ส่งออกเพลย์ลิสต์แล้ว",
   "exportFailed": "ส่งออกไม่สำเร็จ",
@@ -276,7 +296,13 @@
   "statsTopArtists": "ศิลปินยอดนิยม",
   "statsTopTracks": "เพลงยอดนิยม",
   "resumeTitle": "เล่นต่อบน {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "หน้าต่างค้างไว้ด้านบน",
   "randomPick": "สุ่มเพลงสำหรับคุณ",
   "accountCaption": "ซิงก์คลังเพลงของคุณระหว่างอุปกรณ์",
@@ -292,7 +318,13 @@
   "syncNow": "ซิงก์ตอนนี้",
   "syncing": "กำลังซิงก์…",
   "syncedAt": "ซิงก์แล้ว: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "ยังไม่เคยซิงก์",
   "errorNicknameTaken": "ชื่อเล่นนี้ถูกใช้แล้ว",
   "errorNicknameInvalid": "ชื่อเล่น: 3–20 ตัวอักษร, ตัวอักษร/ตัวเลข/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "ไม่มีการเชื่อมต่อ",
   "errorServer": "ข้อผิดพลาดเซิร์ฟเวอร์ ลองอีกครั้งภายหลัง",
   "currentVersion": "เวอร์ชัน {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "ตรวจสอบอัปเดต",
   "checkingForUpdates": "กำลังตรวจสอบ…",
   "upToDate": "คุณใช้เวอร์ชันล่าสุดแล้ว",
   "updateAvailable": "เวอร์ชัน {version} พร้อมใช้งาน",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "กำลังดาวน์โหลดอัปเดต…",
   "installUpdate": "ติดตั้ง",
   "updateCheckFailed": "ตรวจสอบอัปเดตไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต",
   "installPermissionNeeded": "อนุญาตให้ Hook ติดตั้งแอปแล้วแตะติดตั้งอีกครั้ง",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "ดาวน์โหลด",
   "downloading": "กำลังดาวน์โหลด…",
   "downloaded": "ดาวน์โหลดแล้ว",
@@ -591,7 +641,13 @@
   "waveFromArtist": "คลื่นจากศิลปิน",
   "popularTracksUpper": "เพลงยอดนิยม",
   "artistTracksCount": "{count, plural, =0{ยังไม่มีเพลง} other{{count} เพลง}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "ระดับเสียง",
   "systemVolume": "ระบบ",
   "appVolume": "ระดับ Hook",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "ไฟล์นีไม่ใช่เซสชันที่ลงชื่อเข้าใช้ แทร็ก 18+ จึงยังเล่นไม่ได้ ลงชื่อเข้าใช้ YouTube ด้วยบัญชีที่ยืนยันอายุแล้วและส่งออกใหม่",
   "cookieStatusUnreachable": "เซิร์ฟเวอร์ไม่ตอบสนอง",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "ซิงก์ทีละพยางค์",
+  "returnToCurrentLine": "กลับไปยังบรรทัดปัจจุบัน",
+  "lyricsPaused": "หยุดชั่วคราว",
+  "lyricsCopyLine": "คัดลอกบรรทัด",
+  "lyricsShareQuote": "แชร์ท่อนเพลง",
+  "lyricsSyncToHere": "ซิงก์บรรทัดนี้กับเวลาปัจจุบัน",
+  "lyricsSeekToLine": "ข้ามไปยังบรรทัดนี้",
+  "lyricsCopied": "คัดลอกบรรทัดแล้ว",
+  "lyricsSyncedHere": "จัดเนื้อเพลงให้ตรงกับบรรทัดนี้แล้ว",
+  "lyricsSongwriters": "ผู้แต่ง: {names}",
+  "songPartIntro": "อินโทร",
+  "songPartVerse": "ท่อนร้อง",
+  "songPartPreChorus": "ก่อนท่อนฮุก",
+  "songPartChorus": "ท่อนฮุก",
+  "songPartBridge": "บริดจ์",
+  "songPartOutro": "เอาท์โทร",
+  "songPartSolo": "โซโล่"
 }

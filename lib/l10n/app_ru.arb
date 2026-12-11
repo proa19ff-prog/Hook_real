@@ -47,9 +47,21 @@
   "youtubeAccountMore": "Загрузить ещё",
   "youtubeAccountPreview": "Подготовить импорт",
   "youtubeAccountProgress": "Получено треков: {count}",
-  "@youtubeAccountProgress": {"placeholders": {"count": {"type": "int"}}},
+  "@youtubeAccountProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "youtubeAccountUnavailableTracks": "Недоступных записей пропущено: {count}. Они не заменяются другими треками.",
-  "@youtubeAccountUnavailableTracks": {"placeholders": {"count": {"type": "int"}}},
+  "@youtubeAccountUnavailableTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "youtubeAccountSetup": "Настройка входа",
   "youtubeAccountSetupBody": "Разработчику необходимо включить YouTube Data API v3 в Google Cloud, создать OAuth-клиент Android для com.hook.music с SHA-1 ключа установленной сборки и настроить экран согласия. Для режима тестирования добавить разрешённых пользователей. Инструкция: docs/YOUTUBE_ACCOUNT_SETUP.md. Пароль, client_secret и чужие токены в приложение не добавляются.",
   "youtubeAccountConfigError": "Вход не настроен для этой сборки. Проверьте OAuth-клиент Android, package name, SHA-1 и разрешённых тестовых пользователей в Google Cloud.",
@@ -92,17 +104,43 @@
   "themeSettings": "Настройки оформления",
   "onYourAir": "В вашем эфире",
   "recentSignals": "{count, plural, =0{Нет последних сигналов} one{{count} последний сигнал} few{{count} последних сигнала} many{{count} последних сигналов} other{{count} последних сигнала}}",
-  "@recentSignals": {"placeholders": {"count": {"type": "int"}}},
+  "@recentSignals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "collectionWaiting": "Коллекция ждёт",
   "saved": "Сохранённые",
   "collectionEmptyDetail": "Здесь останется то, к чему хочется вернуться",
   "tracksCount": "{count, plural, one{{count} трек} few{{count} трека} many{{count} треков} other{{count} трека}}",
-  "@tracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@tracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "homeSearchHint": "Трек, артист или слова песни",
+  "mixes": "Миксы",
+  "mixesDetail": "Собраны под ваш вкус",
+  "mixSupermix": "Супермикс",
+  "mixWeekly": "Микс недели",
+  "mixThrowback": "Ностальгия",
+  "mixEnergy": "Энергия",
+  "mixNight": "Ночной драйв",
+  "mixChill": "Чилл",
   "searchUpper": "ПОИСК",
   "findFirstTrack": "Найдите первый трек",
   "continuationAfter": "Продолжение после {artist}",
-  "@continuationAfter": {"placeholders": {"artist": {"type": "String"}}},
+  "@continuationAfter": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "chooseTrackWaveDetail": "Выберите трек — и соберём волну в его настроении.",
   "continueWaveLabel": "ПРОДОЛЖИМ / 01",
   "yourWaveLabel": "ВАША ВОЛНА / 01",
@@ -132,7 +170,16 @@
   "lyricMatchesUpper": "СОВПАДЕНИЯ ПО ТЕКСТУ",
   "tracksUpper": "ТРЕКИ",
   "playTrack": "Воспроизвести {title}, {artist}",
-  "@playTrack": {"placeholders": {"title": {"type": "String"}, "artist": {"type": "String"}}},
+  "@playTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "familiarLinesUpper": "ЗНАКОМЫЕ СТРОКИ",
   "bestMatchUpper": "ЛУЧШЕЕ СОВПАДЕНИЕ",
   "fullVersionOnPlayback": "Полную версию подберём при воспроизведении.",
@@ -182,17 +229,38 @@
   "importMusicAction": "Импортировать музыку",
   "playPlaylist": "Слушать плейлист",
   "playlistStarted": "Включен плейлист «{name}» ({count} треков)",
-  "@playlistStarted": {"placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
+  "@playlistStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deletePlaylist": "Удалить плейлист",
   "playAll": "Слушать всё",
   "shuffle": "Перемешать",
   "localAudioCache": "Локальный аудио-кэш",
   "cacheDescription": "Прослушанные треки автоматически сохраняются в локальное хранилище для мгновенного повторного воспроизведения без интернета.",
   "deviceUsage": "Занято на устройстве: {size}",
-  "@deviceUsage": {"placeholders": {"size": {"type": "String"}}},
+  "@deviceUsage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "clearCache": "Очистить весь кэш",
   "savedTracksUpper": "СОХРАНЁННЫЕ ТРЕКИ ({count}):",
-  "@savedTracksUpper": {"placeholders": {"count": {"type": "int"}}},
+  "@savedTracksUpper": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cacheFeaturesUpper": "СВОЙСТВА КЭША:",
   "offlineFirst": "Полный Offline-First",
   "offlineFirstDescription": "При повторном запуске аудио проигрывается напрямую из файловой системы устройства.",
@@ -205,7 +273,13 @@
   "removeFromCache": "Удалить из кэша",
   "removeCachedTrackTitle": "Удалить трек из кэша?",
   "removeCachedTrackBody": "«{title}» будет удалён с устройства.",
-  "@removeCachedTrackBody": {"placeholders": {"title": {"type": "String"}}},
+  "@removeCachedTrackBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "delete": "Удалить",
   "trackRemovedFromCache": "Трек удалён из кэша",
   "clearCacheTitle": "Очистить кэш?",
@@ -220,11 +294,29 @@
   "tracksNotFound": "Не удалось найти треки по указанной ссылке.",
   "importError": "Ошибка импорта: проверьте ссылку и интернет-соединение.",
   "importedPlaylistStarted": "Включен импортированный плейлист ({count} треков)",
-  "@importedPlaylistStarted": {"placeholders": {"count": {"type": "int"}}},
+  "@importedPlaylistStarted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importedPlaylistName": "Импорт ({platform})",
-  "@importedPlaylistName": {"placeholders": {"platform": {"type": "String"}}},
+  "@importedPlaylistName": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "playlistSaved": "Плейлист «{name}» сохранен в медиатеку!",
-  "@playlistSaved": {"placeholders": {"name": {"type": "String"}}},
+  "@playlistSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "spotifyImportSubtitle": "Spotify • Плейлисты, альбомы и треки",
   "artistTrackOrCsv": "Артист — Трек или CSV из Exportify",
   "pastePlaylistOrTrackLink": "Вставьте ссылку на плейлист или трек",
@@ -234,7 +326,16 @@
   "playlistName": "Название плейлиста",
   "startImport": "Начать импорт",
   "importedCollectionMeta": "{author} • {count} треков",
-  "@importedCollectionMeta": {"placeholders": {"author": {"type": "String"}, "count": {"type": "int"}}},
+  "@importedCollectionMeta": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importedFromSpotify": "Импортировано из Spotify",
   "importedFromDeezer": "Импортировано с Deezer",
   "importIntro": "Заберите плейлисты с собой. По ссылке Spotify, списком треков или файлом из Exportify.",
@@ -248,7 +349,13 @@
   "importedFromCsv": "Импортировано из CSV",
   "importedFromText": "Импортировано из списка треков",
   "importMoreTracks": "И ещё {count}",
-  "@importMoreTracks": {"placeholders": {"count": {"type": "int"}}},
+  "@importMoreTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importMetadataHint": "Плейлист сохранится на устройстве. Аудио подберём при воспроизведении — импорт не скачивает песни.",
   "importAnother": "Импортировать другое",
   "importReading": "Читаем плейлист…",
@@ -268,20 +375,41 @@
   "listen": "Слушать",
   "addToPlaylists": "В плейлисты",
   "trackSemantics": "Трек {title}, {artist}",
-  "@trackSemantics": {"placeholders": {"title": {"type": "String"}, "artist": {"type": "String"}}},
+  "@trackSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "trackActions": "Действия с треком",
   "updatesTitle": "Обновления",
   "accountTitle": "Аккаунт",
   "waveLoading": "Подбираем похожие треки…",
   "sleepTimer": "Таймер сна",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "До конца трека",
   "sleepCancel": "Выключить",
   "dislike": "Не нравится",
   "dislikeRemove": "Убрать из скрытых",
   "dislikeSaved": "Скрыто: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "Экспорт CSV",
   "playlistExported": "Плейлист выгружен",
   "exportFailed": "Не удалось выгрузить",
@@ -293,7 +421,13 @@
   "statsTopArtists": "Топ артистов",
   "statsTopTracks": "Топ треков",
   "resumeTitle": "Продолжить на {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "Держать окно поверх",
   "randomPick": "Случайная рекомендация",
   "accountCaption": "Синхронизация библиотеки между устройствами",
@@ -309,7 +443,13 @@
   "syncNow": "Синхронизировать",
   "syncing": "Синхронизация…",
   "syncedAt": "Синхронизировано: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "Ещё не синхронизировалось",
   "errorNicknameTaken": "Такой ник уже занят",
   "errorNicknameInvalid": "Ник: 3–20 символов, буквы/цифры/._-",
@@ -318,18 +458,36 @@
   "errorNetwork": "Нет соединения",
   "errorServer": "Ошибка сервера, попробуйте позже",
   "currentVersion": "Версия {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "Проверить обновления",
   "checkingForUpdates": "Проверяем…",
   "upToDate": "Установлена последняя версия",
   "updateAvailable": "Доступна версия {version}",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "Скачивание обновления…",
   "installUpdate": "Установить",
   "updateCheckFailed": "Не удалось проверить обновления. Проверьте интернет.",
   "installPermissionNeeded": "Разрешите Hook установку приложений и нажмите «Установить» снова.",
   "updateSize": "{size} МБ",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "Скачать",
   "downloading": "Скачивание…",
   "downloaded": "Скачано",
@@ -339,7 +497,13 @@
   "startWaveFromTrack": "Запустить волну по треку",
   "addToQueue": "Добавить в очередь",
   "addedToQueue": "Добавлено в очередь: {title}",
-  "@addedToQueue": {"placeholders": {"title": {"type": "String"}}},
+  "@addedToQueue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "removeFavorite": "Убрать из избранного",
   "addFavorite": "Добавить в избранное",
   "addToPlaylist": "Добавить в плейлист",
@@ -354,9 +518,21 @@
   "next": "Следующий",
   "speedAndPitch": "Скорость и тональность",
   "speedValue": "Скорость: {value}x",
-  "@speedValue": {"placeholders": {"value": {"type": "String"}}},
+  "@speedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "pitchValue": "Высота тона: {value}x",
-  "@pitchValue": {"placeholders": {"value": {"type": "String"}}},
+  "@pitchValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "reset": "Сброс",
   "moreActions": "Дополнительные действия",
   "playbackQueue": "Очередь воспроизведения",
@@ -394,12 +570,30 @@
   "onboardingMicrogDownload": "Скачать MicroG",
   "onboardingMicrogStatusChecking": "Проверяем сервисы Google…",
   "onboardingMicrogStatusOk": "Сервисы Google есть на устройстве ({version}). Импорт аккаунта заработает сразу.",
-  "@onboardingMicrogStatusOk": {"placeholders": {"version": {"type": "String"}}},
+  "@onboardingMicrogStatusOk": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "onboardingMicrogStatusReVanced": "Обнаружен ReVanced GmsCore ({version}). Официальный SDK входа Google с ним несовместим, поэтому подключение аккаунта может не заработать. На воспроизведение это не влияет.",
-  "@onboardingMicrogStatusReVanced": {"placeholders": {"version": {"type": "String"}}},
+  "@onboardingMicrogStatusReVanced": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "onboardingMicrogStatusMissing": "Сервисы Google не найдены. Чтобы импортировать плейлисты из аккаунта YouTube, сначала установите MicroG — либо пропустите и пользуйтесь Hook без аккаунта.",
   "lyricsView": "Вид текста · {mode}",
-  "@lyricsView": {"placeholders": {"mode": {"type": "String"}}},
+  "@lyricsView": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "lyricsReadingRhythm": "Ваш ритм чтения",
   "lyricsModeSubtitle": "Три способа быть ближе к песне.",
   "lyricsModeLines": "Строки",
@@ -420,7 +614,13 @@
   "musicContinues": "Музыка продолжается",
   "decreaseLyricsOffset": "Уменьшить сдвиг на 0.1 с",
   "lyricsOffset": "Сдвиг: {value} с",
-  "@lyricsOffset": {"placeholders": {"value": {"type": "String"}}},
+  "@lyricsOffset": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "increaseLyricsOffset": "Увеличить сдвиг на 0.1 с",
   "hideSetting": "Скрыть настройку",
   "fullscreenLyrics": "На весь экран",
@@ -429,13 +629,25 @@
   "audioForbidden": "Сервер аудио отклонил доступ (HTTP 403). Трек найден, но поток недоступен. VPN не гарантирует доступ к аудио.",
   "fullVersionUnavailable": "Полная версия не найдена в доступных источниках. Проверьте сеть или попробуйте позже.",
   "sourcePlaybackFailed": "Источник {source} не смог воспроизвести трек. Проверьте сеть или попробуйте позже.",
-  "@sourcePlaybackFailed": {"placeholders": {"source": {"type": "String"}}},
+  "@sourcePlaybackFailed": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "recentQueriesUpper": "НЕДАВНИЕ ЗАПРОСЫ",
   "clearHistory": "Очистить",
   "waveFromArtist": "Волна от артиста",
   "popularTracksUpper": "ПОПУЛЯРНЫЕ ТРЕКИ",
   "artistTracksCount": "{count, plural, =0{пока нет треков} one{{count} трек} few{{count} трека} many{{count} треков} other{{count} трека}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "Громкость",
   "systemVolume": "Система",
   "appVolume": "Уровень Hook",
@@ -478,5 +690,22 @@
   "cookieUploadApology": "Этот экспорт — не вход в аккаунт, поэтому треки 18+ всё равно не заиграют. Войдите в YouTube под аккаунтом, который прошёл проверку возраста, и экспортируйте снова.",
   "cookieStatusUnreachable": "Сервер не ответил",
   "errorAccountSetup": "Аккаунты не включены на сервере. В Supabase выключите Authentication → Sign In / Providers → Email → «Confirm email» и попробуйте снова.",
-  "errorRateLimited": "Слишком много попыток. Подождите минуту и повторите."
+  "errorRateLimited": "Слишком много попыток. Подождите минуту и повторите.",
+  "syllableSyncUpper": "ПОСЛОГОВАЯ СИНХРОНИЗАЦИЯ",
+  "returnToCurrentLine": "К текущей строке",
+  "lyricsPaused": "Пауза",
+  "lyricsCopyLine": "Копировать строку",
+  "lyricsShareQuote": "Поделиться цитатой",
+  "lyricsSyncToHere": "Привязать строку к текущему моменту",
+  "lyricsSeekToLine": "Перейти к строке",
+  "lyricsCopied": "Строка скопирована",
+  "lyricsSyncedHere": "Синхронизация выровнена по строке",
+  "lyricsSongwriters": "Авторы: {names}",
+  "songPartIntro": "Интро",
+  "songPartVerse": "Куплет",
+  "songPartPreChorus": "Предприпев",
+  "songPartChorus": "Припев",
+  "songPartBridge": "Бридж",
+  "songPartOutro": "Аутро",
+  "songPartSolo": "Соло"
 }

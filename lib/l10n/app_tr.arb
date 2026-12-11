@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "Geri dönmek istediğiniz müzik burada kalacak",
   "tracksCount": "{count, plural, other{{count} parça}}",
   "homeSearchHint": "Parça, sanatçı veya söz",
+  "mixes": "Miksler",
+  "mixesDetail": "Zevkinize göre",
+  "mixSupermix": "Süper Miks",
+  "mixWeekly": "Haftanın Miksi",
+  "mixThrowback": "Geçmişe Dönüş",
+  "mixEnergy": "Enerji",
+  "mixNight": "Gece Sürüşü",
+  "mixChill": "Sakin",
   "searchUpper": "ARA",
   "findFirstTrack": "İlk parçanızı bulun",
   "continuationAfter": "{artist} sonrasında daha fazla müzik",
@@ -258,13 +266,25 @@
   "waveLoading": "Benzer şarkılar bulunuyor…",
   "sleepTimer": "Uyku zamanlayıcısı",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "Parça sonuna kadar",
   "sleepCancel": "Kapat",
   "dislike": "Bana göre değil",
   "dislikeRemove": "Gizlilerden çıkar",
   "dislikeSaved": "Gizlendi: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "CSV dışa aktar",
   "playlistExported": "Çalma listesi dışa aktarıldı",
   "exportFailed": "Dışa aktarma başarısız",
@@ -276,7 +296,13 @@
   "statsTopArtists": "En çok dinlenen sanatçılar",
   "statsTopTracks": "En çok dinlenen parçalar",
   "resumeTitle": "{device} üzerinde devam et",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "Pencereyi üstte tut",
   "randomPick": "Senin için rastgele seçim",
   "accountCaption": "Kitaplığını cihazlar arasında eşitle",
@@ -292,7 +318,13 @@
   "syncNow": "Şimdi eşitle",
   "syncing": "Eşitleniyor…",
   "syncedAt": "Eşitlendi: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "Henüz eşitlenmedi",
   "errorNicknameTaken": "Bu takma ad zaten alınmış",
   "errorNicknameInvalid": "Takma ad: 3–20 karakter, harf/rakam/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "Bağlantı yok",
   "errorServer": "Sunucu hatası, daha sonra tekrar dene",
   "currentVersion": "Sürüm {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "Güncellemeleri kontrol et",
   "checkingForUpdates": "Kontrol ediliyor…",
   "upToDate": "En son sürümü kullanıyorsun",
   "updateAvailable": "{version} sürümü mevcut",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "Güncelleme indiriliyor…",
   "installUpdate": "Yükle",
   "updateCheckFailed": "Güncellemeler kontrol edilemedi. İnternetini kontrol et.",
   "installPermissionNeeded": "Hook'un uygulama yüklemesine izin ver ve tekrar Yükle'ye dokun.",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "İndir",
   "downloading": "İndiriliyor…",
   "downloaded": "İndirildi",
@@ -591,7 +641,13 @@
   "waveFromArtist": "Sanatçı dalgası",
   "popularTracksUpper": "POPÜLER PARÇALAR",
   "artistTracksCount": "{count, plural, =0{henüz parça yok} other{{count} parça}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "Ses düzeyi",
   "systemVolume": "Sistem",
   "appVolume": "Hook düzeyi",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "Bu dışa aktarım oturum açmış bir oturum değil, bu yüzden 18+ parçalar yine çalmaz. Yaş doğrulaması yapılmış bir hesapla YouTube'a giriş yapıp yeniden dışa aktarın.",
   "cookieStatusUnreachable": "Sunucu yanıt vermedi",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "HECE BAZLI EŞZAMANLAMA",
+  "returnToCurrentLine": "Geçerli satıra dön",
+  "lyricsPaused": "Duraklatıldı",
+  "lyricsCopyLine": "Satırı kopyala",
+  "lyricsShareQuote": "Alıntıyı paylaş",
+  "lyricsSyncToHere": "Bu satırı şimdiye eşitle",
+  "lyricsSeekToLine": "Satıra atla",
+  "lyricsCopied": "Satır kopyalandı",
+  "lyricsSyncedHere": "Sözler bu satıra hizalandı",
+  "lyricsSongwriters": "Yazarlar: {names}",
+  "songPartIntro": "Giriş",
+  "songPartVerse": "Kıta",
+  "songPartPreChorus": "Ön Nakarat",
+  "songPartChorus": "Nakarat",
+  "songPartBridge": "Köprü",
+  "songPartOutro": "Çıkış",
+  "songPartSolo": "Solo"
 }

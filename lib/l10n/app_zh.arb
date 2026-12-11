@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "你想回味的音乐会留在这里",
   "tracksCount": "{count, plural, other{{count} 首曲目}}",
   "homeSearchHint": "曲目、歌手或歌词",
+  "mixes": "精选",
+  "mixesDetail": "根据你的口味打造",
+  "mixSupermix": "超级精选",
+  "mixWeekly": "每周精选",
+  "mixThrowback": "怀旧经典",
+  "mixEnergy": "活力四射",
+  "mixNight": "夜间驾驶",
+  "mixChill": "轻松惬意",
   "searchUpper": "搜索",
   "findFirstTrack": "找到你的第一首曲目",
   "continuationAfter": "{artist} 之后的更多音乐",
@@ -258,13 +266,25 @@
   "waveLoading": "正在寻找相似歌曲…",
   "sleepTimer": "睡眠定时器",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "直到本曲结束",
   "sleepCancel": "关闭",
   "dislike": "不喜欢",
   "dislikeRemove": "从隐藏中移除",
   "dislikeSaved": "已隐藏：{artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "导出 CSV",
   "playlistExported": "歌单已导出",
   "exportFailed": "导出失败",
@@ -276,7 +296,13 @@
   "statsTopArtists": "热门歌手",
   "statsTopTracks": "热门歌曲",
   "resumeTitle": "在 {device} 上继续",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "窗口置顶",
   "randomPick": "随机推荐",
   "accountCaption": "在设备之间同步你的音乐库",
@@ -292,7 +318,13 @@
   "syncNow": "立即同步",
   "syncing": "正在同步…",
   "syncedAt": "已同步：{time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "尚未同步",
   "errorNicknameTaken": "该昵称已被占用",
   "errorNicknameInvalid": "昵称：3–20 个字符，字母/数字/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "无网络连接",
   "errorServer": "服务器错误，请稍后再试",
   "currentVersion": "版本 {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "检查更新",
   "checkingForUpdates": "检查中…",
   "upToDate": "已是最新版本",
   "updateAvailable": "版本 {version} 可用",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "正在下载更新…",
   "installUpdate": "安装",
   "updateCheckFailed": "无法检查更新。请检查网络。",
   "installPermissionNeeded": "允许 Hook 安装应用后再次点按“安装”。",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "下载",
   "downloading": "下载中…",
   "downloaded": "已下载",
@@ -591,7 +641,13 @@
   "waveFromArtist": "艺人声波",
   "popularTracksUpper": "热门曲目",
   "artistTracksCount": "{count, plural, =0{暂无曲目} other{{count} 首曲目}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "音量",
   "systemVolume": "系统",
   "appVolume": "Hook 音量",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "该导出不是已登录会话，18+ 曲目仍然无法播放。请用已完成年龄验证的账号登录 YouTube 后重新导出。",
   "cookieStatusUnreachable": "服务器没有响应",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "逐字逐音节同步",
+  "returnToCurrentLine": "回到当前行",
+  "lyricsPaused": "已暂停",
+  "lyricsCopyLine": "复制歌词",
+  "lyricsShareQuote": "分享歌词",
+  "lyricsSyncToHere": "将此行对齐到当前位置",
+  "lyricsSeekToLine": "跳转到此行",
+  "lyricsCopied": "已复制歌词",
+  "lyricsSyncedHere": "已按此行对齐歌词",
+  "lyricsSongwriters": "词曲作者：{names}",
+  "songPartIntro": "前奏",
+  "songPartVerse": "主歌",
+  "songPartPreChorus": "导歌",
+  "songPartChorus": "副歌",
+  "songPartBridge": "桥段",
+  "songPartOutro": "尾奏",
+  "songPartSolo": "独奏"
 }

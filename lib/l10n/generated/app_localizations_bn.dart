@@ -345,6 +345,30 @@ class AppLocalizationsBn extends AppLocalizations {
   String get homeSearchHint => 'ট্র্যাক, শিল্পী বা গান';
 
   @override
+  String get mixes => 'মিক্স';
+
+  @override
+  String get mixesDetail => 'আপনার স্বাদ অনুযায়ী';
+
+  @override
+  String get mixSupermix => 'সুপারমিক্স';
+
+  @override
+  String get mixWeekly => 'সপ্তাহের মিক্স';
+
+  @override
+  String get mixThrowback => 'নস্টালজিয়া';
+
+  @override
+  String get mixEnergy => 'এনার্জি';
+
+  @override
+  String get mixNight => 'নাইট ড্রাইভ';
+
+  @override
+  String get mixChill => 'চিল';
+
+  @override
   String get searchUpper => 'খোঁজ';
 
   @override
@@ -1521,4 +1545,57 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'সিলেবল-অনুযায়ী সিঙ্ক';
+
+  @override
+  String get returnToCurrentLine => 'চলমান লাইনে ফিরুন';
+
+  @override
+  String get lyricsPaused => 'বিরতি';
+
+  @override
+  String get lyricsCopyLine => 'লাইন কপি করুন';
+
+  @override
+  String get lyricsShareQuote => 'উদ্ধৃতি শেয়ার করুন';
+
+  @override
+  String get lyricsSyncToHere => 'এই লাইনটি এখনকার সাথে সিঙ্ক করুন';
+
+  @override
+  String get lyricsSeekToLine => 'এই লাইনে যান';
+
+  @override
+  String get lyricsCopied => 'লাইন কপি হয়েছে';
+
+  @override
+  String get lyricsSyncedHere => 'গানের কথা এই লাইনের সাথে মিলানো হয়েছে';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'রচয়িতা: $names';
+  }
+
+  @override
+  String get songPartIntro => 'ইন্ট্রো';
+
+  @override
+  String get songPartVerse => 'অন্তরা';
+
+  @override
+  String get songPartPreChorus => 'প্রি-কোরাস';
+
+  @override
+  String get songPartChorus => 'কোরাস';
+
+  @override
+  String get songPartBridge => 'ব্রিজ';
+
+  @override
+  String get songPartOutro => 'আউট্রো';
+
+  @override
+  String get songPartSolo => 'সলো';
 }

@@ -13,6 +13,7 @@ import '../../audio_player/presentation/player_state_provider.dart';
 import '../../audio_player/presentation/spotify_track_tile.dart';
 import '../../extractor/models/media_track.dart';
 import '../../library/presentation/library_provider.dart';
+import '../../recommendations/home_mixes_service.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
@@ -189,6 +190,7 @@ class HomeScreen extends ConsumerWidget {
                     onOpenSearch: onOpenSearch,
                   ),
                 ),
+                const SliverToBoxAdapter(child: _HomeMixesSection()),
                 if (recent.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: _SectionHeading(
@@ -202,8 +204,7 @@ class HomeScreen extends ConsumerWidget {
                       height:
                           144 +
                           MediaQuery.textScalerOf(context).scale(14) * 3.6,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
+                      child: ListView.separated(                        scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(
                           horizontal: HookSpace.xl,
                         ),
@@ -618,8 +619,186 @@ class _WavePainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.motion != motion;
 }
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({
+/// Themed mixes section ("Supermix", "Mix of the week", ...). Cards are
+/// procedural: a deterministic gradient + glyph per mix id, so they render
+/// identically offline, in every theme, without a single network image.
+class _HomeMixesSection extends ConsumerWidget {
+  const _HomeMixesSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(themeProvider);
+    final strings = AppLocalizations.of(context);
+    final mixes = HomeMixesService.weeklyMixes();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeading(
+          title: strings.mixes,
+          detail: strings.mixesDetail,
+          theme: theme,
+        ),
+        SizedBox(
+          height: 168,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: HookSpace.xl),
+            itemCount: mixes.length,
+            separatorBuilder: (_, __) => const SizedBox(width: HookSpace.lg),
+            itemBuilder: (context, index) {
+              final mix = mixes[index];
+              return _MixCard(
+                mix: mix,
+                title: _mixTitle(strings, mix.id),
+                colors: theme.colors,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _mixTitle(AppLocalizations strings, String id) => switch (id) {
+    'supermix' => strings.mixSupermix,
+    'weekly' => strings.mixWeekly,
+    'throwback' => strings.mixThrowback,
+    'energy' => strings.mixEnergy,
+    'night' => strings.mixNight,
+    'chill' => strings.mixChill,
+    _ => id,
+  };
+}
+
+class _MixCard extends ConsumerWidget {
+  const _MixCard({
+    required this.mix,
+    required this.title,
+    required this.colors,
+  });
+
+  final HomeMix mix;
+  final String title;
+  final HookColors colors;
+
+  /// Deterministic per-mix gradient + glyph. The palette is derived from the
+  /// theme so custom themes tint the cards instead of clashing with them.
+  (Color, Color, IconData) _identity() {
+    final hash = mix.id.codeUnits.fold<int>(0, (acc, c) => acc * 31 + c);
+    final hue = (hash % 360).abs().toDouble();
+    final first = HSLColor.fromColor(colors.primary)
+        .withHue((HSLColor.fromColor(colors.primary).hue + hue) % 360)
+        .toColor();
+    final second = HSLColor.fromColor(colors.accent)
+        .withHue((HSLColor.fromColor(colors.accent).hue + hue * 2) % 360)
+        .toColor();
+    final icon = switch (mix.id) {
+      'supermix' => HookIcons.sparkle,
+      'weekly' => HookIcons.history,
+      'throwback' => HookIcons.history,
+      'energy' => HookIcons.sparkle,
+      'night' => HookIcons.sparkle,
+      'chill' => HookIcons.sparkle,
+      _ => HookIcons.sparkle,
+    };
+    return (first, second, icon);
+  }
+
+  Future<void> _play(WidgetRef ref) async {
+    final service = ref.read(audioPlayerServiceProvider);
+    final tracks = await ref.read(homeMixTracksProvider(mix).future);
+    if (tracks.isEmpty) return;
+    await service.startMix(tracks, contextLabel: title);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (first, second, icon) = _identity();
+    final tracksAsync = ref.watch(homeMixTracksProvider(mix));
+    final count = tracksAsync.valueOrNull?.length;
+    return HookTapScale(
+      scaleDown: 0.96,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: HookRadius.mdAll,
+          onTap: tracksAsync.isLoading ? null : () => _play(ref),
+          child: Container(
+            width: 144,
+            decoration: BoxDecoration(
+              borderRadius: HookRadius.mdAll,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [first, second],
+              ),
+              border: Border.all(
+                color: colors.border.withValues(alpha: 0.35),
+                width: 0.65,
+              ),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -14,
+                  top: -14,
+                  child: Icon(
+                    icon,
+                    size: 96,
+                    color: Colors.white.withValues(alpha: 0.22),
+                  ),
+                ),
+                Positioned(
+                  left: HookSpace.md,
+                  right: HookSpace.md,
+                  bottom: HookSpace.md,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: HookType.body,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: HookSpace.hair),
+                      Text(
+                        count == null ? '…' : '$count',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          fontSize: HookType.label,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (tracksAsync.isLoading)
+                  const Positioned(
+                    right: HookSpace.md,
+                    bottom: HookSpace.md,
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {  const _SectionHeading({
     required this.title,
     required this.detail,
     required this.theme,

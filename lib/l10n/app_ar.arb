@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "الموسيقى التي تريد العودة إليها ستبقى هنا",
   "tracksCount": "{count, plural, =1{مقطوعة واحدة} =2{مقطوعتان} few{{count} مقاطع} many{{count} مقطوعة} other{{count} مقطوعة}}",
   "homeSearchHint": "مقطوعة أو فنان أو كلمات",
+  "mixes": "ميكسات",
+  "mixesDetail": "مصممة حسب ذوقك",
+  "mixSupermix": "سوبر ميكس",
+  "mixWeekly": "ميكس الأسبوع",
+  "mixThrowback": "حنين",
+  "mixEnergy": "طاقة",
+  "mixNight": "قيادة ليلية",
+  "mixChill": "استرخاء",
   "searchUpper": "بحث",
   "findFirstTrack": "اعثر على مقطوعتك الأولى",
   "continuationAfter": "موسيقى أخرى بعد {artist}",
@@ -258,13 +266,25 @@
   "waveLoading": "جارٍ البحث عن أغانٍ مشابهة…",
   "sleepTimer": "مؤقت النوم",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "حتى نهاية المقطوعة",
   "sleepCancel": "إيقاف",
   "dislike": "لا يعجبني",
   "dislikeRemove": "إزالة من المخفي",
   "dislikeSaved": "تم إخفاء: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "تصدير CSV",
   "playlistExported": "تم تصدير القائمة",
   "exportFailed": "فشل التصدير",
@@ -276,7 +296,13 @@
   "statsTopArtists": "أفضل الفنانين",
   "statsTopTracks": "أفضل المقاطع",
   "resumeTitle": "متابعة على {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "إبقاء النافذة في الأعلى",
   "randomPick": "اختيار عشوائي لك",
   "accountCaption": "مزامنة مكتبتك بين الأجهزة",
@@ -292,7 +318,13 @@
   "syncNow": "مزامنة الآن",
   "syncing": "جارٍ المزامنة…",
   "syncedAt": "تمت المزامنة: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "لم تتم المزامنة بعد",
   "errorNicknameTaken": "هذا الاسم مستعار محجوز",
   "errorNicknameInvalid": "الاسم: ٣–٢٠ حرفًا، أحرف/أرقام/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "لا يوجد اتصال",
   "errorServer": "خطأ في الخادم، حاول لاحقًا",
   "currentVersion": "الإصدار {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "التحقق من التحديثات",
   "checkingForUpdates": "جارٍ التحقق…",
   "upToDate": "لديك أحدث إصدار",
   "updateAvailable": "الإصدار {version} متاح",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "جارٍ تنزيل التحديث…",
   "installUpdate": "تثبيت",
   "updateCheckFailed": "تعذّر التحقق من التحديثات. تحقق من اتصالك.",
   "installPermissionNeeded": "اسمح لـ Hook بتثبيت التطبيقات ثم اضغط تثبيت مرة أخرى.",
   "updateSize": "{size} م.ب",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "تنزيل",
   "downloading": "جارٍ التنزيل…",
   "downloaded": "تم التنزيل",
@@ -591,7 +641,13 @@
   "waveFromArtist": "موجة الفنان",
   "popularTracksUpper": "أشهر الأغاني",
   "artistTracksCount": "{count, plural, =0{لا أغانٍ بعد} one{أغنية واحدة} two{أغنيتان} few{{count} أغانٍ} many{{count} أغنية} other{{count} أغنية}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "مستوى الصوت",
   "systemVolume": "النظام",
   "appVolume": "مستوى Hook",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "هذا التصدير ليس جلسة مسجَّلة، لذا لن تعمل المقاطع +18. سجّل الدخول إلى YouTube بحساب موثّق العمر ثم صدّر من جديد.",
   "cookieStatusUnreachable": "لم يستجب الخادم",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "مزامنة بالمقاطع الصوتية",
+  "returnToCurrentLine": "العودة إلى السطر الحالي",
+  "lyricsPaused": "متوقف مؤقتاً",
+  "lyricsCopyLine": "نسخ السطر",
+  "lyricsShareQuote": "مشاركة الاقتباس",
+  "lyricsSyncToHere": "مزامنة هذا السطر مع الآن",
+  "lyricsSeekToLine": "الانتقال إلى السطر",
+  "lyricsCopied": "تم نسخ السطر",
+  "lyricsSyncedHere": "تمت محاذاة الكلمات مع هذا السطر",
+  "lyricsSongwriters": "المؤلفون: {names}",
+  "songPartIntro": "مقدمة",
+  "songPartVerse": "مقطع",
+  "songPartPreChorus": "ما قبل اللازمة",
+  "songPartChorus": "لازمة",
+  "songPartBridge": "جسر",
+  "songPartOutro": "خاتمة",
+  "songPartSolo": "عزف منفرد"
 }

@@ -339,6 +339,30 @@ class AppLocalizationsTh extends AppLocalizations {
   String get homeSearchHint => 'เพลง ศิลปิน หรือเนื้อร้อง';
 
   @override
+  String get mixes => 'มิกซ์';
+
+  @override
+  String get mixesDetail => 'จัดตามรสนิยมของคุณ';
+
+  @override
+  String get mixSupermix => 'ซูเปอร์มิกซ์';
+
+  @override
+  String get mixWeekly => 'มิกซ์ประจำสัปดาห์';
+
+  @override
+  String get mixThrowback => 'ย้อนวันวาน';
+
+  @override
+  String get mixEnergy => 'พลังงาน';
+
+  @override
+  String get mixNight => 'ไนท์ไดรฟ์';
+
+  @override
+  String get mixChill => 'ชิล';
+
+  @override
   String get searchUpper => 'ค้นหา';
 
   @override
@@ -1510,4 +1534,57 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'ซิงก์ทีละพยางค์';
+
+  @override
+  String get returnToCurrentLine => 'กลับไปยังบรรทัดปัจจุบัน';
+
+  @override
+  String get lyricsPaused => 'หยุดชั่วคราว';
+
+  @override
+  String get lyricsCopyLine => 'คัดลอกบรรทัด';
+
+  @override
+  String get lyricsShareQuote => 'แชร์ท่อนเพลง';
+
+  @override
+  String get lyricsSyncToHere => 'ซิงก์บรรทัดนี้กับเวลาปัจจุบัน';
+
+  @override
+  String get lyricsSeekToLine => 'ข้ามไปยังบรรทัดนี้';
+
+  @override
+  String get lyricsCopied => 'คัดลอกบรรทัดแล้ว';
+
+  @override
+  String get lyricsSyncedHere => 'จัดเนื้อเพลงให้ตรงกับบรรทัดนี้แล้ว';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'ผู้แต่ง: $names';
+  }
+
+  @override
+  String get songPartIntro => 'อินโทร';
+
+  @override
+  String get songPartVerse => 'ท่อนร้อง';
+
+  @override
+  String get songPartPreChorus => 'ก่อนท่อนฮุก';
+
+  @override
+  String get songPartChorus => 'ท่อนฮุก';
+
+  @override
+  String get songPartBridge => 'บริดจ์';
+
+  @override
+  String get songPartOutro => 'เอาท์โทร';
+
+  @override
+  String get songPartSolo => 'โซโล่';
 }

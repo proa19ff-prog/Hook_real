@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "जिस संगीत पर लौटना है, वह यहीं रहेगा",
   "tracksCount": "{count, plural, =1{1 ट्रैक} other{{count} ट्रैक}}",
   "homeSearchHint": "ट्रैक, कलाकार या गीत",
+  "mixes": "मिक्स",
+  "mixesDetail": "आपके स्वाद के अनुसार",
+  "mixSupermix": "सुपरमिक्स",
+  "mixWeekly": "सप्ताह का मिक्स",
+  "mixThrowback": "पुरानी यादें",
+  "mixEnergy": "ऊर्जा",
+  "mixNight": "नाइट ड्राइव",
+  "mixChill": "चिल",
   "searchUpper": "खोज",
   "findFirstTrack": "अपना पहला ट्रैक खोजें",
   "continuationAfter": "{artist} के बाद और संगीत",
@@ -258,13 +266,25 @@
   "waveLoading": "मिलते-जुलते गाने खोजे जा रहे हैं…",
   "sleepTimer": "स्लीप टाइमर",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "ट्रैक खत्म होने तक",
   "sleepCancel": "बंद करें",
   "dislike": "पसंद नहीं",
   "dislikeRemove": "छिपे हुओं से हटाएँ",
   "dislikeSaved": "छिपाया गया: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "CSV निर्यात",
   "playlistExported": "प्लेलिस्ट निर्यात हुई",
   "exportFailed": "निर्यात विफल",
@@ -276,7 +296,13 @@
   "statsTopArtists": "टॉप कलाकार",
   "statsTopTracks": "टॉप ट्रैक",
   "resumeTitle": "{device} पर जारी रखें",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "विंडो हमेशा ऊपर रखें",
   "randomPick": "आपके लिए यादृच्छिक चयन",
   "accountCaption": "अपनी लाइब्रेरी डिवाइसेस के बीच सिंक करें",
@@ -292,7 +318,13 @@
   "syncNow": "अभी सिंक करें",
   "syncing": "सिंक हो रहा है…",
   "syncedAt": "सिंक हुआ: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "अभी तक सिंक नहीं हुआ",
   "errorNicknameTaken": "यह उपनाम पहले से लिया गया है",
   "errorNicknameInvalid": "उपनाम: 3–20 वर्ण, अक्षर/अंक/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "कोई कनेक्शन नहीं",
   "errorServer": "सर्वर त्रुटि, बाद में कोशिश करें",
   "currentVersion": "संस्करण {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "अपडेट जांचें",
   "checkingForUpdates": "जांच हो रही है…",
   "upToDate": "आपके पास नवीनतम संस्करण है",
   "updateAvailable": "संस्करण {version} उपलब्ध है",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "अपडेट डाउनलोड हो रहा है…",
   "installUpdate": "इंस्टॉल करें",
   "updateCheckFailed": "अपडेट जांच नहीं हो सकी। इंटरनेट जांचें।",
   "installPermissionNeeded": "Hook को ऐप्स इंस्टॉल करने की अनुमति दें और फिर से इंस्टॉल करें।",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "डाउनलोड करें",
   "downloading": "डाउनलोड हो रहा है…",
   "downloaded": "डाउनलोड हो गया",
@@ -591,7 +641,13 @@
   "waveFromArtist": "आर्टिस्ट वेव",
   "popularTracksUpper": "लोकप्रिय गाने",
   "artistTracksCount": "{count, plural, =0{अभी कोई गाने नहीं} one{1 गाना} other{{count} गाने}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "वॉल्यूम",
   "systemVolume": "सिस्टम",
   "appVolume": "Hook स्तर",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "यह एक्सपोर्ट साइन-इन सत्र नहीं है, इसलिए 18+ ट्रैक फिर भी नहीं चलेंगे। आयु-सत्यापित खाते से YouTube में साइन-इन करें और फिर से एक्सपोर्ट करें।",
   "cookieStatusUnreachable": "सर्वर ने उत्तर नहीं दिया",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "शब्दांश-दर-शब्दांश सिंक",
+  "returnToCurrentLine": "लाइव पंक्ति पर लौटें",
+  "lyricsPaused": "रुका हुआ",
+  "lyricsCopyLine": "पंक्ति कॉपी करें",
+  "lyricsShareQuote": "पंक्ति साझा करें",
+  "lyricsSyncToHere": "इस पंक्ति को अभी से सिंक करें",
+  "lyricsSeekToLine": "इस पंक्ति पर जाएं",
+  "lyricsCopied": "पंक्ति कॉपी हो गई",
+  "lyricsSyncedHere": "बोल इस पंक्ति से सिंक हो गए",
+  "lyricsSongwriters": "लेखक: {names}",
+  "songPartIntro": "इंट्रो",
+  "songPartVerse": "अंतरा",
+  "songPartPreChorus": "प्री-कोरस",
+  "songPartChorus": "मुखड़ा",
+  "songPartBridge": "ब्रिज",
+  "songPartOutro": "आउट्रो",
+  "songPartSolo": "सोलो"
 }

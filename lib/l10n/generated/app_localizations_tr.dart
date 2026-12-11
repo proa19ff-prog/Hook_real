@@ -347,6 +347,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String get homeSearchHint => 'Parça, sanatçı veya söz';
 
   @override
+  String get mixes => 'Miksler';
+
+  @override
+  String get mixesDetail => 'Zevkinize göre';
+
+  @override
+  String get mixSupermix => 'Süper Miks';
+
+  @override
+  String get mixWeekly => 'Haftanın Miksi';
+
+  @override
+  String get mixThrowback => 'Geçmişe Dönüş';
+
+  @override
+  String get mixEnergy => 'Enerji';
+
+  @override
+  String get mixNight => 'Gece Sürüşü';
+
+  @override
+  String get mixChill => 'Sakin';
+
+  @override
   String get searchUpper => 'ARA';
 
   @override
@@ -1525,4 +1549,57 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'HECE BAZLI EŞZAMANLAMA';
+
+  @override
+  String get returnToCurrentLine => 'Geçerli satıra dön';
+
+  @override
+  String get lyricsPaused => 'Duraklatıldı';
+
+  @override
+  String get lyricsCopyLine => 'Satırı kopyala';
+
+  @override
+  String get lyricsShareQuote => 'Alıntıyı paylaş';
+
+  @override
+  String get lyricsSyncToHere => 'Bu satırı şimdiye eşitle';
+
+  @override
+  String get lyricsSeekToLine => 'Satıra atla';
+
+  @override
+  String get lyricsCopied => 'Satır kopyalandı';
+
+  @override
+  String get lyricsSyncedHere => 'Sözler bu satıra hizalandı';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Yazarlar: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Giriş';
+
+  @override
+  String get songPartVerse => 'Kıta';
+
+  @override
+  String get songPartPreChorus => 'Ön Nakarat';
+
+  @override
+  String get songPartChorus => 'Nakarat';
+
+  @override
+  String get songPartBridge => 'Köprü';
+
+  @override
+  String get songPartOutro => 'Çıkış';
+
+  @override
+  String get songPartSolo => 'Solo';
 }

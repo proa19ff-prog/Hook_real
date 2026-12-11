@@ -185,11 +185,15 @@ void main() {
         spotifyCatalog: FakeCatalog(),
         additionalSources: [youtube]);
     addTearDown(resolver.dispose);
-    expect(
-        (await resolver.resolveStream(target))?.source, TrackSource.soundcloud);
-    resolver.forgetMatch(target);
+    // YouTube Music has priority for catalog recordings, so it wins first.
     expect((await resolver.resolveStream(target))?.source,
         TrackSource.youtubeMusic);
+    // Forgetting the match bans that exact recording (source-qualified id):
+    // the next resolve must fall through to SoundCloud, not stay stuck on
+    // the banned YouTube upload with the same numeric id.
+    resolver.forgetMatch(target);
+    expect(
+        (await resolver.resolveStream(target))?.source, TrackSource.soundcloud);
   });
 
   test('selecting a particular upload never falls back to another recording',

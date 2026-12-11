@@ -8,6 +8,7 @@ import '../../extractor/models/media_track.dart';
 import '../../extractor/stream_resolver.dart';
 import '../../library/presentation/library_provider.dart';
 import '../../lyrics/data/lyrics_client.dart';
+import '../../recommendations/home_mixes_service.dart';
 import '../../recommendations/recommendation_service.dart';
 import '../../theme_engine/data/theme_manager.dart';
 import '../../theme_engine/domain/hook_theme.dart';
@@ -48,6 +49,29 @@ final recommendationServiceProvider = Provider<RecommendationService>((ref) {
   final storage = ref.watch(localStorageServiceProvider);
   final resolver = ref.watch(streamResolverProvider);
   return RecommendationService(storage: storage, resolver: resolver);
+});
+
+final homeMixesServiceProvider = Provider<HomeMixesService>((ref) {
+  return HomeMixesService(ref.watch(recommendationServiceProvider));
+});
+
+/// Seam for tests: the home mixes rail resolves through this function so a
+/// widget test can stub it without a network stack.
+typedef HomeMixTracksLoader = Future<List<MediaTrack>> Function(HomeMix mix);
+
+final homeMixTracksLoaderProvider = Provider<HomeMixTracksLoader>((ref) {
+  return (mix) => ref
+      .watch(homeMixesServiceProvider)
+      .mixTracks(mix)
+      .timeout(const Duration(seconds: 25), onTimeout: () => const []);
+});
+
+/// Tracks for one home mix card. Cached for the session so scrolling back to
+/// the card never refetches, and keyed by mix id so the weekly rotation is
+/// stable within the session.
+final homeMixTracksProvider =
+    FutureProvider.family<List<MediaTrack>, HomeMix>((ref, mix) {
+  return ref.watch(homeMixTracksLoaderProvider)(mix);
 });
 
 /// A track from the listener's affinity profile for the home wave card when
@@ -184,17 +208,17 @@ class QueueNotifier extends StateNotifier<List<MediaTrack>> {
 
   Future<void> playTrack(MediaTrack track) async {
     await _service.setQueue([track]);
-    state = _service.trackQueue;
+    if (mounted) state = _service.trackQueue;
   }
 
   Future<void> playQueue(List<MediaTrack> tracks, {int startIndex = 0}) async {
     await _service.setQueue(tracks, startIndex: startIndex);
-    state = _service.trackQueue;
+    if (mounted) state = _service.trackQueue;
   }
 
   Future<void> startWave(MediaTrack track) async {
     await _service.startWave(track);
-    state = _service.trackQueue;
+    if (mounted) state = _service.trackQueue;
   }
 
   Future<void> playRandom() async {
@@ -209,7 +233,9 @@ class QueueNotifier extends StateNotifier<List<MediaTrack>> {
       final remote = ref.read(streamResolverProvider).remoteSource;
       if (remote != null) {
         try {
-          final popular = await remote.popular(limit: 25);
+          final popular = await remote
+              .popular(limit: 25)
+              .timeout(const Duration(seconds: 8));
           pool.addAll(popular);
         } catch (_) {}
       }
@@ -234,7 +260,7 @@ class QueueNotifier extends StateNotifier<List<MediaTrack>> {
 
   Future<void> playAt(int index) async {
     await _service.playAt(index);
-    state = _service.trackQueue;
+    if (mounted) state = _service.trackQueue;
   }
 
   void addToQueue(MediaTrack track) {

@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "また聴きたい音楽はここに残ります",
   "tracksCount": "{count, plural, other{{count} 曲}}",
   "homeSearchHint": "曲名、アーティスト、または歌詞",
+  "mixes": "ミックス",
+  "mixesDetail": "あなたの好みに合わせて",
+  "mixSupermix": "スーパーミックス",
+  "mixWeekly": "今週のミックス",
+  "mixThrowback": "懐かしのヒット",
+  "mixEnergy": "エナジー",
+  "mixNight": "ナイトドライブ",
+  "mixChill": "チル",
   "searchUpper": "検索",
   "findFirstTrack": "最初の1曲を見つけましょう",
   "continuationAfter": "{artist} のあとの音楽をもっと",
@@ -258,13 +266,25 @@
   "waveLoading": "似た曲を探しています…",
   "sleepTimer": "スリープタイマー",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "曲の終わりまで",
   "sleepCancel": "オフ",
   "dislike": "興味ない",
   "dislikeRemove": "非表示から削除",
   "dislikeSaved": "非表示: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "CSVエクスポート",
   "playlistExported": "プレイリストを書き出しました",
   "exportFailed": "エクスポート失敗",
@@ -276,7 +296,13 @@
   "statsTopArtists": "アーティスト上位",
   "statsTopTracks": "曲上位",
   "resumeTitle": "{device} で続きを再生",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "ウィンドウを最前面に",
   "randomPick": "ランダムに選ぶ",
   "accountCaption": "ライブラリをデバイス間で同期",
@@ -292,7 +318,13 @@
   "syncNow": "今すぐ同期",
   "syncing": "同期中…",
   "syncedAt": "同期済み：{time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "まだ同期されていません",
   "errorNicknameTaken": "そのニックネームは使用中です",
   "errorNicknameInvalid": "ニックネーム：3〜20文字、英数字/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "接続がありません",
   "errorServer": "サーバーエラー、後でもう一度お試しください",
   "currentVersion": "バージョン {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "更新を確認",
   "checkingForUpdates": "確認中…",
   "upToDate": "最新版をご利用中です",
   "updateAvailable": "バージョン {version} が利用可能",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "アップデートをダウンロード中…",
   "installUpdate": "インストール",
   "updateCheckFailed": "更新を確認できませんでした。通信を確認してください。",
   "installPermissionNeeded": "Hook によるアプリのインストールを許可して、もう一度インストールをタップしてください。",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "ダウンロード",
   "downloading": "ダウンロード中…",
   "downloaded": "ダウンロード済み",
@@ -591,7 +641,13 @@
   "waveFromArtist": "アーティストのウェーブ",
   "popularTracksUpper": "人気曲",
   "artistTracksCount": "{count, plural, =0{まだ曲がありません} other{{count} 曲}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "音量",
   "systemVolume": "システム",
   "appVolume": "Hook の音量",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "このエクスポートはサインイン済みのセッションではないため、18+ の曲は再生できません。年齢確認済みのアカウントで YouTube にサインインし、再度エクスポートしてください。",
   "cookieStatusUnreachable": "サーバーが応答しません",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "音節シンク",
+  "returnToCurrentLine": "現在の行に戻る",
+  "lyricsPaused": "一時停止中",
+  "lyricsCopyLine": "行をコピー",
+  "lyricsShareQuote": "フレーズを共有",
+  "lyricsSyncToHere": "この行を現在位置に合わせる",
+  "lyricsSeekToLine": "この行へ移動",
+  "lyricsCopied": "行をコピーしました",
+  "lyricsSyncedHere": "この行に合わせて同期しました",
+  "lyricsSongwriters": "作詞・作曲: {names}",
+  "songPartIntro": "イントロ",
+  "songPartVerse": "ヴァース",
+  "songPartPreChorus": "プレコーラス",
+  "songPartChorus": "コーラス",
+  "songPartBridge": "ブリッジ",
+  "songPartOutro": "アウトロ",
+  "songPartSolo": "ソロ"
 }

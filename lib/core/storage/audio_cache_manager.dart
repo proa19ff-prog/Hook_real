@@ -175,7 +175,7 @@ class AudioCacheManager {
             },
           )
           .timeout(
-            const Duration(minutes: 2),
+            const Duration(minutes: 15),
             onTimeout: () {
               token.cancel('Audio download timed out');
               throw const HttpException('Audio download timed out');
@@ -255,9 +255,18 @@ class AudioCacheManager {
       // Publish metadata first: a visible audio entry must already retain the
       // recording's source/id/title, never fall back to an invented local ID.
       await temporaryMetadata.rename(metadataFile.path);
-      if (token.isCancelled) return null;
-      await temporaryFile.rename(file.path);
-      return file;
+      var published = false;
+      try {
+        if (token.isCancelled) return null;
+        await temporaryFile.rename(file.path);
+        published = true;
+        return file;
+      } finally {
+        // Do not leave a sidecar that points at an audio file that never landed.
+        if (!published && await metadataFile.exists()) {
+          await metadataFile.delete();
+        }
+      }
     } catch (error) {
       if (!token.isCancelled) {
         PlaybackDiagnostics.record(
@@ -358,7 +367,8 @@ class AudioCacheManager {
     var total = 0;
     await for (final entity in cacheDir.list(recursive: false)) {
       if (entity is File && _isAudioFile(entity)) {
-        total += await entity.length();
+        final size = await entity.length();
+        if (size > 1024) total += size;
       }
     }
     return total;
@@ -369,6 +379,11 @@ class AudioCacheManager {
   Future<String> getCacheDirectoryPath() => _getCacheDirectoryPath();
 
   Future<void> clearAllCache() async {
+    final pending = _downloads.values.toList();
+    for (final download in pending) {
+      download.token.cancel('Cache cleared');
+    }
+    await Future.wait(pending.map((d) => d.future.catchError((_) => null)));
     final cacheDir = Directory(await _getCacheDirectoryPath());
     if (await cacheDir.exists()) await cacheDir.delete(recursive: true);
   }

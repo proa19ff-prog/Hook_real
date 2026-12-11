@@ -352,6 +352,30 @@ class AppLocalizationsNl extends AppLocalizations {
   String get homeSearchHint => 'Nummer, artiest of songtekst';
 
   @override
+  String get mixes => 'Mixen';
+
+  @override
+  String get mixesDetail => 'Afgestemd op jouw smaak';
+
+  @override
+  String get mixSupermix => 'Supermix';
+
+  @override
+  String get mixWeekly => 'Mix van de week';
+
+  @override
+  String get mixThrowback => 'Terugblik';
+
+  @override
+  String get mixEnergy => 'Energie';
+
+  @override
+  String get mixNight => 'Nachtrit';
+
+  @override
+  String get mixChill => 'Chill';
+
+  @override
   String get searchUpper => 'ZOEKEN';
 
   @override
@@ -1538,4 +1562,57 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'LETTERGREEPSYNCHRONISATIE';
+
+  @override
+  String get returnToCurrentLine => 'Terug naar live';
+
+  @override
+  String get lyricsPaused => 'Gepauzeerd';
+
+  @override
+  String get lyricsCopyLine => 'Regel kopiëren';
+
+  @override
+  String get lyricsShareQuote => 'Citaat delen';
+
+  @override
+  String get lyricsSyncToHere => 'Deze regel naar nu syncen';
+
+  @override
+  String get lyricsSeekToLine => 'Ga naar regel';
+
+  @override
+  String get lyricsCopied => 'Regel gekopieerd';
+
+  @override
+  String get lyricsSyncedHere => 'Tekst uitgelijnd op deze regel';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Schrijvers: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Intro';
+
+  @override
+  String get songPartVerse => 'Couplet';
+
+  @override
+  String get songPartPreChorus => 'Pre-refrein';
+
+  @override
+  String get songPartChorus => 'Refrein';
+
+  @override
+  String get songPartBridge => 'Brug';
+
+  @override
+  String get songPartOutro => 'Outro';
+
+  @override
+  String get songPartSolo => 'Solo';
 }

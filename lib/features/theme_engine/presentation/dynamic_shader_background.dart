@@ -46,12 +46,14 @@ class AmbientThemeScope extends InheritedWidget {
 class DynamicShaderBackground extends StatefulWidget {
   final HookTheme theme;
   final String? artworkUrl;
+  final double flowSpeed;
   final Widget child;
 
   const DynamicShaderBackground({
     super.key,
     required this.theme,
     this.artworkUrl,
+    this.flowSpeed = 1.0,
     required this.child,
   });
 
@@ -70,6 +72,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   late final Ticker _ticker;
   final ValueNotifier<double> _time = ValueNotifier(0);
   Duration _lastFrame = Duration.zero;
+  double _accumulatedTime = 0.0;
   ui.FragmentProgram? _program;
   bool _shaderLoadFailed = false;
   String? _paletteUrl;
@@ -107,9 +110,11 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   }
 
   void _onTick(Duration elapsed) {
-    if (elapsed - _lastFrame < _frameInterval) return;
+    final dt = elapsed - _lastFrame;
+    if (dt < _frameInterval) return;
     _lastFrame = elapsed;
-    _time.value = elapsed.inMilliseconds / 1000.0;
+    _accumulatedTime += (dt.inMicroseconds / 1000000.0) * widget.flowSpeed;
+    _time.value = _accumulatedTime;
   }
 
   @override

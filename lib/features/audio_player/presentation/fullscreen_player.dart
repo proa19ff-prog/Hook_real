@@ -424,6 +424,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
         body: DynamicShaderBackground(
           theme: widget.theme,
           artworkUrl: track?.artworkUrl,
+          flowSpeed: isPlaying ? 1.0 : 0.16,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.easeInOutCubic,
@@ -1161,36 +1162,64 @@ class _LiveLyricPreview extends ConsumerWidget {
     required this.onTap,
   });
 
-  String _currentLine(Duration position) {
-    if (lyrics.hasSynced) {
-      String? active;
-      for (final line in lyrics.lines) {
-        final trimmed = line.text.trim();
-        if (trimmed.isEmpty) continue;
-        if (line.startTime <= position) {
-          active = trimmed;
-        } else {
-          active ??= trimmed;
-          break;
+  ({String text, double progress, bool isPause}) _snapshot(
+    Duration position,
+    AppLocalizations strings,
+  ) {
+    if (lyrics.hasSynced && lyrics.isRealSync) {
+      final lines = lyrics.lines;
+      if (lines.isNotEmpty && position < lines.first.startTime) {
+        return (text: strings.startsSoon, progress: 0.0, isPause: true);
+      }
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        final end = line.groupEnd;
+        if (position >= line.startTime && position < end) {
+          final vocalEnd = line.vocalEnd;
+          if (line.hasRealWordTimings &&
+              position > vocalEnd + const Duration(milliseconds: 250)) {
+            return (text: strings.musicContinues, progress: 0.0, isPause: true);
+          }
+          final totalUs = (vocalEnd - line.startTime).inMicroseconds;
+          final p = totalUs <= 0
+              ? 1.0
+              : ((position - line.startTime).inMicroseconds / totalUs)
+                    .clamp(0.0, 1.0);
+          return (text: line.text.trim(), progress: p, isPause: false);
+        }
+        final next = i + 1 < lines.length ? lines[i + 1] : null;
+        if (next != null && position >= end && position < next.startTime) {
+          final gap = next.startTime - end;
+          if (gap >= const Duration(milliseconds: 2200)) {
+            return (text: strings.musicContinues, progress: 0.0, isPause: true);
+          }
+          return (text: line.text.trim(), progress: 1.0, isPause: false);
         }
       }
-      if (active != null && active.isNotEmpty) return active;
+      if (lines.isNotEmpty) {
+        return (text: lines.last.text.trim(), progress: 1.0, isPause: false);
+      }
     }
     final plain = lyrics.plainLyrics;
     if (plain != null && plain.isNotEmpty) {
       for (final raw in plain.split('\n')) {
         final trimmed = raw.trim();
-        if (trimmed.isNotEmpty) return trimmed;
+        if (trimmed.isNotEmpty) {
+          return (text: trimmed, progress: 0.0, isPause: false);
+        }
       }
     }
-    return '';
+    return (text: '', progress: 0.0, isPause: false);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final position = ref.watch(positionStreamProvider).asData?.value ?? Duration.zero;
-    final line = _currentLine(position);
-    if (line.isEmpty) return const SizedBox.shrink();
+    final position =
+        ref.watch(positionStreamProvider).asData?.value ?? Duration.zero;
+    final isPlaying = ref.watch(isPlayingProvider);
+    final strings = AppLocalizations.of(context);
+    final snap = _snapshot(position, strings);
+    if (snap.text.isEmpty) return const SizedBox.shrink();
 
     final isLight = AmbientThemeScope.of(context)?.isLight ?? false;
     final pillFill = isLight
@@ -1207,44 +1236,83 @@ class _LiveLyricPreview extends ConsumerWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: HookRadius.pillAll,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: pillFill,
-              borderRadius: HookRadius.pillAll,
-              border: Border.all(color: pillBorder, width: 0.7),
-            ),
-            child: Row(
-              children: [
-                Icon(HookIcons.lyrics, size: 15, color: mutedColor),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.centerLeft,
+          child: ClipRRect(
+            borderRadius: HookRadius.pillAll,
+            child: Container(
+              decoration: BoxDecoration(
+                color: pillFill,
+                borderRadius: HookRadius.pillAll,
+                border: Border.all(color: pillBorder, width: 0.7),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    child: Row(
                       children: [
-                        ...previousChildren,
-                        if (currentChild != null) currentChild,
+                        Icon(
+                          snap.isPause ? HookIcons.waveform : HookIcons.lyrics,
+                          size: 15,
+                          color: snap.isPause
+                              ? mutedColor.withValues(alpha: 0.75)
+                              : mutedColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            layoutBuilder: (currentChild, previousChildren) =>
+                                Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [
+                                ...previousChildren,
+                                if (currentChild != null) currentChild,
+                              ],
+                            ),
+                            child: Text(
+                              snap.text,
+                              key: ValueKey('${snap.isPause}:${snap.text}'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: snap.isPause
+                                    ? mutedColor
+                                    : textColor.withValues(
+                                        alpha: isPlaying ? 0.94 : 0.72,
+                                      ),
+                                fontSize: 13,
+                                fontWeight: snap.isPause
+                                    ? FontWeight.w500
+                                    : FontWeight.w600,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(HookIcons.chevron, size: 14, color: mutedColor),
                       ],
                     ),
-                    child: Text(
-                      line,
-                      key: ValueKey(line),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: textColor.withValues(alpha: 0.92),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
+                  ),
+                  if (lyrics.isRealSync && !snap.isPause)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: snap.progress.clamp(0.0, 1.0),
+                        child: Container(
+                          height: 1.5,
+                          color: textColor.withValues(
+                            alpha: isPlaying ? 0.45 : 0.2,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(HookIcons.chevron, size: 14, color: mutedColor),
-              ],
+                ],
+              ),
             ),
           ),
         ),

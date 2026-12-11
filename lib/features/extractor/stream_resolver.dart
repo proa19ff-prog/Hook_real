@@ -37,6 +37,13 @@ class StreamResolver {
        _additionalSources =
            additionalSources ?? [YouTubeMusicSource(), RemoteResolverSource()];
 
+  /// Headless-safe resolver: none of the default sources touch the network
+  /// until a search is actually requested. Tests and widget trees that never
+  /// search never pay for a real client.
+  factory StreamResolver.headless() => StreamResolver(
+    additionalSources: const [],
+  );
+
   static String fixKeyboardLayout(String input) =>
       SearchQueryNormalizer.fixKeyboardLayout(input);
 
@@ -709,6 +716,17 @@ class StreamResolver {
       );
     }
 
+    // Case-sensitive equality: the digit-loosening in [_hasArtist] exists so
+    // "madk1d" the performer matches the uploader "MADK1D", not so the page
+    // "madk1d" inherits the Japanese band MADKID's songs.
+    bool byExactArtist(MediaTrack track) {
+      final wanted = _artists(name.toLowerCase());
+      final got = _artists(track.artist.toLowerCase());
+      return wanted.any(
+        (w) => got.any((g) => _compact(_loose(g)) == _compact(_loose(w))),
+      );
+    }
+
     String dedupKey(MediaTrack track) =>
         '${_norm(track.title)}|${_loose(_norm(track.artist))}';
 
@@ -722,8 +740,12 @@ class StreamResolver {
       }
     }
 
-    addAll(searched);
+    // The typed discography anchors the list; loose search hits only fill in
+    // what iTunes doesn't carry. This keeps "madk1d" from dissolving into the
+    // band MADKID's catalog.
+    final exactSearched = searched.where(byExactArtist).toList();
     addAll(discography);
+    addAll(exactSearched.isNotEmpty ? exactSearched : searched.where(byArtist));
     return List.unmodifiable(output.take(limit));
   }
 
@@ -826,18 +848,60 @@ class StreamResolver {
     if (track.source == TrackSource.soundcloud) {
       // A single saveable file only: skip HLS playlists that stream fine but
       // cannot be stored as one audio file.
-      final stream = await _scExtractor.resolveAudioStream(
-        track.id,
-        fullFileOnly: true,
-      );
-      return stream == null || stream.url.isEmpty
-          ? null
-          : ResolvedStream(
-              stream.url,
+      try {
+        final stream = await _scExtractor.resolveAudioStream(
+          track.id,
+          fullFileOnly: true,
+        );
+        if (stream != null && stream.url.isNotEmpty) {
+          return ResolvedStream(
+            stream.url,
+            source: track.source,
+            duration: track.duration,
+            bitrateKbps: stream.bitrateKbps,
+          );
+        }
+      } catch (error) {
+        // Stale client_id or CDN errors must not kill the download: below,
+        // the HLS fallback re-fetches a fresh id and the stream_url permalink
+        // still works for tracks without any progressive transcoding.
+        PlaybackDiagnostics.record(
+          'download.resolve.failed',
+          source: track.source.name,
+          error: error,
+        );
+      }
+      final fresh = await _scExtractor.refreshClientId();
+      if (fresh != null && fresh.isNotEmpty) {
+        try {
+          final retried = await _scExtractor.resolveAudioStream(
+            track.id,
+            fullFileOnly: true,
+            isRetry: true,
+          );
+          if (retried != null && retried.url.isNotEmpty) {
+            return ResolvedStream(
+              retried.url,
               source: track.source,
               duration: track.duration,
-              bitrateKbps: stream.bitrateKbps,
+              bitrateKbps: retried.bitrateKbps,
             );
+          }
+        } catch (error) {
+          PlaybackDiagnostics.record(
+            'download.resolve.failed',
+            source: track.source.name,
+            error: error,
+          );
+        }
+      }
+      final permalink = track.streamUrl;
+      if (permalink != null &&
+          permalink.isNotEmpty &&
+          !permalink.endsWith('.m3u8')) {
+        return ResolvedStream(permalink, source: track.source);
+      }
+      return null;
     }
     // A catalog entry still goes through the strict recording matcher. Direct
     // uploads must never silently become another provider's upload.
@@ -915,6 +979,12 @@ class StreamResolver {
   /// Kept under its historical name for imports/saved catalog records. Each
   /// provider has its own search + resolve path; a blocked one cannot hold up
   /// a usable match from another. The winner alone is remembered.
+  ///
+  /// YouTube Music goes first, alone: it is the licensed recording, so a
+  /// SoundCloud upload that merely outranks it (a remix filed under the
+  /// original title, a sped-up edit with a closer duration) must never win by
+  /// finishing earlier. SoundCloud and the rest race only when YouTube Music
+  /// has produced nothing playable.
   Future<ResolvedStream?> resolveSpotifyTrack(
     MediaTrack track, {
     Set<TrackSource> excludedSources = const {},
@@ -922,52 +992,68 @@ class StreamResolver {
     if (_disposed || !track.source.isCatalog) return null;
     final key = _matchKey(track);
     final generation = _matchGeneration[key] ?? 0;
-    final completion = Completer<ResolvedStream?>();
+    final preferred = TrackSource.youtubeMusic;
     final sources = {
+      preferred,
       TrackSource.soundcloud,
       ..._additionalSources.map((s) => s.source),
     }.difference(excludedSources);
     if (sources.isEmpty) return null;
-    var remaining = sources.length;
     bool active() =>
-        !_disposed &&
-        !completion.isCompleted &&
-        (_matchGeneration[key] ?? 0) == generation;
+        !_disposed && (_matchGeneration[key] ?? 0) == generation;
 
-    for (final source in sources) {
-      var finished = false;
-      bool sourceActive() => !finished && active();
-      unawaited(() async {
-        try {
-          final match = await _resolveCatalogAtSource(
-            track,
-            source,
-            sourceActive,
-          ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
-          if (match != null && active()) {
-            if (_matchCache.length >= 200) {
-              _matchCache.remove(_matchCache.keys.first);
+    Future<ResolvedStream?> race(Set<TrackSource> batch) {
+      if (batch.isEmpty) return Future.value(null);
+      final completion = Completer<ResolvedStream?>();
+      var remaining = batch.length;
+      for (final source in batch) {
+        var finished = false;
+        bool sourceActive() => !finished && active() && !completion.isCompleted;
+        unawaited(() async {
+          try {
+            final match = await _resolveCatalogAtSource(
+              track,
+              source,
+              sourceActive,
+            ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
+            if (match != null && sourceActive()) {
+              if (_matchCache.length >= 200) {
+                _matchCache.remove(_matchCache.keys.first);
+              }
+              _matchCache[key] = match.track;
+              completion.complete(match.stream);
             }
-            _matchCache[key] = match.track;
-            completion.complete(match.stream);
+          } catch (error) {
+            PlaybackDiagnostics.record(
+              'catalog.failed',
+              source: source.name,
+              error: error,
+            );
+            // Continue with another independent provider.
+          } finally {
+            finished = true;
+            remaining--;
+            if (remaining == 0 && !completion.isCompleted) {
+              completion.complete(null);
+            }
           }
-        } catch (error) {
-          PlaybackDiagnostics.record(
-            'catalog.failed',
-            source: source.name,
-            error: error,
-          );
-          // Continue with another independent provider.
-        } finally {
-          finished = true;
-          remaining--;
-          if (remaining == 0 && !completion.isCompleted) {
-            completion.complete(null);
-          }
-        }
-      }());
+        }());
+      }
+      return completion.future;
     }
-    return completion.future;
+
+    final primary = sources.contains(preferred)
+        ? await race({preferred})
+        : null;
+    if (primary != null || !active()) return primary;
+    if (primary == null && sources.contains(preferred)) {
+      PlaybackDiagnostics.record(
+        'catalog.youtube.music.empty',
+        source: preferred.name,
+        detail: '${track.artist} — ${track.title}',
+      );
+    }
+    return race(sources.difference({preferred}));
   }
 
   Future<({MediaTrack track, ResolvedStream stream})?> _resolveCatalogAtSource(

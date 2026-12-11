@@ -354,6 +354,30 @@ class AppLocalizationsUk extends AppLocalizations {
   String get homeSearchHint => 'Трек, виконавець або текст';
 
   @override
+  String get mixes => 'Мікси';
+
+  @override
+  String get mixesDetail => 'Підібрано під ваш смак';
+
+  @override
+  String get mixSupermix => 'Супермікс';
+
+  @override
+  String get mixWeekly => 'Мікс тижня';
+
+  @override
+  String get mixThrowback => 'Ностальгія';
+
+  @override
+  String get mixEnergy => 'Енергія';
+
+  @override
+  String get mixNight => 'Нічний драйв';
+
+  @override
+  String get mixChill => 'Чіл';
+
+  @override
   String get searchUpper => 'ПОШУК';
 
   @override
@@ -1535,4 +1559,57 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'ПОСКЛАДОВА СИНХРОНІЗАЦІЯ';
+
+  @override
+  String get returnToCurrentLine => 'До поточного рядка';
+
+  @override
+  String get lyricsPaused => 'Пауза';
+
+  @override
+  String get lyricsCopyLine => 'Копіювати рядок';
+
+  @override
+  String get lyricsShareQuote => 'Поділитися цитатою';
+
+  @override
+  String get lyricsSyncToHere => 'Прив’язати рядок до поточного моменту';
+
+  @override
+  String get lyricsSeekToLine => 'Перейти до рядка';
+
+  @override
+  String get lyricsCopied => 'Рядок скопійовано';
+
+  @override
+  String get lyricsSyncedHere => 'Синхронізацію вирівняно за рядком';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Автори: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Інтро';
+
+  @override
+  String get songPartVerse => 'Куплет';
+
+  @override
+  String get songPartPreChorus => 'Передприспів';
+
+  @override
+  String get songPartChorus => 'Приспів';
+
+  @override
+  String get songPartBridge => 'Бридж';
+
+  @override
+  String get songPartOutro => 'Аутро';
+
+  @override
+  String get songPartSolo => 'Соло';
 }

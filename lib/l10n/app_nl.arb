@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "Muziek waarnaar je wilt terugkeren blijft hier",
   "tracksCount": "{count, plural, =1{1 nummer} other{{count} nummers}}",
   "homeSearchHint": "Nummer, artiest of songtekst",
+  "mixes": "Mixen",
+  "mixesDetail": "Afgestemd op jouw smaak",
+  "mixSupermix": "Supermix",
+  "mixWeekly": "Mix van de week",
+  "mixThrowback": "Terugblik",
+  "mixEnergy": "Energie",
+  "mixNight": "Nachtrit",
+  "mixChill": "Chill",
   "searchUpper": "ZOEKEN",
   "findFirstTrack": "Vind je eerste nummer",
   "continuationAfter": "Meer muziek na {artist}",
@@ -258,13 +266,25 @@
   "waveLoading": "Vergelijkbare nummers zoeken…",
   "sleepTimer": "Slaaptimer",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "Tot het einde van het nummer",
   "sleepCancel": "Uit",
   "dislike": "Niet leuk",
   "dislikeRemove": "Uit verborgen verwijderen",
   "dislikeSaved": "Verborgen: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "CSV exporteren",
   "playlistExported": "Playlist geëxporteerd",
   "exportFailed": "Export mislukt",
@@ -276,7 +296,13 @@
   "statsTopArtists": "Topartiesten",
   "statsTopTracks": "Topnummers",
   "resumeTitle": "Verder op {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "Venster bovenaan houden",
   "randomPick": "Willekeurige keuze voor jou",
   "accountCaption": "Synchroniseer je bibliotheek tussen apparaten",
@@ -292,7 +318,13 @@
   "syncNow": "Nu synchroniseren",
   "syncing": "Synchroniseren…",
   "syncedAt": "Gesynchroniseerd: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "Nog nooit gesynchroniseerd",
   "errorNicknameTaken": "Die bijnaam is al in gebruik",
   "errorNicknameInvalid": "Bijnaam: 3–20 tekens, letters/cijfers/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "Geen verbinding",
   "errorServer": "Serverfout, probeer het later opnieuw",
   "currentVersion": "Versie {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "Controleren op updates",
   "checkingForUpdates": "Controleren…",
   "upToDate": "Je hebt de nieuwste versie",
   "updateAvailable": "Versie {version} is beschikbaar",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "Update downloaden…",
   "installUpdate": "Installeren",
   "updateCheckFailed": "Kon niet controleren op updates. Controleer je internet.",
   "installPermissionNeeded": "Sta Hook toe apps te installeren en tik opnieuw op Installeren.",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "Downloaden",
   "downloading": "Downloaden…",
   "downloaded": "Gedownload",
@@ -591,7 +641,13 @@
   "waveFromArtist": "Golf van artiest",
   "popularTracksUpper": "POPULAIRE NUMMERS",
   "artistTracksCount": "{count, plural, =0{nog geen nummers} one{1 nummer} other{{count} nummers}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "Volume",
   "systemVolume": "Systeem",
   "appVolume": "Hook-niveau",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "Deze export is geen aangemelde sessie, dus nummers van 18+ spelen nog steeds niet. Meld je aan bij YouTube met een geverifieerd account en exporteer opnieuw.",
   "cookieStatusUnreachable": "De server antwoordde niet",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "LETTERGREEPSYNCHRONISATIE",
+  "returnToCurrentLine": "Terug naar live",
+  "lyricsPaused": "Gepauzeerd",
+  "lyricsCopyLine": "Regel kopiëren",
+  "lyricsShareQuote": "Citaat delen",
+  "lyricsSyncToHere": "Deze regel naar nu syncen",
+  "lyricsSeekToLine": "Ga naar regel",
+  "lyricsCopied": "Regel gekopieerd",
+  "lyricsSyncedHere": "Tekst uitgelijnd op deze regel",
+  "lyricsSongwriters": "Schrijvers: {names}",
+  "songPartIntro": "Intro",
+  "songPartVerse": "Couplet",
+  "songPartPreChorus": "Pre-refrein",
+  "songPartChorus": "Refrein",
+  "songPartBridge": "Brug",
+  "songPartOutro": "Outro",
+  "songPartSolo": "Solo"
 }

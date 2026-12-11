@@ -41,6 +41,65 @@ class LyricsMatch {
       .where((p) => p.length >= 2)
       .toList();
 
+  static const _cyrillicToLatin = <String, String>{
+    'а': 'a',
+    'б': 'b',
+    'в': 'v',
+    'г': 'g',
+    'д': 'd',
+    'е': 'e',
+    'ж': 'zh',
+    'з': 'z',
+    'и': 'i',
+    'й': 'i',
+    'к': 'k',
+    'л': 'l',
+    'м': 'm',
+    'н': 'n',
+    'о': 'o',
+    'п': 'p',
+    'р': 'r',
+    'с': 's',
+    'т': 't',
+    'у': 'u',
+    'ф': 'f',
+    'х': 'kh',
+    'ц': 'ts',
+    'ч': 'ch',
+    'ш': 'sh',
+    'щ': 'shch',
+    'ъ': '',
+    'ы': 'y',
+    'ь': '',
+    'э': 'e',
+    'ю': 'yu',
+    'я': 'ya',
+  };
+
+  /// Transliterates Cyrillic artist tokens so `"Кино"` matches `"Kino"` and
+  /// `"Виктор Цой"` matches `"Viktor Tsoi"` when upstream uses Latin metadata.
+  static String translitCompact(String s) {
+    final base = compact(s);
+    final out = StringBuffer();
+    for (var i = 0; i < base.length; i++) {
+      final ch = base[i];
+      out.write(_cyrillicToLatin[ch] ?? ch);
+    }
+    return out.toString();
+  }
+
+  static bool _artistsMatch(String wantPart, String gotPart) {
+    if (wantPart == gotPart ||
+        gotPart.contains(wantPart) ||
+        wantPart.contains(gotPart)) {
+      return true;
+    }
+    final wt = translitCompact(wantPart);
+    final gt = translitCompact(gotPart);
+    if (wt.length < 2 || gt.length < 2) return false;
+    return wt == gt || gt.contains(wt) || wt.contains(gt);
+  }
+
   /// Returns a match score, or null when [title]/[artists] is not the track.
   static double? score({
     required String wantTitle,
@@ -71,7 +130,7 @@ class LyricsMatch {
     final want = artistParts(wantArtist);
     final got = artists.expand(artistParts).toList();
     final artistOk = want.any(
-      (w) => got.any((g) => g == w || g.contains(w) || w.contains(g)),
+      (w) => got.any((g) => _artistsMatch(w, g)),
     );
     if (artistOk) s += 2;
 

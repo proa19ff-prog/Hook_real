@@ -704,6 +704,54 @@ abstract class AppLocalizations {
   /// **'Track, artist, or lyrics'**
   String get homeSearchHint;
 
+  /// No description provided for @mixes.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixes'**
+  String get mixes;
+
+  /// No description provided for @mixesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Built around your taste'**
+  String get mixesDetail;
+
+  /// No description provided for @mixSupermix.
+  ///
+  /// In en, this message translates to:
+  /// **'Supermix'**
+  String get mixSupermix;
+
+  /// No description provided for @mixWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix of the week'**
+  String get mixWeekly;
+
+  /// No description provided for @mixThrowback.
+  ///
+  /// In en, this message translates to:
+  /// **'Throwback'**
+  String get mixThrowback;
+
+  /// No description provided for @mixEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get mixEnergy;
+
+  /// No description provided for @mixNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night drive'**
+  String get mixNight;
+
+  /// No description provided for @mixChill.
+  ///
+  /// In en, this message translates to:
+  /// **'Chill'**
+  String get mixChill;
+
   /// No description provided for @searchUpper.
   ///
   /// In en, this message translates to:
@@ -2815,6 +2863,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Wait a minute and try again.'**
   String get errorRateLimited;
+
+  /// Caption above lyrics synced down to individual syllables.
+  ///
+  /// In en, this message translates to:
+  /// **'SYLLABLE-BY-SYLLABLE SYNC'**
+  String get syllableSyncUpper;
+
+  /// Floating button that snaps lyrics scroll back to the active line.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to live'**
+  String get returnToCurrentLine;
+
+  /// Subtle status badge shown in lyrics when playback is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get lyricsPaused;
+
+  /// No description provided for @lyricsCopyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy line'**
+  String get lyricsCopyLine;
+
+  /// No description provided for @lyricsShareQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Share quote'**
+  String get lyricsShareQuote;
+
+  /// No description provided for @lyricsSyncToHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this line to now'**
+  String get lyricsSyncToHere;
+
+  /// No description provided for @lyricsSeekToLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to line'**
+  String get lyricsSeekToLine;
+
+  /// No description provided for @lyricsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Line copied'**
+  String get lyricsCopied;
+
+  /// No description provided for @lyricsSyncedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics aligned to this line'**
+  String get lyricsSyncedHere;
+
+  /// No description provided for @lyricsSongwriters.
+  ///
+  /// In en, this message translates to:
+  /// **'Writers: {names}'**
+  String lyricsSongwriters(String names);
+
+  /// No description provided for @songPartIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro'**
+  String get songPartIntro;
+
+  /// No description provided for @songPartVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse'**
+  String get songPartVerse;
+
+  /// No description provided for @songPartPreChorus.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-Chorus'**
+  String get songPartPreChorus;
+
+  /// No description provided for @songPartChorus.
+  ///
+  /// In en, this message translates to:
+  /// **'Chorus'**
+  String get songPartChorus;
+
+  /// No description provided for @songPartBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridge'**
+  String get songPartBridge;
+
+  /// No description provided for @songPartOutro.
+  ///
+  /// In en, this message translates to:
+  /// **'Outro'**
+  String get songPartOutro;
+
+  /// No description provided for @songPartSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo'**
+  String get songPartSolo;
 }
 
 class _AppLocalizationsDelegate

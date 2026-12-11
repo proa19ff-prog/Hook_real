@@ -77,6 +77,73 @@ class RecommendationService {
     'Interworld',
   ];
 
+  Future<List<MediaTrack>> getRecommendationsForQueries(
+    List<String> queries, {
+    int limit = 25,
+  }) async {
+    final dislikedArtists = _storage.getDislikedArtists().toSet();
+    final history = _storage.getHistory();
+    final historyTrackKeys = <String>{
+      for (final track in history) '${track.source.name}:${track.id}',
+    };
+
+    final candidatePool = <MediaTrack>[];
+    final seenIds = <String>{};
+    for (final query in queries) {
+      final trimmed = query.trim();
+      if (trimmed.isEmpty) continue;
+      try {
+        final results = await _resolver.search(
+          query: trimmed,
+          includeSoundCloud: true,
+          includeSpotify: true,
+        );
+        for (final track in results) {
+          if (seenIds.add('${track.source.name}:${track.id}')) {
+            candidatePool.add(track);
+          }
+        }
+      } catch (_) {}
+    }
+
+    final artists = _storage.getFavorites().isEmpty && history.isEmpty
+        ? <String>[]
+        : topPersonalArtists(limit: 2);
+    for (final artist in artists) {
+      try {
+        final results = await _resolver.search(
+          query: artist,
+          includeSoundCloud: false,
+          includeSpotify: true,
+        );
+        for (final track in results) {
+          if (seenIds.add('${track.source.name}:${track.id}')) {
+            candidatePool.add(track);
+          }
+        }
+      } catch (_) {}
+    }
+
+    final eligible = candidatePool
+        .where((track) =>
+            !dislikedArtists.contains(_cleanArtistName(track.artist)) &&
+            !historyTrackKeys.contains('${track.source.name}:${track.id}'))
+        .toList();
+    if (eligible.isEmpty) return const [];
+    return _applyDjCurator(eligible, limit: limit);
+  }
+
+  /// Companion to [_cleanArtistName] for equality checks in themed mixes.
+  static String _cleanTitleForMatch(String title) {
+    return title
+        .toLowerCase()
+        .replaceAll('ё', 'е')
+        .replaceAll(RegExp(r'[\(\[\{].*?[\)\]\}]'), ' ')
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   /// Generates a personalized queue of recommended tracks by evaluating candidates
   /// through the multi-objective scoring formula:
   ///
@@ -183,7 +250,7 @@ class RecommendationService {
           includeSpotify: true,
         );
         for (final track in results) {
-          if (seenIds.add(track.id)) {
+          if (seenIds.add('${track.source.name}:${track.id}')) {
             candidatePool.add(track);
           }
         }
@@ -198,7 +265,7 @@ class RecommendationService {
           includeSpotify: true,
         );
         for (final track in fallbacks) {
-          if (seenIds.add(track.id)) {
+          if (seenIds.add('${track.source.name}:${track.id}')) {
             candidatePool.add(track);
           }
         }
@@ -232,6 +299,16 @@ class RecommendationService {
       final trackKey = '${track.source.name}:${track.id}';
       final cleanArtist = _cleanArtistName(track.artist);
       if (dislikedArtists.contains(cleanArtist)) continue;
+
+      // Self-titled songs ("Villian" by Villian) answer the seed query
+      // perfectly yet carry no discovery value: the listener already knows the
+      // artist, and the recording duplicates the artist page's top entry.
+      final cleanTitle = _cleanTitleForMatch(track.title);
+      final cleanArtistKey = cleanArtist.toLowerCase();
+      if (cleanTitle == cleanArtistKey &&
+          (artistScores[cleanArtist] ?? 0.0) > 0) {
+        continue;
+      }
 
       // A. Core Compatibility
       // 1. Sim_collab: Graph overlap with user's favorite & history artists

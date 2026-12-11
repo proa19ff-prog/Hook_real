@@ -333,6 +333,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeSearchHint => '曲名、アーティスト、または歌詞';
 
   @override
+  String get mixes => 'ミックス';
+
+  @override
+  String get mixesDetail => 'あなたの好みに合わせて';
+
+  @override
+  String get mixSupermix => 'スーパーミックス';
+
+  @override
+  String get mixWeekly => '今週のミックス';
+
+  @override
+  String get mixThrowback => '懐かしのヒット';
+
+  @override
+  String get mixEnergy => 'エナジー';
+
+  @override
+  String get mixNight => 'ナイトドライブ';
+
+  @override
+  String get mixChill => 'チル';
+
+  @override
   String get searchUpper => '検索';
 
   @override
@@ -1484,4 +1508,57 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => '音節シンク';
+
+  @override
+  String get returnToCurrentLine => '現在の行に戻る';
+
+  @override
+  String get lyricsPaused => '一時停止中';
+
+  @override
+  String get lyricsCopyLine => '行をコピー';
+
+  @override
+  String get lyricsShareQuote => 'フレーズを共有';
+
+  @override
+  String get lyricsSyncToHere => 'この行を現在位置に合わせる';
+
+  @override
+  String get lyricsSeekToLine => 'この行へ移動';
+
+  @override
+  String get lyricsCopied => '行をコピーしました';
+
+  @override
+  String get lyricsSyncedHere => 'この行に合わせて同期しました';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return '作詞・作曲: $names';
+  }
+
+  @override
+  String get songPartIntro => 'イントロ';
+
+  @override
+  String get songPartVerse => 'ヴァース';
+
+  @override
+  String get songPartPreChorus => 'プレコーラス';
+
+  @override
+  String get songPartChorus => 'コーラス';
+
+  @override
+  String get songPartBridge => 'ブリッジ';
+
+  @override
+  String get songPartOutro => 'アウトロ';
+
+  @override
+  String get songPartSolo => 'ソロ';
 }

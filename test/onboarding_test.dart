@@ -26,6 +26,7 @@ void main() {
       localStorageServiceProvider.overrideWithValue(storage),
       youtubeAvailabilityProvider.overrideWith((ref) async => true),
       personalMixSeedProvider.overrideWith((ref) async => null),
+      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
       youtubeAccountServiceProvider.overrideWithValue(
         const _StubAccountService(),
       ),

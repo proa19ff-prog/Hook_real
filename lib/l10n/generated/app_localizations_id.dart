@@ -348,6 +348,30 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeSearchHint => 'Lagu, artis, atau lirik';
 
   @override
+  String get mixes => 'Mix';
+
+  @override
+  String get mixesDetail => 'Sesuai seleramu';
+
+  @override
+  String get mixSupermix => 'Supermix';
+
+  @override
+  String get mixWeekly => 'Mix minggu ini';
+
+  @override
+  String get mixThrowback => 'Nostalgia';
+
+  @override
+  String get mixEnergy => 'Energi';
+
+  @override
+  String get mixNight => 'Perjalanan malam';
+
+  @override
+  String get mixChill => 'Santai';
+
+  @override
   String get searchUpper => 'CARI';
 
   @override
@@ -1526,4 +1550,57 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'SINKRON PER SUKU KATA';
+
+  @override
+  String get returnToCurrentLine => 'Kembali ke baris aktif';
+
+  @override
+  String get lyricsPaused => 'Dijeda';
+
+  @override
+  String get lyricsCopyLine => 'Salin baris';
+
+  @override
+  String get lyricsShareQuote => 'Bagikan kutipan';
+
+  @override
+  String get lyricsSyncToHere => 'Sinkronkan baris ini ke sekarang';
+
+  @override
+  String get lyricsSeekToLine => 'Lompat ke baris';
+
+  @override
+  String get lyricsCopied => 'Baris disalin';
+
+  @override
+  String get lyricsSyncedHere => 'Lirik disejajarkan ke baris ini';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Penulis: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Intro';
+
+  @override
+  String get songPartVerse => 'Bait';
+
+  @override
+  String get songPartPreChorus => 'Pra-Reff';
+
+  @override
+  String get songPartChorus => 'Reff';
+
+  @override
+  String get songPartBridge => 'Bridge';
+
+  @override
+  String get songPartOutro => 'Outro';
+
+  @override
+  String get songPartSolo => 'Solo';
 }

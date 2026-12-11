@@ -353,6 +353,30 @@ class AppLocalizationsRu extends AppLocalizations {
   String get homeSearchHint => 'Трек, артист или слова песни';
 
   @override
+  String get mixes => 'Миксы';
+
+  @override
+  String get mixesDetail => 'Собраны под ваш вкус';
+
+  @override
+  String get mixSupermix => 'Супермикс';
+
+  @override
+  String get mixWeekly => 'Микс недели';
+
+  @override
+  String get mixThrowback => 'Ностальгия';
+
+  @override
+  String get mixEnergy => 'Энергия';
+
+  @override
+  String get mixNight => 'Ночной драйв';
+
+  @override
+  String get mixChill => 'Чилл';
+
+  @override
   String get searchUpper => 'ПОИСК';
 
   @override
@@ -1534,4 +1558,57 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Слишком много попыток. Подождите минуту и повторите.';
+
+  @override
+  String get syllableSyncUpper => 'ПОСЛОГОВАЯ СИНХРОНИЗАЦИЯ';
+
+  @override
+  String get returnToCurrentLine => 'К текущей строке';
+
+  @override
+  String get lyricsPaused => 'Пауза';
+
+  @override
+  String get lyricsCopyLine => 'Копировать строку';
+
+  @override
+  String get lyricsShareQuote => 'Поделиться цитатой';
+
+  @override
+  String get lyricsSyncToHere => 'Привязать строку к текущему моменту';
+
+  @override
+  String get lyricsSeekToLine => 'Перейти к строке';
+
+  @override
+  String get lyricsCopied => 'Строка скопирована';
+
+  @override
+  String get lyricsSyncedHere => 'Синхронизация выровнена по строке';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Авторы: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Интро';
+
+  @override
+  String get songPartVerse => 'Куплет';
+
+  @override
+  String get songPartPreChorus => 'Предприпев';
+
+  @override
+  String get songPartChorus => 'Припев';
+
+  @override
+  String get songPartBridge => 'Бридж';
+
+  @override
+  String get songPartOutro => 'Аутро';
+
+  @override
+  String get songPartSolo => 'Соло';
 }

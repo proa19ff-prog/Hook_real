@@ -343,6 +343,30 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeSearchHint => 'Bản nhạc, nghệ sĩ hoặc lời hát';
 
   @override
+  String get mixes => 'Mix';
+
+  @override
+  String get mixesDetail => 'Theo gu của bạn';
+
+  @override
+  String get mixSupermix => 'Supermix';
+
+  @override
+  String get mixWeekly => 'Mix tuần này';
+
+  @override
+  String get mixThrowback => 'Hoài niệm';
+
+  @override
+  String get mixEnergy => 'Năng lượng';
+
+  @override
+  String get mixNight => 'Lái xe đêm';
+
+  @override
+  String get mixChill => 'Thư giãn';
+
+  @override
   String get searchUpper => 'TÌM KIẾM';
 
   @override
@@ -1521,4 +1545,57 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'ĐỒNG BỘ TỪNG ÂM TIẾT';
+
+  @override
+  String get returnToCurrentLine => 'Về dòng hiện tại';
+
+  @override
+  String get lyricsPaused => 'Đã tạm dừng';
+
+  @override
+  String get lyricsCopyLine => 'Sao chép dòng';
+
+  @override
+  String get lyricsShareQuote => 'Chia sẻ câu hát';
+
+  @override
+  String get lyricsSyncToHere => 'Đồng bộ dòng này vào lúc này';
+
+  @override
+  String get lyricsSeekToLine => 'Chuyển tới dòng';
+
+  @override
+  String get lyricsCopied => 'Đã sao chép dòng';
+
+  @override
+  String get lyricsSyncedHere => 'Đã căn chỉnh lời theo dòng này';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Tác giả: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Mở đầu';
+
+  @override
+  String get songPartVerse => 'Phiên khúc';
+
+  @override
+  String get songPartPreChorus => 'Tiền điệp khúc';
+
+  @override
+  String get songPartChorus => 'Điệp khúc';
+
+  @override
+  String get songPartBridge => 'Chuyển đoạn';
+
+  @override
+  String get songPartOutro => 'Kết';
+
+  @override
+  String get songPartSolo => 'Độc tấu';
 }

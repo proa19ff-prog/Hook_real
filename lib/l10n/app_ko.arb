@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "다시 듣고 싶은 음악이 여기 남습니다",
   "tracksCount": "{count, plural, other{트랙 {count}개}}",
   "homeSearchHint": "트랙, 아티스트 또는 가사",
+  "mixes": "믹스",
+  "mixesDetail": "취향에 맞게 구성",
+  "mixSupermix": "슈퍼믹스",
+  "mixWeekly": "이번 주 믹스",
+  "mixThrowback": "추억의 곡",
+  "mixEnergy": "에너지",
+  "mixNight": "나이트 드라이브",
+  "mixChill": "칠",
   "searchUpper": "검색",
   "findFirstTrack": "첫 번째 트랙을 찾아보세요",
   "continuationAfter": "{artist} 이후의 음악 더 보기",
@@ -258,13 +266,25 @@
   "waveLoading": "비슷한 곡을 찾고 있어요…",
   "sleepTimer": "수면 타이머",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "트랙 끝까지",
   "sleepCancel": "끄기",
   "dislike": "관심 없음",
   "dislikeRemove": "숨김에서 제거",
   "dislikeSaved": "숨김: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "CSV 내보내기",
   "playlistExported": "재생목록 내보냄",
   "exportFailed": "내보내기 실패",
@@ -276,7 +296,13 @@
   "statsTopArtists": "상위 아티스트",
   "statsTopTracks": "상위 트랙",
   "resumeTitle": "{device}에서 이어 듣기",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "창 항상 위",
   "randomPick": "랜덤 추천",
   "accountCaption": "기기 간에 라이브러리 동기화",
@@ -292,7 +318,13 @@
   "syncNow": "지금 동기화",
   "syncing": "동기화 중…",
   "syncedAt": "동기화됨: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "아직 동기화되지 않았습니다",
   "errorNicknameTaken": "이 닉네임은 이미 사용 중입니다",
   "errorNicknameInvalid": "닉네임: 3–20자, 영문/숫자/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "연결 없음",
   "errorServer": "서버 오류, 나중에 다시 시도하세요",
   "currentVersion": "버전 {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "업데이트 확인",
   "checkingForUpdates": "확인 중…",
   "upToDate": "최신 버전을 사용 중입니다",
   "updateAvailable": "버전 {version} 사용 가능",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "업데이트 다운로드 중…",
   "installUpdate": "설치",
   "updateCheckFailed": "업데이트를 확인하지 못했습니다. 인터넷을 확인하세요.",
   "installPermissionNeeded": "Hook이 앱을 설치하도록 허용한 뒤 다시 설치를 누르세요.",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "다운로드",
   "downloading": "다운로드 중…",
   "downloaded": "다운로드됨",
@@ -591,7 +641,13 @@
   "waveFromArtist": "아티스트 웨이브",
   "popularTracksUpper": "인기 트랙",
   "artistTracksCount": "{count, plural, =0{아직 트랙이 없습니다} other{{count}개 트랙}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "볼륨",
   "systemVolume": "시스템",
   "appVolume": "Hook 음량",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "이 내보내기는 로그인 세션이 아니므로 18+ 트랙은 여전히 재생되지 않습니다. 연령 인증된 계정으로 YouTube에 로그인한 뒤 다시 내보내세요.",
   "cookieStatusUnreachable": "서버가 응답하지 않았습니다",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "음절 단위 동기화",
+  "returnToCurrentLine": "현재 가사로 돌아가기",
+  "lyricsPaused": "일시 정지",
+  "lyricsCopyLine": "줄 복사",
+  "lyricsShareQuote": "가사 공유",
+  "lyricsSyncToHere": "이 줄을 현재 시간에 맞추기",
+  "lyricsSeekToLine": "이 줄로 이동",
+  "lyricsCopied": "가사를 복사했습니다",
+  "lyricsSyncedHere": "이 줄 기준으로 동기화됨",
+  "lyricsSongwriters": "작사·작곡: {names}",
+  "songPartIntro": "인트로",
+  "songPartVerse": "벌스",
+  "songPartPreChorus": "프리코러스",
+  "songPartChorus": "코러스",
+  "songPartBridge": "브리지",
+  "songPartOutro": "아웃트로",
+  "songPartSolo": "솔로"
 }

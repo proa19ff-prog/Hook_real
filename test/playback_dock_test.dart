@@ -79,6 +79,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(storage),
+        homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
         audioPlayerServiceProvider.overrideWithValue(audio),
         audioCacheManagerProvider.overrideWithValue(_Cache()),
         currentTrackProvider.overrideWith((ref) => ref.watch(_selected)),

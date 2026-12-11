@@ -344,6 +344,30 @@ class AppLocalizationsHi extends AppLocalizations {
   String get homeSearchHint => 'ट्रैक, कलाकार या गीत';
 
   @override
+  String get mixes => 'मिक्स';
+
+  @override
+  String get mixesDetail => 'आपके स्वाद के अनुसार';
+
+  @override
+  String get mixSupermix => 'सुपरमिक्स';
+
+  @override
+  String get mixWeekly => 'सप्ताह का मिक्स';
+
+  @override
+  String get mixThrowback => 'पुरानी यादें';
+
+  @override
+  String get mixEnergy => 'ऊर्जा';
+
+  @override
+  String get mixNight => 'नाइट ड्राइव';
+
+  @override
+  String get mixChill => 'चिल';
+
+  @override
   String get searchUpper => 'खोज';
 
   @override
@@ -1515,4 +1539,57 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'शब्दांश-दर-शब्दांश सिंक';
+
+  @override
+  String get returnToCurrentLine => 'लाइव पंक्ति पर लौटें';
+
+  @override
+  String get lyricsPaused => 'रुका हुआ';
+
+  @override
+  String get lyricsCopyLine => 'पंक्ति कॉपी करें';
+
+  @override
+  String get lyricsShareQuote => 'पंक्ति साझा करें';
+
+  @override
+  String get lyricsSyncToHere => 'इस पंक्ति को अभी से सिंक करें';
+
+  @override
+  String get lyricsSeekToLine => 'इस पंक्ति पर जाएं';
+
+  @override
+  String get lyricsCopied => 'पंक्ति कॉपी हो गई';
+
+  @override
+  String get lyricsSyncedHere => 'बोल इस पंक्ति से सिंक हो गए';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'लेखक: $names';
+  }
+
+  @override
+  String get songPartIntro => 'इंट्रो';
+
+  @override
+  String get songPartVerse => 'अंतरा';
+
+  @override
+  String get songPartPreChorus => 'प्री-कोरस';
+
+  @override
+  String get songPartChorus => 'मुखड़ा';
+
+  @override
+  String get songPartBridge => 'ब्रिज';
+
+  @override
+  String get songPartOutro => 'आउट्रो';
+
+  @override
+  String get songPartSolo => 'सोलो';
 }

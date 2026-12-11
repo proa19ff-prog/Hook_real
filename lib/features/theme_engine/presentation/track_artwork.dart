@@ -84,6 +84,27 @@ class TrackArtwork extends StatefulWidget {
     if (result.contains('mzstatic.com')) {
       result = result.replaceAll('100x100bb', '600x600bb');
     }
+    // Google / YouTube Music covers: upgrade small square sizes (=w60-h60 etc.)
+    // while keeping wide artist banners (=w1142-h475...) intact.
+    if (result.contains('googleusercontent.com') ||
+        result.contains('ggpht.com')) {
+      final whMatch = RegExp(r'=w(\d+)-h(\d+)([^\s]*)$').firstMatch(result);
+      if (whMatch != null) {
+        final w = int.tryParse(whMatch.group(1)!) ?? 0;
+        final h = int.tryParse(whMatch.group(2)!) ?? 0;
+        if (w == h && w > 0 && w < 544) {
+          result = result.replaceFirst(
+            RegExp(r'=w\d+-h\d+[^\s]*$'),
+            '=w544-h544-l90-rj',
+          );
+        }
+      } else if (RegExp(r'=s\d+[^\s]*$').hasMatch(result)) {
+        result = result.replaceFirst(
+          RegExp(r'=s\d+[^\s]*$'),
+          '=w544-h544-l90-rj',
+        );
+      }
+    }
     return result;
   }
 

@@ -879,6 +879,23 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     await playTrack(_queue[index]);
   }
 
+  Future<void> startMix(
+    List<MediaTrack> tracks, {
+    required String contextLabel,
+  }) async {
+    if (tracks.isEmpty) return;
+    _waveActive = false;
+    _waveSeed = null;
+    _playbackContext = contextLabel;
+    _queue
+      ..clear()
+      ..addAll(tracks);
+    _currentIndex = 0;
+    _notifyQueue();
+    await playTrack(tracks.first);
+    _prefetchNext();
+  }
+
   Future<void> startWave(MediaTrack seed) async {
     final currentIsSeed = _currentTrack?.id == seed.id && _player.playing;
     _waveActive = true;

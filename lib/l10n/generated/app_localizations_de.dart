@@ -350,6 +350,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get homeSearchHint => 'Titel, Künstler oder Text';
 
   @override
+  String get mixes => 'Mixe';
+
+  @override
+  String get mixesDetail => 'Nach deinem Geschmack';
+
+  @override
+  String get mixSupermix => 'Supermix';
+
+  @override
+  String get mixWeekly => 'Mix der Woche';
+
+  @override
+  String get mixThrowback => 'Rückblick';
+
+  @override
+  String get mixEnergy => 'Energie';
+
+  @override
+  String get mixNight => 'Nachtfahrt';
+
+  @override
+  String get mixChill => 'Chill';
+
+  @override
   String get searchUpper => 'SUCHEN';
 
   @override
@@ -1536,4 +1560,57 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'SILBENGENAUE SYNCHRONISATION';
+
+  @override
+  String get returnToCurrentLine => 'Zur aktuellen Zeile';
+
+  @override
+  String get lyricsPaused => 'Pausiert';
+
+  @override
+  String get lyricsCopyLine => 'Zeile kopieren';
+
+  @override
+  String get lyricsShareQuote => 'Zitat teilen';
+
+  @override
+  String get lyricsSyncToHere => 'Zeile an jetzt anpassen';
+
+  @override
+  String get lyricsSeekToLine => 'Zur Zeile springen';
+
+  @override
+  String get lyricsCopied => 'Zeile kopiert';
+
+  @override
+  String get lyricsSyncedHere => 'Text auf diese Zeile ausgerichtet';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'Autoren: $names';
+  }
+
+  @override
+  String get songPartIntro => 'Intro';
+
+  @override
+  String get songPartVerse => 'Strophe';
+
+  @override
+  String get songPartPreChorus => 'Pre-Refrain';
+
+  @override
+  String get songPartChorus => 'Refrain';
+
+  @override
+  String get songPartBridge => 'Bridge';
+
+  @override
+  String get songPartOutro => 'Outro';
+
+  @override
+  String get songPartSolo => 'Solo';
 }

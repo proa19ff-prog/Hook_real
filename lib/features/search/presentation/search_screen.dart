@@ -14,6 +14,7 @@ import '../../artwork/artwork_service.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
 import '../../audio_player/presentation/spotify_track_tile.dart';
 import '../../extractor/models/media_track.dart';
+import '../../extractor/sources/youtube_innertube.dart';
 import '../../import/presentation/import_bottom_sheet.dart';
 import '../../library/presentation/library_provider.dart';
 import '../../theme_engine/domain/hook_theme.dart';
@@ -56,6 +57,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   int _requestId = 0;
   // Null = every source; otherwise the search is scoped to one.
   TrackSource? _source;
+  final Set<String> _avatarLookedUp = <String>{};
+
+  void _warmArtistAvatars(Iterable<String> names) {
+    final batch = <String>[];
+    for (final raw in names) {
+      final clean = raw.trim();
+      final key = clean.toLowerCase();
+      if (key.isEmpty || _avatarLookedUp.contains(key)) continue;
+      if (YouTubeInnertube.cachedArtistAvatar(clean) != null) {
+        _avatarLookedUp.add(key);
+        continue;
+      }
+      _avatarLookedUp.add(key);
+      batch.add(clean);
+      if (batch.length >= 6) break;
+    }
+    if (batch.isEmpty) return;
+    Future.microtask(() async {
+      var changed = false;
+      for (final name in batch) {
+        final url = await YouTubeInnertube.resolveArtistAvatar(name);
+        if (url != null && url.isNotEmpty) changed = true;
+      }
+      if (changed && mounted) setState(() {});
+    });
+  }
 
   @override
   void didUpdateWidget(covariant SearchScreen oldWidget) {
@@ -713,6 +740,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
     final entries = artists.entries.toList();
+    _warmArtistAvatars(entries.take(6).map((e) => e.key));
     final stripHeight =
         (MediaQuery.textScalerOf(context).scale(HookType.bodySmall) * 1.4 + 36)
             .clamp(52.0, 76.0);
@@ -741,20 +769,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             itemBuilder: (context, index) {
               final entry = entries[index];
               final sample = entry.value;
-              final art = ArtworkService.instance.displayUrl(
-                    sample.artworkUrl,
-                    artist: sample.artist,
-                    title: sample.title,
-                  ) ??
-                  sample.artworkUrl;
+              final realPortrait =
+                  YouTubeInnertube.cachedArtistAvatar(entry.key);
+              final art = (realPortrait != null && realPortrait.isNotEmpty)
+                  ? realPortrait
+                  : (ArtworkService.instance.displayUrl(
+                        sample.artworkUrl,
+                        artist: sample.artist,
+                        title: sample.title,
+                      ) ??
+                      sample.artworkUrl);
               return HookArtistCard(
                 theme: widget.theme,
                 name: entry.key,
                 artworkUrl: art,
-                sampleTrackTitle: sample.title,
-                sampleTrackDuration: sample.duration,
+                sampleTrackTitle: realPortrait != null ? null : sample.title,
+                sampleTrackDuration:
+                    realPortrait != null ? null : sample.duration,
                 compact: true,
-                onTap: () => openArtistScreen(context, widget.theme, entry.key),
+                onTap: () => openArtistScreen(
+                  context,
+                  widget.theme,
+                  entry.key,
+                  initialArtworkUrl: realPortrait ?? art,
+                ),
               );
             },
           ),
@@ -992,7 +1030,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
     }
     for (final entry in artistTracks.entries) {
-      artistArt.putIfAbsent(entry.key, () => entry.value.artworkUrl);
+      final realPortrait = YouTubeInnertube.cachedArtistAvatar(entry.key);
+      if (realPortrait != null && realPortrait.isNotEmpty) {
+        artistArt[entry.key] = realPortrait;
+      } else {
+        artistArt.putIfAbsent(entry.key, () => entry.value.artworkUrl);
+      }
+    }
+    if (artistArt.isNotEmpty) {
+      _warmArtistAvatars(artistArt.keys.take(8));
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
@@ -1083,7 +1129,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 98 + MediaQuery.textScalerOf(context).scale(16),
+            height: 124 + MediaQuery.textScalerOf(context).scale(16),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: artistArt.length.clamp(0, 10),
@@ -1091,13 +1137,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               itemBuilder: (context, index) {
                 final name = artistArt.keys.elementAt(index);
                 final artistTrack = artistTracks[name];
+                final realPortrait = YouTubeInnertube.cachedArtistAvatar(name);
+                final art = realPortrait ?? artistArt[name] ?? '';
                 return HookArtistCard(
                   theme: widget.theme,
                   name: name,
-                  artworkUrl: artistArt[name] ?? '',
-                  sampleTrackTitle: artistTrack?.title,
-                  sampleTrackDuration: artistTrack?.duration,
-                  onTap: () => openArtistScreen(context, widget.theme, name),
+                  artworkUrl: art,
+                  sampleTrackTitle:
+                      realPortrait != null ? null : artistTrack?.title,
+                  sampleTrackDuration:
+                      realPortrait != null ? null : artistTrack?.duration,
+                  onTap: () => openArtistScreen(
+                    context,
+                    widget.theme,
+                    name,
+                    initialArtworkUrl: art,
+                  ),
                 );
               },
             ),

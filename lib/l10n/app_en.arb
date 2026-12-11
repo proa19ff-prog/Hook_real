@@ -47,9 +47,21 @@
   "youtubeAccountMore": "Load more",
   "youtubeAccountPreview": "Prepare import",
   "youtubeAccountProgress": "Tracks retrieved: {count}",
-  "@youtubeAccountProgress": {"placeholders": {"count": {"type": "int"}}},
+  "@youtubeAccountProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "youtubeAccountUnavailableTracks": "Unavailable entries skipped: {count}. They are not replaced with other tracks.",
-  "@youtubeAccountUnavailableTracks": {"placeholders": {"count": {"type": "int"}}},
+  "@youtubeAccountUnavailableTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "youtubeAccountSetup": "Sign-in setup",
   "youtubeAccountSetupBody": "The developer must enable YouTube Data API v3 in Google Cloud, register an Android OAuth client for com.hook.music and the installed build's signing SHA-1, and configure the consent screen. Add permitted users in testing mode. See docs/YOUTUBE_ACCOUNT_SETUP.md. Never add passwords, client secrets, or tokens from other apps.",
   "youtubeAccountConfigError": "Sign-in is not configured for this build. Check the Android OAuth client, package name, SHA-1 and permitted test users in Google Cloud.",
@@ -92,17 +104,43 @@
   "themeSettings": "Appearance settings",
   "onYourAir": "On your air",
   "recentSignals": "{count, plural, =0{No recent signals} =1{1 recent signal} other{{count} recent signals}}",
-  "@recentSignals": {"placeholders": {"count": {"type": "int"}}},
+  "@recentSignals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "collectionWaiting": "Your collection is waiting",
   "saved": "Saved",
   "collectionEmptyDetail": "Music you want to return to will stay here",
   "tracksCount": "{count, plural, =1{1 track} other{{count} tracks}}",
-  "@tracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@tracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "homeSearchHint": "Track, artist, or lyrics",
+  "mixes": "Mixes",
+  "mixesDetail": "Built around your taste",
+  "mixSupermix": "Supermix",
+  "mixWeekly": "Mix of the week",
+  "mixThrowback": "Throwback",
+  "mixEnergy": "Energy",
+  "mixNight": "Night drive",
+  "mixChill": "Chill",
   "searchUpper": "SEARCH",
   "findFirstTrack": "Find your first track",
   "continuationAfter": "More music after {artist}",
-  "@continuationAfter": {"placeholders": {"artist": {"type": "String"}}},
+  "@continuationAfter": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "chooseTrackWaveDetail": "Choose a track and we'll build a wave around its mood.",
   "continueWaveLabel": "CONTINUE / 01",
   "yourWaveLabel": "YOUR WAVE / 01",
@@ -132,7 +170,16 @@
   "lyricMatchesUpper": "LYRIC MATCHES",
   "tracksUpper": "TRACKS",
   "playTrack": "Play {title}, {artist}",
-  "@playTrack": {"placeholders": {"title": {"type": "String"}, "artist": {"type": "String"}}},
+  "@playTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "familiarLinesUpper": "FAMILIAR LINES",
   "bestMatchUpper": "BEST MATCH",
   "fullVersionOnPlayback": "We'll find the full version when playback starts.",
@@ -182,17 +229,38 @@
   "importMusicAction": "Import music",
   "playPlaylist": "Play playlist",
   "playlistStarted": "Playing “{name}” ({count} tracks)",
-  "@playlistStarted": {"placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
+  "@playlistStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deletePlaylist": "Delete playlist",
   "playAll": "Play all",
   "shuffle": "Shuffle",
   "localAudioCache": "Local audio cache",
   "cacheDescription": "Played tracks are stored locally for instant replay without an internet connection.",
   "deviceUsage": "On this device: {size}",
-  "@deviceUsage": {"placeholders": {"size": {"type": "String"}}},
+  "@deviceUsage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "clearCache": "Clear all cache",
   "savedTracksUpper": "SAVED TRACKS ({count}):",
-  "@savedTracksUpper": {"placeholders": {"count": {"type": "int"}}},
+  "@savedTracksUpper": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cacheFeaturesUpper": "CACHE FEATURES:",
   "offlineFirst": "Fully offline-first",
   "offlineFirstDescription": "On replay, audio loads directly from the device file system.",
@@ -205,7 +273,13 @@
   "removeFromCache": "Remove from cache",
   "removeCachedTrackTitle": "Remove track from cache?",
   "removeCachedTrackBody": "“{title}” will be removed from this device.",
-  "@removeCachedTrackBody": {"placeholders": {"title": {"type": "String"}}},
+  "@removeCachedTrackBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "delete": "Delete",
   "trackRemovedFromCache": "Track removed from cache",
   "clearCacheTitle": "Clear cache?",
@@ -220,11 +294,29 @@
   "tracksNotFound": "No tracks were found at that link.",
   "importError": "Import failed. Check the link and your internet connection.",
   "importedPlaylistStarted": "Playing imported playlist ({count} tracks)",
-  "@importedPlaylistStarted": {"placeholders": {"count": {"type": "int"}}},
+  "@importedPlaylistStarted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importedPlaylistName": "Import ({platform})",
-  "@importedPlaylistName": {"placeholders": {"platform": {"type": "String"}}},
+  "@importedPlaylistName": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "playlistSaved": "Playlist “{name}” saved to your library!",
-  "@playlistSaved": {"placeholders": {"name": {"type": "String"}}},
+  "@playlistSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "spotifyImportSubtitle": "Spotify • Playlists, albums, and tracks",
   "artistTrackOrCsv": "Artist — Track, or an Exportify CSV",
   "pastePlaylistOrTrackLink": "Paste a playlist or track link",
@@ -234,7 +326,16 @@
   "playlistName": "Playlist name",
   "startImport": "Start import",
   "importedCollectionMeta": "{author} • {count} tracks",
-  "@importedCollectionMeta": {"placeholders": {"author": {"type": "String"}, "count": {"type": "int"}}},
+  "@importedCollectionMeta": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importedFromSpotify": "Imported from Spotify",
   "importedFromDeezer": "Imported from Deezer",
   "importIntro": "Bring your playlists with you. Use a Spotify link, a track list, or an Exportify file.",
@@ -248,7 +349,13 @@
   "importedFromCsv": "Imported from CSV",
   "importedFromText": "Imported from a track list",
   "importMoreTracks": "And {count} more",
-  "@importMoreTracks": {"placeholders": {"count": {"type": "int"}}},
+  "@importMoreTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importMetadataHint": "The playlist is saved on this device. Audio is found when you play a track; importing does not download songs.",
   "importAnother": "Import something else",
   "importReading": "Reading your playlist…",
@@ -268,20 +375,41 @@
   "listen": "Play",
   "addToPlaylists": "Add to playlists",
   "trackSemantics": "Track {title}, {artist}",
-  "@trackSemantics": {"placeholders": {"title": {"type": "String"}, "artist": {"type": "String"}}},
+  "@trackSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "trackActions": "Track actions",
   "updatesTitle": "Updates",
   "accountTitle": "Account",
   "waveLoading": "Finding similar tracks…",
   "sleepTimer": "Sleep timer",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "Until track ends",
   "sleepCancel": "Turn off",
   "dislike": "Not interested",
   "dislikeRemove": "Remove from hidden",
   "dislikeSaved": "Hidden: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "Export CSV",
   "playlistExported": "Playlist exported",
   "exportFailed": "Export failed",
@@ -293,7 +421,13 @@
   "statsTopArtists": "Top artists",
   "statsTopTracks": "Top tracks",
   "resumeTitle": "Continue on {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "Keep window on top",
   "randomPick": "Random pick for you",
   "accountCaption": "Sync your library across devices",
@@ -309,7 +443,13 @@
   "syncNow": "Sync now",
   "syncing": "Syncing…",
   "syncedAt": "Synced: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "Never synced yet",
   "errorNicknameTaken": "That nickname is already taken",
   "errorNicknameInvalid": "Nickname: 3–20 characters, letters/digits/._-",
@@ -318,18 +458,36 @@
   "errorNetwork": "No connection",
   "errorServer": "Server error, try again later",
   "currentVersion": "Version {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "Check for updates",
   "checkingForUpdates": "Checking…",
   "upToDate": "You're on the latest version",
   "updateAvailable": "Version {version} is available",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "Downloading update…",
   "installUpdate": "Install",
   "updateCheckFailed": "Couldn't check for updates. Check your internet.",
   "installPermissionNeeded": "Allow Hook to install unknown apps, then tap Install again.",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "Download",
   "downloading": "Downloading…",
   "downloaded": "Downloaded",
@@ -339,7 +497,13 @@
   "startWaveFromTrack": "Start a wave from this track",
   "addToQueue": "Add to queue",
   "addedToQueue": "Added to queue: {title}",
-  "@addedToQueue": {"placeholders": {"title": {"type": "String"}}},
+  "@addedToQueue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "removeFavorite": "Remove from favorites",
   "addFavorite": "Add to favorites",
   "addToPlaylist": "Add to playlist",
@@ -354,9 +518,21 @@
   "next": "Next",
   "speedAndPitch": "Speed and pitch",
   "speedValue": "Speed: {value}x",
-  "@speedValue": {"placeholders": {"value": {"type": "String"}}},
+  "@speedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "pitchValue": "Pitch: {value}x",
-  "@pitchValue": {"placeholders": {"value": {"type": "String"}}},
+  "@pitchValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "reset": "Reset",
   "moreActions": "More actions",
   "playbackQueue": "Playback queue",
@@ -394,12 +570,30 @@
   "onboardingMicrogDownload": "Download MicroG",
   "onboardingMicrogStatusChecking": "Checking Google services…",
   "onboardingMicrogStatusOk": "Google services are present on this device ({version}). Account import will work out of the box.",
-  "@onboardingMicrogStatusOk": {"placeholders": {"version": {"type": "String"}}},
+  "@onboardingMicrogStatusOk": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "onboardingMicrogStatusReVanced": "ReVanced GmsCore detected ({version}). The official Google sign-in SDK is not compatible with it, so account connection may not work. Playback is unaffected.",
-  "@onboardingMicrogStatusReVanced": {"placeholders": {"version": {"type": "String"}}},
+  "@onboardingMicrogStatusReVanced": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "onboardingMicrogStatusMissing": "Google services were not found. To import playlists from a YouTube account, install MicroG first — or skip this and use Hook without an account.",
   "lyricsView": "Lyrics view · {mode}",
-  "@lyricsView": {"placeholders": {"mode": {"type": "String"}}},
+  "@lyricsView": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "lyricsReadingRhythm": "Your reading rhythm",
   "lyricsModeSubtitle": "Three ways to get closer to the song.",
   "lyricsModeLines": "Lines",
@@ -420,7 +614,13 @@
   "musicContinues": "Music continues",
   "decreaseLyricsOffset": "Decrease offset by 0.1 s",
   "lyricsOffset": "Offset: {value} s",
-  "@lyricsOffset": {"placeholders": {"value": {"type": "String"}}},
+  "@lyricsOffset": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "increaseLyricsOffset": "Increase offset by 0.1 s",
   "hideSetting": "Hide setting",
   "fullscreenLyrics": "Fullscreen",
@@ -429,13 +629,25 @@
   "audioForbidden": "The audio server denied access (HTTP 403). The track was found, but its stream is unavailable. A VPN doesn't guarantee audio access.",
   "fullVersionUnavailable": "No full version was found in the available sources. Check your connection or try again later.",
   "sourcePlaybackFailed": "{source} couldn't play this track. Check your connection or try again later.",
-  "@sourcePlaybackFailed": {"placeholders": {"source": {"type": "String"}}},
+  "@sourcePlaybackFailed": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "recentQueriesUpper": "RECENT QUERIES",
   "clearHistory": "Clear",
   "waveFromArtist": "Artist wave",
   "popularTracksUpper": "POPULAR TRACKS",
   "artistTracksCount": "{count, plural, =0{no tracks yet} =1{1 track} other{{count} tracks}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "Volume",
   "systemVolume": "System",
   "appVolume": "Hook level",
@@ -447,69 +659,172 @@
   "volumeKeysHint": "Ctrl + ↑ ↓ volume · M mute",
   "volumeUnavailable": "System volume is unavailable on this device",
   "cacheFolder": "Storage folder",
-  "@cacheFolder": {"description": "Label above the on-disk path of the audio cache"},
+  "@cacheFolder": {
+    "description": "Label above the on-disk path of the audio cache"
+  },
   "copyPath": "Copy path",
-  "@copyPath": {"description": "Button that copies the cache folder path"},
+  "@copyPath": {
+    "description": "Button that copies the cache folder path"
+  },
   "pathCopied": "Path copied to the clipboard",
-  "@pathCopied": {"description": "Snackbar after copying the cache folder path"},
+  "@pathCopied": {
+    "description": "Snackbar after copying the cache folder path"
+  },
   "previousTrack": "Previous track",
-  "@previousTrack": {"description": "Tooltip on the previous-track button"},
+  "@previousTrack": {
+    "description": "Tooltip on the previous-track button"
+  },
   "repeatPlayback": "Repeat",
-  "@repeatPlayback": {"description": "Tooltip on the repeat-mode button"},
+  "@repeatPlayback": {
+    "description": "Tooltip on the repeat-mode button"
+  },
   "openPlayer": "Open player",
-  "@openPlayer": {"description": "Tooltip on the button that opens the full player"},
+  "@openPlayer": {
+    "description": "Tooltip on the button that opens the full player"
+  },
   "statsWeek": "Last 7 days",
-  "@statsWeek": {"description": "Heading of the seven-day play chart"},
+  "@statsWeek": {
+    "description": "Heading of the seven-day play chart"
+  },
   "keyboardShortcuts": "Keyboard shortcuts",
   "shortcutsCaption": "Work anywhere except inside a text field.",
-  "@keyboardShortcuts": {"description": "Settings section heading listing keyboard shortcuts"},
-  "@shortcutsCaption": {"description": "Explains when keyboard shortcuts do not fire"},
+  "@keyboardShortcuts": {
+    "description": "Settings section heading listing keyboard shortcuts"
+  },
+  "@shortcutsCaption": {
+    "description": "Explains when keyboard shortcuts do not fire"
+  },
   "shortcutsSeek": "Seek 10 seconds",
-  "@shortcutsSeek": {"description": "Keyboard shortcut row: arrow keys move playback position"},
+  "@shortcutsSeek": {
+    "description": "Keyboard shortcut row: arrow keys move playback position"
+  },
   "playPauseShortcut": "Play / pause",
-  "@playPauseShortcut": {"description": "Keyboard shortcut row: the space key toggles playback"},
+  "@playPauseShortcut": {
+    "description": "Keyboard shortcut row: the space key toggles playback"
+  },
   "ageRestrictedTrack": "This track is age-restricted (18+). The server needs a signed-in YouTube cookie to play it.",
   "@ageRestrictedTrack": {
     "description": "Shown when YouTube refuses a track for being age-restricted and the server has no signed-in cookie jar."
   },
   "haptics": "Vibration feedback",
-  "@haptics": {"description": "Plays a short vibration on transport and favourite buttons. Android and iOS only."},
+  "@haptics": {
+    "description": "Plays a short vibration on transport and favourite buttons. Android and iOS only."
+  },
   "hapticsDescription": "A short vibration when a tap changes something. Android and iOS only.",
-  "@hapticsDescription": {"description": "Explains what the haptics toggle does and where it applies."},
+  "@hapticsDescription": {
+    "description": "Explains what the haptics toggle does and where it applies."
+  },
   "reduceMotion": "Reduce motion",
-  "@reduceMotion": {"description": "Turns off transitions and animated backgrounds across the app."},
+  "@reduceMotion": {
+    "description": "Turns off transitions and animated backgrounds across the app."
+  },
   "reduceMotionDescription": "Skips transitions and animated backgrounds. Useful on slow devices or for motion sensitivity.",
-  "@reduceMotionDescription": {"description": "Explains the reduce-motion toggle."},
+  "@reduceMotionDescription": {
+    "description": "Explains the reduce-motion toggle."
+  },
   "backgroundPrefetch": "Preload next tracks",
-  "@backgroundPrefetch": {"description": "Warms up the next tracks so skipping starts instantly."},
+  "@backgroundPrefetch": {
+    "description": "Warms up the next tracks so skipping starts instantly."
+  },
   "backgroundPrefetchDescription": "Prepares the next tracks in the background so skipping starts instantly. Uses a little more data.",
-  "@backgroundPrefetchDescription": {"description": "Explains the preload toggle and its data cost."},
+  "@backgroundPrefetchDescription": {
+    "description": "Explains the preload toggle and its data cost."
+  },
   "playbackSettings": "Playback",
-  "@playbackSettings": {"description": "Settings section heading for the playback and feedback switches."},
+  "@playbackSettings": {
+    "description": "Settings section heading for the playback and feedback switches."
+  },
   "cookieStatus": "YouTube cookies",
-  "@cookieStatus": {"description": "Settings row showing the resolver server cookie state."},
+  "@cookieStatus": {
+    "description": "Settings row showing the resolver server cookie state."
+  },
   "cookieStatusReady": "Signed in — age-restricted (18+) tracks can play",
-  "@cookieStatusReady": {"description": "Cookie row state when the server can play age-restricted tracks."},
+  "@cookieStatusReady": {
+    "description": "Cookie row state when the server can play age-restricted tracks."
+  },
   "cookieStatusVisitor": "Not signed in — age-restricted (18+) tracks are refused",
-  "@cookieStatusVisitor": {"description": "Cookie row state when the server jar is a visitor-only jar."},
+  "@cookieStatusVisitor": {
+    "description": "Cookie row state when the server jar is a visitor-only jar."
+  },
   "cookieStatusUnknown": "Not checked yet",
-  "@cookieStatusUnknown": {"description": "Cookie row state before the live check has run."},
+  "@cookieStatusUnknown": {
+    "description": "Cookie row state before the live check has run."
+  },
   "cookieStatusCheck": "Check",
-  "@cookieStatusCheck": {"description": "Button that runs the live cookie check."},
+  "@cookieStatusCheck": {
+    "description": "Button that runs the live cookie check."
+  },
   "cookieStatusChecking": "Checking…",
-  "@cookieStatusChecking": {"description": "Label while the live cookie check runs."},
+  "@cookieStatusChecking": {
+    "description": "Label while the live cookie check runs."
+  },
   "cookieStatusUpload": "Upload cookies",
-  "@cookieStatusUpload": {"description": "Button that sends a cookies.txt export to the resolver server."},
+  "@cookieStatusUpload": {
+    "description": "Button that sends a cookies.txt export to the resolver server."
+  },
   "cookieStatusUploading": "Uploading…",
-  "@cookieStatusUploading": {"description": "Label while the cookie export is being sent to the server."},
+  "@cookieStatusUploading": {
+    "description": "Label while the cookie export is being sent to the server."
+  },
   "cookieUploadAccepted": "Uploaded {cookies} cookies — age-restricted tracks are enabled",
-  "@cookieUploadAccepted": {"description": "Confirmation after a cookie export unlocked age-restricted tracks.", "placeholders": {"cookies": {"type": "int"}}},
+  "@cookieUploadAccepted": {
+    "description": "Confirmation after a cookie export unlocked age-restricted tracks.",
+    "placeholders": {
+      "cookies": {
+        "type": "int"
+      }
+    }
+  },
   "cookieUploadRejected": "Server rejected the file: {reason}",
-  "@cookieUploadRejected": {"description": "Shown when the server refused the uploaded cookie file; the reason is the server message.", "placeholders": {"reason": {"type": "String"}}},
+  "@cookieUploadRejected": {
+    "description": "Shown when the server refused the uploaded cookie file; the reason is the server message.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "cookieUploadApology": "The export is not a signed-in session, so 18+ tracks still will not play. Sign in to YouTube on an age-verified account and export again.",
-  "@cookieUploadApology": {"description": "Explains that an upload succeeded but the export was made while signed out."},
+  "@cookieUploadApology": {
+    "description": "Explains that an upload succeeded but the export was made while signed out."
+  },
   "cookieStatusUnreachable": "Resolver server did not answer",
-  "@cookieStatusUnreachable": {"description": "Shown when the cookie check could not reach the resolver at all."},
+  "@cookieStatusUnreachable": {
+    "description": "Shown when the cookie check could not reach the resolver at all."
+  },
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "SYLLABLE-BY-SYLLABLE SYNC",
+  "@syllableSyncUpper": {
+    "description": "Caption above lyrics synced down to individual syllables."
+  },
+  "returnToCurrentLine": "Back to live",
+  "@returnToCurrentLine": {
+    "description": "Floating button that snaps lyrics scroll back to the active line."
+  },
+  "lyricsPaused": "Paused",
+  "@lyricsPaused": {
+    "description": "Subtle status badge shown in lyrics when playback is paused."
+  },
+  "lyricsCopyLine": "Copy line",
+  "lyricsShareQuote": "Share quote",
+  "lyricsSyncToHere": "Sync this line to now",
+  "lyricsSeekToLine": "Jump to line",
+  "lyricsCopied": "Line copied",
+  "lyricsSyncedHere": "Lyrics aligned to this line",
+  "lyricsSongwriters": "Writers: {names}",
+  "@lyricsSongwriters": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "songPartIntro": "Intro",
+  "songPartVerse": "Verse",
+  "songPartPreChorus": "Pre-Chorus",
+  "songPartChorus": "Chorus",
+  "songPartBridge": "Bridge",
+  "songPartOutro": "Outro",
+  "songPartSolo": "Solo"
 }

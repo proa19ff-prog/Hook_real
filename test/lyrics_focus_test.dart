@@ -298,6 +298,7 @@ void main() {
           (ref) => Stream.value(const Duration(minutes: 3)),
         ),
         trackLyricsProvider.overrideWith((ref) async => lyrics),
+        homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
       ],
     );
     addTearDown(container.dispose);

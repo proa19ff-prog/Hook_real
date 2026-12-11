@@ -1,4 +1,4 @@
-import 'dart:convert';
+// ignore_for_file: avoid_print
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hook/features/extractor/sources/youtube_innertube.dart';
@@ -17,7 +17,7 @@ void main() {
   const android2010 = (InnertubeClient(name: 'ANDROID', id: 3, version: '20.10.38', userAgent: 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip', context: {'osName': 'Android', 'osVersion': '11'}));
   const music = (InnertubeClient(name: 'ANDROID_MUSIC', id: 21, version: '8.39.42', userAgent: 'com.google.android.apps.youtube.music/8.39.42 (Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002) gzip', context: {'osName': 'Android', 'osVersion': '15', 'androidSdkVersion': 35}));
   const vr156 = (InnertubeClient(name: 'ANDROID_VR', id: 28, version: '1.56.21', userAgent: 'com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip', context: {'deviceMake': 'Oculus', 'deviceModel': 'Quest 3', 'osName': 'Android', 'osVersion': '12L', 'androidSdkVersion': 32}));
-  final clients = [InnertubeClient.androidVr, InnertubeClient.androidVrLegacy, vr156, InnertubeClient.ios, android, android2010, music];
+  final clients = [InnertubeClient.androidVr, InnertubeClient.androidVrLegacy, vr156, InnertubeClient.visionOs, android, android2010, music];
   for (final id in ['dQw4w9WgXcQ', 'kJQP7kiw5Fk', 'JGwWNGJdvx8', '60ItHLz5WEA']) {
     test(id, () async {
       final http = HttpClient();

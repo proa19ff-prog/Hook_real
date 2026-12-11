@@ -323,6 +323,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeSearchHint => '曲目、歌手或歌词';
 
   @override
+  String get mixes => '精选';
+
+  @override
+  String get mixesDetail => '根据你的口味打造';
+
+  @override
+  String get mixSupermix => '超级精选';
+
+  @override
+  String get mixWeekly => '每周精选';
+
+  @override
+  String get mixThrowback => '怀旧经典';
+
+  @override
+  String get mixEnergy => '活力四射';
+
+  @override
+  String get mixNight => '夜间驾驶';
+
+  @override
+  String get mixChill => '轻松惬意';
+
+  @override
   String get searchUpper => '搜索';
 
   @override
@@ -1455,4 +1479,57 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => '逐字逐音节同步';
+
+  @override
+  String get returnToCurrentLine => '回到当前行';
+
+  @override
+  String get lyricsPaused => '已暂停';
+
+  @override
+  String get lyricsCopyLine => '复制歌词';
+
+  @override
+  String get lyricsShareQuote => '分享歌词';
+
+  @override
+  String get lyricsSyncToHere => '将此行对齐到当前位置';
+
+  @override
+  String get lyricsSeekToLine => '跳转到此行';
+
+  @override
+  String get lyricsCopied => '已复制歌词';
+
+  @override
+  String get lyricsSyncedHere => '已按此行对齐歌词';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return '词曲作者：$names';
+  }
+
+  @override
+  String get songPartIntro => '前奏';
+
+  @override
+  String get songPartVerse => '主歌';
+
+  @override
+  String get songPartPreChorus => '导歌';
+
+  @override
+  String get songPartChorus => '副歌';
+
+  @override
+  String get songPartBridge => '桥段';
+
+  @override
+  String get songPartOutro => '尾奏';
+
+  @override
+  String get songPartSolo => '独奏';
 }

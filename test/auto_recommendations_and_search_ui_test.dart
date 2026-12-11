@@ -118,6 +118,7 @@ void main() {
             recommendationService,
           ),
           personalMixSeedProvider.overrideWith((ref) async => null),
+      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
           ...overrides,
         ],
         child: MaterialApp(

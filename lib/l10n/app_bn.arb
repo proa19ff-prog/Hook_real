@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "যে সংগীতে ফিরতে চান, সেটি এখানেই থাকবে",
   "tracksCount": "{count, plural, =1{1 ট্র্যাক} other{{count} টি ট্র্যাক}}",
   "homeSearchHint": "ট্র্যাক, শিল্পী বা গান",
+  "mixes": "মিক্স",
+  "mixesDetail": "আপনার স্বাদ অনুযায়ী",
+  "mixSupermix": "সুপারমিক্স",
+  "mixWeekly": "সপ্তাহের মিক্স",
+  "mixThrowback": "নস্টালজিয়া",
+  "mixEnergy": "এনার্জি",
+  "mixNight": "নাইট ড্রাইভ",
+  "mixChill": "চিল",
   "searchUpper": "খোঁজ",
   "findFirstTrack": "আপনার প্রথম ট্র্যাক খুঁজুন",
   "continuationAfter": "{artist}-এর পরে আরও সংগীত",
@@ -258,13 +266,25 @@
   "waveLoading": "একই রকম গান খোঁজা হচ্ছে…",
   "sleepTimer": "ঘুমের টাইমার",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "ট্র্যাক শেষ পর্যন্ত",
   "sleepCancel": "বন্ধ করুন",
   "dislike": "পছন্দ নয়",
   "dislikeRemove": "লুকানো থেকে সরান",
   "dislikeSaved": "লুকানো হয়েছে: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "CSV রপ্তানি",
   "playlistExported": "প্লেলিস্ট রপ্তানি হয়েছে",
   "exportFailed": "রপ্তানি ব্যর্থ",
@@ -276,7 +296,13 @@
   "statsTopArtists": "শীর্ষ শিল্পী",
   "statsTopTracks": "শীর্ষ ট্র্যাক",
   "resumeTitle": "{device}-এ চালিয়ে যান",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "উইন্ডো উপরে রাখুন",
   "randomPick": "আপনার জন্য এলোমেলো পছন্দ",
   "accountCaption": "আপনার লাইব্রেরি ডিভাইসের মধ্যে সিঙ্ক করুন",
@@ -292,7 +318,13 @@
   "syncNow": "এখনই সিঙ্ক করুন",
   "syncing": "সিঙ্ক হচ্ছে…",
   "syncedAt": "সিঙ্ক হয়েছে: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "এখনও সিঙ্ক হয়নি",
   "errorNicknameTaken": "এই ডাকনামটি আগে থেকেই আছে",
   "errorNicknameInvalid": "ডাকনাম: ৩–২০ অক্ষর, অক্ষর/সংখ্যা/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "সংযোগ নেই",
   "errorServer": "সার্ভার ত্রুটি, পরে চেষ্টা করুন",
   "currentVersion": "সংস্করণ {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "আপডেট পরীক্ষা করুন",
   "checkingForUpdates": "পরীক্ষা চলছে…",
   "upToDate": "আপনার কাছে সর্বশেষ সংস্করণ আছে",
   "updateAvailable": "সংস্করণ {version} উপলব্ধ",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "আপডেট ডাউনলোড হচ্ছে…",
   "installUpdate": "ইনস্টল করুন",
   "updateCheckFailed": "আপডেট পরীক্ষা করা যায়নি। ইন্টারনেট পরীক্ষা করুন।",
   "installPermissionNeeded": "Hook-কে অ্যাপ ইনস্টল করার অনুমতি দিন এবং আবার ইনস্টল চাপুন।",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "ডাউনলোড করুন",
   "downloading": "ডাউনলোড হচ্ছে…",
   "downloaded": "ডাউনলোড হয়েছে",
@@ -591,7 +641,13 @@
   "waveFromArtist": "শিল্পীর ঢেউ",
   "popularTracksUpper": "জনপ্রিয় গান",
   "artistTracksCount": "{count, plural, =0{এখনও কোনো গান নেই} one{১টি গান} other{{count}টি গান}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "ভলিউম",
   "systemVolume": "সিস্টেম",
   "appVolume": "Hook স্তর",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "এই এক্সপোর্ট সাইন-ইন সেশন নয়, তাই ১৮+ ট্র্যাক চলবে না। বয়স-যাচাইকৃত অ্যাকাউন্টে YouTube-এ সাইন-ইন করে আবার এক্সপোর্ট করুন।",
   "cookieStatusUnreachable": "সার্ভার সাড়া দেয়নি",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "সিলেবল-অনুযায়ী সিঙ্ক",
+  "returnToCurrentLine": "চলমান লাইনে ফিরুন",
+  "lyricsPaused": "বিরতি",
+  "lyricsCopyLine": "লাইন কপি করুন",
+  "lyricsShareQuote": "উদ্ধৃতি শেয়ার করুন",
+  "lyricsSyncToHere": "এই লাইনটি এখনকার সাথে সিঙ্ক করুন",
+  "lyricsSeekToLine": "এই লাইনে যান",
+  "lyricsCopied": "লাইন কপি হয়েছে",
+  "lyricsSyncedHere": "গানের কথা এই লাইনের সাথে মিলানো হয়েছে",
+  "lyricsSongwriters": "রচয়িতা: {names}",
+  "songPartIntro": "ইন্ট্রো",
+  "songPartVerse": "অন্তরা",
+  "songPartPreChorus": "প্রি-কোরাস",
+  "songPartChorus": "কোরাস",
+  "songPartBridge": "ব্রিজ",
+  "songPartOutro": "আউট্রো",
+  "songPartSolo": "সলো"
 }

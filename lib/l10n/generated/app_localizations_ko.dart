@@ -330,6 +330,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeSearchHint => '트랙, 아티스트 또는 가사';
 
   @override
+  String get mixes => '믹스';
+
+  @override
+  String get mixesDetail => '취향에 맞게 구성';
+
+  @override
+  String get mixSupermix => '슈퍼믹스';
+
+  @override
+  String get mixWeekly => '이번 주 믹스';
+
+  @override
+  String get mixThrowback => '추억의 곡';
+
+  @override
+  String get mixEnergy => '에너지';
+
+  @override
+  String get mixNight => '나이트 드라이브';
+
+  @override
+  String get mixChill => '칠';
+
+  @override
   String get searchUpper => '검색';
 
   @override
@@ -1478,4 +1502,57 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => '음절 단위 동기화';
+
+  @override
+  String get returnToCurrentLine => '현재 가사로 돌아가기';
+
+  @override
+  String get lyricsPaused => '일시 정지';
+
+  @override
+  String get lyricsCopyLine => '줄 복사';
+
+  @override
+  String get lyricsShareQuote => '가사 공유';
+
+  @override
+  String get lyricsSyncToHere => '이 줄을 현재 시간에 맞추기';
+
+  @override
+  String get lyricsSeekToLine => '이 줄로 이동';
+
+  @override
+  String get lyricsCopied => '가사를 복사했습니다';
+
+  @override
+  String get lyricsSyncedHere => '이 줄 기준으로 동기화됨';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return '작사·작곡: $names';
+  }
+
+  @override
+  String get songPartIntro => '인트로';
+
+  @override
+  String get songPartVerse => '벌스';
+
+  @override
+  String get songPartPreChorus => '프리코러스';
+
+  @override
+  String get songPartChorus => '코러스';
+
+  @override
+  String get songPartBridge => '브리지';
+
+  @override
+  String get songPartOutro => '아웃트로';
+
+  @override
+  String get songPartSolo => '솔로';
 }

@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "Muzyka, do której chcesz wracać, zostanie tutaj",
   "tracksCount": "{count, plural, =1{1 utwór} few{{count} utwory} many{{count} utworów} other{{count} utworu}}",
   "homeSearchHint": "Utwór, wykonawca lub tekst",
+  "mixes": "Miksy",
+  "mixesDetail": "Dopasowane do Twojego gustu",
+  "mixSupermix": "Supermiks",
+  "mixWeekly": "Miks tygodnia",
+  "mixThrowback": "Nostalgia",
+  "mixEnergy": "Energia",
+  "mixNight": "Nocna jazda",
+  "mixChill": "Chill",
   "searchUpper": "SZUKAJ",
   "findFirstTrack": "Znajdź swój pierwszy utwór",
   "continuationAfter": "Więcej muzyki po {artist}",
@@ -258,13 +266,25 @@
   "waveLoading": "Szukamy podobnych utworów…",
   "sleepTimer": "Minutnik snu",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "Do końca utworu",
   "sleepCancel": "Wyłącz",
   "dislike": "Nie lubię",
   "dislikeRemove": "Usuń z ukrytych",
   "dislikeSaved": "Ukryto: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "Eksport CSV",
   "playlistExported": "Playlista wyeksportowana",
   "exportFailed": "Eksport nieudany",
@@ -276,7 +296,13 @@
   "statsTopArtists": "Top artyści",
   "statsTopTracks": "Top utwory",
   "resumeTitle": "Kontynuuj na {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "Trzymaj okno na wierzchu",
   "randomPick": "Losowy wybór dla ciebie",
   "accountCaption": "Synchronizuj bibliotekę między urządzeniami",
@@ -292,7 +318,13 @@
   "syncNow": "Synchronizuj teraz",
   "syncing": "Synchronizacja…",
   "syncedAt": "Zsynchronizowano: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "Jeszcze nigdy nie zsynchronizowano",
   "errorNicknameTaken": "Ten nick jest już zajęty",
   "errorNicknameInvalid": "Nick: 3–20 znaków, litery/cyfry/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "Brak połączenia",
   "errorServer": "Błąd serwera, spróbuj później",
   "currentVersion": "Wersja {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "Sprawdź aktualizacje",
   "checkingForUpdates": "Sprawdzanie…",
   "upToDate": "Masz najnowszą wersję",
   "updateAvailable": "Dostępna wersja {version}",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "Pobieranie aktualizacji…",
   "installUpdate": "Zainstaluj",
   "updateCheckFailed": "Nie udało się sprawdzić aktualizacji. Sprawdź internet.",
   "installPermissionNeeded": "Zezwól Hook na instalację aplikacji i dotknij Zainstaluj ponownie.",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "Pobierz",
   "downloading": "Pobieranie…",
   "downloaded": "Pobrano",
@@ -591,7 +641,13 @@
   "waveFromArtist": "Fala artysty",
   "popularTracksUpper": "POPULARNE UTWORY",
   "artistTracksCount": "{count, plural, =0{brak utworów} one{{count} utwór} few{{count} utwory} many{{count} utworów} other{{count} utworu}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "Głośność",
   "systemVolume": "System",
   "appVolume": "Poziom Hook",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "Ten eksport nie jest zalogowaną sesją, więc utwory 18+ nadal nie zagrają. Zaloguj się do YouTube na zweryfikowanym koncie i wyeksportuj ponownie.",
   "cookieStatusUnreachable": "Serwer nie odpowiedział",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "SYNCHRONIZACJA SYLABOWA",
+  "returnToCurrentLine": "Wróć do aktualnej",
+  "lyricsPaused": "Wstrzymano",
+  "lyricsCopyLine": "Kopiuj wers",
+  "lyricsShareQuote": "Udostępnij cytat",
+  "lyricsSyncToHere": "Dopasuj ten wers do teraz",
+  "lyricsSeekToLine": "Przejdź do wersu",
+  "lyricsCopied": "Skopiowano wers",
+  "lyricsSyncedHere": "Wyrównano tekst do wersu",
+  "lyricsSongwriters": "Autorzy: {names}",
+  "songPartIntro": "Intro",
+  "songPartVerse": "Zwrotka",
+  "songPartPreChorus": "Przedrefren",
+  "songPartChorus": "Refren",
+  "songPartBridge": "Mostek",
+  "songPartOutro": "Outro",
+  "songPartSolo": "Solo"
 }

@@ -350,6 +350,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeSearchHint => 'مقطوعة أو فنان أو كلمات';
 
   @override
+  String get mixes => 'ميكسات';
+
+  @override
+  String get mixesDetail => 'مصممة حسب ذوقك';
+
+  @override
+  String get mixSupermix => 'سوبر ميكس';
+
+  @override
+  String get mixWeekly => 'ميكس الأسبوع';
+
+  @override
+  String get mixThrowback => 'حنين';
+
+  @override
+  String get mixEnergy => 'طاقة';
+
+  @override
+  String get mixNight => 'قيادة ليلية';
+
+  @override
+  String get mixChill => 'استرخاء';
+
+  @override
   String get searchUpper => 'بحث';
 
   @override
@@ -1520,4 +1544,57 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get syllableSyncUpper => 'مزامنة بالمقاطع الصوتية';
+
+  @override
+  String get returnToCurrentLine => 'العودة إلى السطر الحالي';
+
+  @override
+  String get lyricsPaused => 'متوقف مؤقتاً';
+
+  @override
+  String get lyricsCopyLine => 'نسخ السطر';
+
+  @override
+  String get lyricsShareQuote => 'مشاركة الاقتباس';
+
+  @override
+  String get lyricsSyncToHere => 'مزامنة هذا السطر مع الآن';
+
+  @override
+  String get lyricsSeekToLine => 'الانتقال إلى السطر';
+
+  @override
+  String get lyricsCopied => 'تم نسخ السطر';
+
+  @override
+  String get lyricsSyncedHere => 'تمت محاذاة الكلمات مع هذا السطر';
+
+  @override
+  String lyricsSongwriters(String names) {
+    return 'المؤلفون: $names';
+  }
+
+  @override
+  String get songPartIntro => 'مقدمة';
+
+  @override
+  String get songPartVerse => 'مقطع';
+
+  @override
+  String get songPartPreChorus => 'ما قبل اللازمة';
+
+  @override
+  String get songPartChorus => 'لازمة';
+
+  @override
+  String get songPartBridge => 'جسر';
+
+  @override
+  String get songPartOutro => 'خاتمة';
+
+  @override
+  String get songPartSolo => 'عزف منفرد';
 }

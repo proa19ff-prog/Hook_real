@@ -94,6 +94,14 @@
   "collectionEmptyDetail": "Musik yang ingin Anda kembali akan tetap di sini",
   "tracksCount": "{count, plural, =1{1 lagu} other{{count} lagu}}",
   "homeSearchHint": "Lagu, artis, atau lirik",
+  "mixes": "Mix",
+  "mixesDetail": "Sesuai seleramu",
+  "mixSupermix": "Supermix",
+  "mixWeekly": "Mix minggu ini",
+  "mixThrowback": "Nostalgia",
+  "mixEnergy": "Energi",
+  "mixNight": "Perjalanan malam",
+  "mixChill": "Santai",
   "searchUpper": "CARI",
   "findFirstTrack": "Temukan lagu pertama Anda",
   "continuationAfter": "Musik lainnya setelah {artist}",
@@ -258,13 +266,25 @@
   "waveLoading": "Mencari lagu yang mirip…",
   "sleepTimer": "Timer tidur",
   "sleepMinutes": "{value}",
-  "@sleepMinutes": {"placeholders": {"value": {"type": "String"}}},
+  "@sleepMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sleepUntilTrackEnd": "Sampai lagu selesai",
   "sleepCancel": "Matikan",
   "dislike": "Tidak suka",
   "dislikeRemove": "Hapus dari tersembunyi",
   "dislikeSaved": "Disembunyikan: {artist}",
-  "@dislikeSaved": {"placeholders": {"artist": {"type": "String"}}},
+  "@dislikeSaved": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
   "exportPlaylist": "Ekspor CSV",
   "playlistExported": "Playlist terekspor",
   "exportFailed": "Ekspor gagal",
@@ -276,7 +296,13 @@
   "statsTopArtists": "Artis teratas",
   "statsTopTracks": "Lagu teratas",
   "resumeTitle": "Lanjutkan di {device}",
-  "@resumeTitle": {"placeholders": {"device": {"type": "String"}}},
+  "@resumeTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "alwaysOnTop": "Jaga jendela di atas",
   "randomPick": "Pilihan acak untukmu",
   "accountCaption": "Sinkronkan pustakamu antar perangkat",
@@ -292,7 +318,13 @@
   "syncNow": "Sinkronkan sekarang",
   "syncing": "Menyinkronkan…",
   "syncedAt": "Tersinkron: {time}",
-  "@syncedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@syncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "neverSynced": "Belum pernah tersinkron",
   "errorNicknameTaken": "Nama panggilan itu sudah dipakai",
   "errorNicknameInvalid": "Nama: 3–20 karakter, huruf/angka/._-",
@@ -301,18 +333,36 @@
   "errorNetwork": "Tidak ada koneksi",
   "errorServer": "Galat server, coba lagi nanti",
   "currentVersion": "Versi {version}",
-  "@currentVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "checkForUpdates": "Periksa pembaruan",
   "checkingForUpdates": "Memeriksa…",
   "upToDate": "Kamu memakai versi terbaru",
   "updateAvailable": "Versi {version} tersedia",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingUpdate": "Mengunduh pembaruan…",
   "installUpdate": "Instal",
   "updateCheckFailed": "Gagal memeriksa pembaruan. Periksa internet.",
   "installPermissionNeeded": "Izinkan Hook memasang aplikasi lalu ketuk Instal lagi.",
   "updateSize": "{size} MB",
-  "@updateSize": {"placeholders": {"size": {"type": "String"}}},
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "download": "Unduh",
   "downloading": "Mengunduh…",
   "downloaded": "Terunduh",
@@ -591,7 +641,13 @@
   "waveFromArtist": "Gelombang artis",
   "popularTracksUpper": "LAGU POPULER",
   "artistTracksCount": "{count, plural, =0{belum ada lagu} other{{count} lagu}}",
-  "@artistTracksCount": {"placeholders": {"count": {"type": "int"}}},
+  "@artistTracksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "volume": "Volume",
   "systemVolume": "Sistem",
   "appVolume": "Level Hook",
@@ -634,5 +690,22 @@
   "cookieUploadApology": "Ekspor ini bukan sesi masuk, jadi trek 18+ tetap tidak akan diputar. Masuk ke YouTube dengan akun terverifikasi usia lalu ekspor ulang.",
   "cookieStatusUnreachable": "Server tidak menjawab",
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
-  "errorRateLimited": "Too many attempts. Wait a minute and try again."
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "syllableSyncUpper": "SINKRON PER SUKU KATA",
+  "returnToCurrentLine": "Kembali ke baris aktif",
+  "lyricsPaused": "Dijeda",
+  "lyricsCopyLine": "Salin baris",
+  "lyricsShareQuote": "Bagikan kutipan",
+  "lyricsSyncToHere": "Sinkronkan baris ini ke sekarang",
+  "lyricsSeekToLine": "Lompat ke baris",
+  "lyricsCopied": "Baris disalin",
+  "lyricsSyncedHere": "Lirik disejajarkan ke baris ini",
+  "lyricsSongwriters": "Penulis: {names}",
+  "songPartIntro": "Intro",
+  "songPartVerse": "Bait",
+  "songPartPreChorus": "Pra-Reff",
+  "songPartChorus": "Reff",
+  "songPartBridge": "Bridge",
+  "songPartOutro": "Outro",
+  "songPartSolo": "Solo"
 }
