@@ -101,7 +101,7 @@ class AppLocalizationsBn extends AppLocalizations {
       'পরিবর্তন সঙ্গে সঙ্গে প্রয়োগ হয় এবং এই ডিভাইসে সংরক্ষিত হয়।';
 
   @override
-  String get youtubeAccount => 'YouTube ও MicroG';
+  String get youtubeAccount => 'YouTube অ্যাকাউন্ট';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1598,4 +1598,151 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get songPartSolo => 'সলো';
+
+  @override
+  String get lyricsShareCard => 'লিরিক্স কার্ড শেয়ার করুন';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml লোড করুন';
+
+  @override
+  String get lyricsImported => 'এই গানের জন্য লিরিক্স লোড হয়েছে';
+
+  @override
+  String get lyricsImportFailed => 'এই ফাইল থেকে লিরিক্স পড়া যায়নি';
+
+  @override
+  String get lyricsIncludeMoreLines => 'পরের লাইন যোগ করুন';
+
+  @override
+  String get lyricsRemoveLastLine => 'শেষ লাইন সরান';
+
+  @override
+  String get lyricsExportCard => 'কার্ড শেয়ার করুন';
+
+  @override
+  String get homeWaveEmptyTitle => 'কী শুনবেন বুঝতে পারছেন না?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'এলোমেলো মিক্স শুরু করুন — আমরা এখনই একটি গান চালাব এবং মানানসই ওয়েভ তৈরি করব।';
+
+  @override
+  String get playbackGroupTitle => 'প্লেব্যাক';
+
+  @override
+  String get saveGroupTitle => 'সংরক্ষণ';
+
+  @override
+  String get moreGroupTitle => 'আরও';
+
+  @override
+  String get playbackChannelDescription => 'নোটিফিকেশনে মিউজিক নিয়ন্ত্রণ';
+
+  @override
+  String get waveContextPrefix => 'ওয়েভ';
+
+  @override
+  String get similarTracksPrefix => 'অনুরূপ গান';
+
+  @override
+  String get errorAgeRestricted =>
+      'বয়স-সীমাবদ্ধ ট্র্যাক (18+)। সার্ভারের সাইন-ইন করা YouTube কুকি প্রয়োজন।';
+
+  @override
+  String get errorForbidden =>
+      'অডিও সার্ভার অ্যাক্সেস প্রত্যাখ্যান করেছে (HTTP 403)।';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'উপলব্ধ উৎসে সম্পূর্ণ ট্র্যাক পাওয়া যায়নি। সংযোগ পরীক্ষা করুন।';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source এই ট্র্যাকটি চালাতে পারেনি। পরে আবার চেষ্টা করুন।';
+  }
+
+  @override
+  String get artistLatestSingle => 'সর্বশেষ একক';
+
+  @override
+  String get artistLatestRelease => 'সর্বশেষ প্রকাশনা';
+
+  @override
+  String get artistShowAll => 'সব দেখুন';
+
+  @override
+  String get artistShowLess => 'কম দেখুন';
+
+  @override
+  String get artistAlbums => 'অ্যালবাম';
+
+  @override
+  String get artistSingles => 'সিঙ্গল ও ইপি';
+
+  @override
+  String get artistSimilar => 'অনুরূপ শিল্পী';
+
+  @override
+  String get artistAbout => 'সম্পর্কে';
+
+  @override
+  String get artistMore => 'আরও';
+
+  @override
+  String get artistLess => 'কম';
+
+  @override
+  String get lyricsShowPerformers => 'কে গাইছেন দেখান';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'ডুয়েট ও ফিচারিং গানে শিল্পীর ব্যাজ দেখান।';
+
+  @override
+  String get lyricsShowSections => 'গানের অংশ';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'সিঙ্ক করা গানে অংশের শিরোনাম এবং দ্রুত জাম্প বার দেখান।';
+
+  @override
+  String get lyricsAutoIntro => 'অটো ইন্ট্রো সমন্বয়';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'লম্বা ইন্ট্রো থাকলে গানের কথা স্বয়ংক্রিয়ভাবে মিলিয়ে নিন।';
+
+  @override
+  String get settingsGroupAppearance => 'চেহারা ও ভাষা';
+
+  @override
+  String get settingsGroupConnections => 'সংযোগ ও উৎস';
+
+  @override
+  String get lyricsSource => 'লিরিক্স পরিষেবা';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'সিঙ্ক করা লিরিক্সের ডিফল্ট উৎস। প্রতি ট্র্যাকে আলাদাভাবেও পরিবর্তন করা যায়।';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'এই রেকর্ডিংয়ের সাথে সময় না মিললে উৎস পরিবর্তন করুন';
+
+  @override
+  String get lyricsSourceAuto => 'স্বয়ংক্রিয় (সেরা সিঙ্ক)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'সিলেবল ও শব্দের সময়কে অগ্রাধিকার দেয়';
+
+  @override
+  String get lyricsSourceSearching => 'উপলব্ধতা যাচাই করা হচ্ছে…';
+
+  @override
+  String get lyricsSourceNotFound => 'এই ট্র্যাকের জন্য পাওয়া যায়নি';
+
+  @override
+  String get lyricsSourceChangeButton => 'পরিষেবা পরিবর্তন';
 }

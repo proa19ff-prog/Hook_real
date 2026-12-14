@@ -101,7 +101,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'बदलाव तुरंत लागू होते हैं और इस डिवाइस पर सहेजे जाते हैं।';
 
   @override
-  String get youtubeAccount => 'YouTube और MicroG';
+  String get youtubeAccount => 'YouTube खाता';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1592,4 +1592,151 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get songPartSolo => 'सोलो';
+
+  @override
+  String get lyricsShareCard => 'लिरिक्स कार्ड साझा करें';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml लोड करें';
+
+  @override
+  String get lyricsImported => 'इस ट्रैक के लिए बोल लोड हो गए';
+
+  @override
+  String get lyricsImportFailed => 'इस फ़ाइल से बोल नहीं पढ़े जा सके';
+
+  @override
+  String get lyricsIncludeMoreLines => 'अगली पंक्ति जोड़ें';
+
+  @override
+  String get lyricsRemoveLastLine => 'अंतिम पंक्ति हटाएं';
+
+  @override
+  String get lyricsExportCard => 'कार्ड साझा करें';
+
+  @override
+  String get homeWaveEmptyTitle => 'समझ नहीं आ रहा क्या सुनें?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'रैंडम मिक्स शुरू करें — हम तुरंत एक गाना चलाएंगे और आपके लिए वेव तैयार करेंगे।';
+
+  @override
+  String get playbackGroupTitle => 'प्लेबैक';
+
+  @override
+  String get saveGroupTitle => 'सहेजें';
+
+  @override
+  String get moreGroupTitle => 'और';
+
+  @override
+  String get playbackChannelDescription => 'सूचनाओं में संगीत नियंत्रण';
+
+  @override
+  String get waveContextPrefix => 'वेव';
+
+  @override
+  String get similarTracksPrefix => 'मिलते-जुलते गाने';
+
+  @override
+  String get errorAgeRestricted =>
+      'आयु-प्रतिबंधित ट्रैक (18+). सर्वर को साइन-इन किए गए YouTube कुकीज़ चाहिए।';
+
+  @override
+  String get errorForbidden =>
+      'ऑडियो सर्वर ने पहुँच अस्वीकार कर दी (HTTP 403)।';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'उपलब्ध स्रोतों में पूरा ट्रैक नहीं मिला। कनेक्शन जांचें या बाद में प्रयास करें।';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source यह ट्रैक नहीं चला सका। कृपया बाद में पुनः प्रयास करें।';
+  }
+
+  @override
+  String get artistLatestSingle => 'नवीनतम सिंगल';
+
+  @override
+  String get artistLatestRelease => 'नवीनतम रिलीज़';
+
+  @override
+  String get artistShowAll => 'सभी दिखाएं';
+
+  @override
+  String get artistShowLess => 'कम दिखाएं';
+
+  @override
+  String get artistAlbums => 'एल्बम';
+
+  @override
+  String get artistSingles => 'सिंगल्स और ईपी';
+
+  @override
+  String get artistSimilar => 'मिलते-जुलते कलाकार';
+
+  @override
+  String get artistAbout => 'परिचय';
+
+  @override
+  String get artistMore => 'अधिक';
+
+  @override
+  String get artistLess => 'कम';
+
+  @override
+  String get lyricsShowPerformers => 'गाने वाले कलाकार दिखाएँ';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'डुएट और फ़ीचर्ड ट्रैक में लाइन बदलने पर कलाकार बैज दिखाएँ।';
+
+  @override
+  String get lyricsShowSections => 'गाने के हिस्से';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'सिंक किए गए बोल में अंतरा/मुखड़ा और त्वरित जंप बार दिखाएँ।';
+
+  @override
+  String get lyricsAutoIntro => 'ऑटो इंट्रो सिंक';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'लंबे इंट्रो वाले वीडियो पर बोल को स्वचालित रूप से संरेखित करें।';
+
+  @override
+  String get settingsGroupAppearance => 'रूप और भाषा';
+
+  @override
+  String get settingsGroupConnections => 'कनेक्शन और स्रोत';
+
+  @override
+  String get lyricsSource => 'लिरिक्स सेवा';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'सिंक किए गए बोल के लिए डिफ़ॉल्ट स्रोत। हर गाने के लिए भी बदल सकते हैं।';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'यदि समय इस रिकॉर्डिंग से मेल नहीं खाता तो स्रोत बदलें';
+
+  @override
+  String get lyricsSourceAuto => 'ऑटो (सर्वश्रेष्ठ सिंक)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'अक्षर और शब्द समय को प्राथमिकता देता है';
+
+  @override
+  String get lyricsSourceSearching => 'उपलब्धता जांची जा रही है…';
+
+  @override
+  String get lyricsSourceNotFound => 'इस ट्रैक के लिए नहीं मिला';
+
+  @override
+  String get lyricsSourceChangeButton => 'सेवा बदलें';
 }

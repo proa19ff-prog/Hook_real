@@ -88,7 +88,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.textPrimary,
-                        fontSize: 28,
+                        fontSize: HookType.display,
                         height: 1.15,
                         letterSpacing: -0.7,
                         fontWeight: FontWeight.w700,

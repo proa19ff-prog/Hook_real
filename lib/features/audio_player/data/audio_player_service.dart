@@ -7,8 +7,10 @@ import 'package:just_audio/just_audio.dart';
 import 'package:dio/dio.dart';
 
 import '../../../core/diagnostics/playback_diagnostics.dart';
+import '../../../core/localization/localized_labels.dart';
 import '../../../core/storage/audio_cache_manager.dart';
 import '../../../core/storage/local_storage_service.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../artwork/artwork_service.dart';
 import '../../extractor/models/media_track.dart';
 import '../../extractor/models/resolved_stream.dart';
@@ -56,12 +58,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   final LocalStorageService? _storageService;
   late final TrackWaveService _waveService;
 
-  bool get _usesRussian {
-    final selected = _storageService?.getLocaleCode();
-    if (selected == 'ru') return true;
-    if (selected == 'en') return false;
-    return Platform.localeName.toLowerCase().startsWith('ru');
-  }
+  AppLocalizations get _strings =>
+      resolvedAppStrings(_storageService?.getLocaleCode());
 
   /// Whether to warm the next tracks in the background. Off means every tap
   /// resolves its own stream: less data, slightly slower skips.
@@ -87,6 +85,16 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   TrackSource? _playbackSource;
   TrackSource? get playbackSource => _playbackSource;
   Stream<TrackSource?> get playbackSourceStream => _sourceController.stream;
+
+  /// Real duration of the recording actually loaded by the player, which may
+  /// differ from the catalog metadata (YouTube reuploads carry intros). Lyrics
+  /// matching and intro compensation must use this, never the catalog guess.
+  Duration? _resolvedDuration;
+  Duration? get resolvedDuration => _resolvedDuration;
+  final StreamController<Duration?> _resolvedDurationController =
+      StreamController<Duration?>.broadcast();
+  Stream<Duration?> get resolvedDurationStream =>
+      _resolvedDurationController.stream;
   final Map<String, Future<ResolvedStream?>> _pendingStreams = {};
   static const _urlTtl = Duration(minutes: 60);
   static const _toggleFavoriteAction = 'toggleFavorite';
@@ -230,8 +238,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
               ? 'drawable/ic_notification_favorite'
               : 'drawable/ic_notification_favorite_border',
           label: _isFavorite(track)
-              ? (_usesRussian ? 'Убрать из избранного' : 'Remove favorite')
-              : (_usesRussian ? 'В избранное' : 'Add favorite'),
+              ? _strings.removeFavorite
+              : _strings.addFavorite,
           name: _toggleFavoriteAction,
         ),
       _player.playing
@@ -258,6 +266,10 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   void _setCurrentTrack(MediaTrack? track) {
     _currentTrack = track;
     _playbackSource = null;
+    _resolvedDuration = null;
+    if (!_resolvedDurationController.isClosed) {
+      _resolvedDurationController.add(null);
+    }
     if (!_sourceController.isClosed) _sourceController.add(null);
     mediaItem.add(track == null ? null : _toMediaItem(track));
     _broadcastPlaybackState();
@@ -340,7 +352,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         _waveActive = true;
         _waveSeed = _currentTrack;
         _playbackContext =
-            '${_usesRussian ? 'Похожие треки' : 'Similar tracks'}: ${_currentTrack!.title}';
+            '${_strings.similarTracksPrefix}: ${_currentTrack!.title}';
         _waveSeen.addAll(_queue.map(TrackWaveService.trackKey));
       }
       if (_waveActive) {
@@ -441,7 +453,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
           _waveSeen.add(TrackWaveService.trackKey(track));
         }
         _playbackContext =
-            '${_usesRussian ? 'Похожие треки' : 'Similar tracks'}: ${current.title}';
+            '${_strings.similarTracksPrefix}: ${current.title}';
         unawaited(_extendWave());
       }
       await playTrack(current);
@@ -553,12 +565,12 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
                 ? AudioPlaybackErrorKind.catalogUnavailable
                 : AudioPlaybackErrorKind.sourceUnavailable,
             message: refusal != null
-                ? 'Трек с возрастным ограничением (18+). Серверу нужны куки YouTube от аккаунта, который вошёл в систему.'
+                ? _strings.errorAgeRestricted
                 : forbidden
-                ? 'Сервер аудио отклонил доступ (HTTP 403). Трек найден, но поток недоступен. VPN не гарантирует доступ к аудио.'
+                ? _strings.errorForbidden
                 : track.source.isCatalog
-                ? 'Полная версия не найдена в доступных источниках. Проверьте сеть или попробуйте позже.'
-                : 'Источник ${track.source.label} не смог воспроизвести трек. Проверьте сеть или попробуйте позже.',
+                ? _strings.errorCatalogUnavailable
+                : _strings.errorSourceUnavailable(track.source.label),
             cause: cause,
           ),
         );
@@ -653,6 +665,12 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       _playbackSource =
           stream?.source ?? (track.source.isCatalog ? null : track.source);
       if (!_sourceController.isClosed) _sourceController.add(_playbackSource);
+      if (actualDuration != null && actualDuration > Duration.zero) {
+        _resolvedDuration = actualDuration;
+        if (!_resolvedDurationController.isClosed) {
+          _resolvedDurationController.add(actualDuration);
+        }
+      }
 
       // just_audio's play() future completes only when playback pauses or
       // ends, so it must not be awaited with a timeout.
@@ -900,7 +918,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     final currentIsSeed = _currentTrack?.id == seed.id && _player.playing;
     _waveActive = true;
     _waveSeed = seed;
-    _playbackContext = '${_usesRussian ? 'Волна' : 'Wave'}: ${seed.title}';
+    _playbackContext = '${_strings.waveContextPrefix}: ${seed.title}';
     _waveGeneration++;
     _waveSeen
       ..clear()
@@ -1181,7 +1199,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         _waveActive = true;
         _waveSeed = _currentTrack;
         _playbackContext =
-            '${_usesRussian ? 'Похожие треки' : 'Similar tracks'}: ${_currentTrack!.title}';
+            '${_strings.similarTracksPrefix}: ${_currentTrack!.title}';
         _waveSeen.addAll(_queue.map(TrackWaveService.trackKey));
       }
       if (_waveActive) {
@@ -1274,6 +1292,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     await _errorController.close();
     await _trackController.close();
     await _sourceController.close();
+    await _resolvedDurationController.close();
     await _queueController.close();
     equalizer.dispose();
     await _player.dispose();

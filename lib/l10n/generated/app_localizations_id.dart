@@ -101,7 +101,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Perubahan langsung diterapkan dan disimpan di perangkat ini.';
 
   @override
-  String get youtubeAccount => 'YouTube & MicroG';
+  String get youtubeAccount => 'Akun YouTube';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1603,4 +1603,151 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Solo';
+
+  @override
+  String get lyricsShareCard => 'Bagikan kartu lirik';
+
+  @override
+  String get lyricsImportFile => 'Muat .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'Lirik sinkron dimuat untuk lagu ini';
+
+  @override
+  String get lyricsImportFailed => 'Tidak dapat membaca lirik dari file ini';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Tambah baris';
+
+  @override
+  String get lyricsRemoveLastLine => 'Hapus baris';
+
+  @override
+  String get lyricsExportCard => 'Bagikan kartu';
+
+  @override
+  String get homeWaveEmptyTitle => 'Bingung mau dengar apa?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Mulai mix acak — kami langsung memutar lagu dan menyiapkan wave yang cocok.';
+
+  @override
+  String get playbackGroupTitle => 'Pemutaran';
+
+  @override
+  String get saveGroupTitle => 'Simpan';
+
+  @override
+  String get moreGroupTitle => 'Lainnya';
+
+  @override
+  String get playbackChannelDescription => 'Kontrol musik di notifikasi';
+
+  @override
+  String get waveContextPrefix => 'Wave';
+
+  @override
+  String get similarTracksPrefix => 'Lagu serupa';
+
+  @override
+  String get errorAgeRestricted =>
+      'Lagu dibatasi usia (18+). Server memerlukan cookie YouTube dari akun yang masuk.';
+
+  @override
+  String get errorForbidden =>
+      'Server audio menolak akses (HTTP 403). Aliran tidak tersedia.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Versi lengkap tidak ditemukan. Periksa koneksi atau coba lagi nanti.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source tidak dapat memutar lagu ini. Coba lagi nanti.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Single terbaru';
+
+  @override
+  String get artistLatestRelease => 'Rilis terbaru';
+
+  @override
+  String get artistShowAll => 'Tampilkan semua';
+
+  @override
+  String get artistShowLess => 'Tampilkan lebih sedikit';
+
+  @override
+  String get artistAlbums => 'Album';
+
+  @override
+  String get artistSingles => 'Single & EP';
+
+  @override
+  String get artistSimilar => 'Artis serupa';
+
+  @override
+  String get artistAbout => 'Tentang';
+
+  @override
+  String get artistMore => 'Lainnya';
+
+  @override
+  String get artistLess => 'Lebih sedikit';
+
+  @override
+  String get lyricsShowPerformers => 'Tampilkan penyanyi aktif';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Tampilkan lencana artis pada duet dan pergantian bagian lagu.';
+
+  @override
+  String get lyricsShowSections => 'Bagian lagu';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Tampilkan penanda bait/reff dan tombol lompat cepat di lirik.';
+
+  @override
+  String get lyricsAutoIntro => 'Penyesuaian intro otomatis';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Menggeser lirik otomatis bila video memiliki intro lebih panjang.';
+
+  @override
+  String get settingsGroupAppearance => 'Tampilan & bahasa';
+
+  @override
+  String get settingsGroupConnections => 'Koneksi & sumber';
+
+  @override
+  String get lyricsSource => 'Layanan lirik';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Penyedia default untuk lirik sinkron. Bisa juga diubah per lagu.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Ganti penyedia jika waktu lirik tidak cocok dengan rekaman ini';
+
+  @override
+  String get lyricsSourceAuto => 'Otomatis (sinkron terbaik)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'Mengutamakan sinkronisasi suku kata dan kata';
+
+  @override
+  String get lyricsSourceSearching => 'Memeriksa ketersediaan…';
+
+  @override
+  String get lyricsSourceNotFound => 'Tidak ditemukan untuk lagu ini';
+
+  @override
+  String get lyricsSourceChangeButton => 'Ganti layanan';
 }

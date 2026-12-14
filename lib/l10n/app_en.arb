@@ -28,7 +28,7 @@
   "equalizerFailed": "This device could not enable audio effects. Music can still play without them.",
   "equalizerRetry": "Reconnect effects",
   "equalizerLive": "Changes apply immediately and are saved on this device.",
-  "youtubeAccount": "YouTube & MicroG",
+  "youtubeAccount": "YouTube account",
   "youtubeAccountReadOnly": "Read-only playlist access. Signing in does not guarantee audio availability.",
   "youtubeAccountCompatibility": "Compatibility and privacy",
   "youtubeAccountSubtitle": "Account connection and playlist import",
@@ -826,5 +826,63 @@
   "songPartChorus": "Chorus",
   "songPartBridge": "Bridge",
   "songPartOutro": "Outro",
-  "songPartSolo": "Solo"
+  "songPartSolo": "Solo",
+  "lyricsShareCard": "Share lyric card",
+  "@lyricsShareCard": {
+    "description": "Menu action to open the visual lyric quote card creator."
+  },
+  "lyricsImportFile": "Load .lrc / .ttml",
+  "@lyricsImportFile": {
+    "description": "Button to attach a local synced lyrics file to the current track."
+  },
+  "lyricsImported": "Synced lyrics loaded for this track",
+  "lyricsImportFailed": "Could not read synced lyrics from this file",
+  "lyricsIncludeMoreLines": "Add next line",
+  "lyricsRemoveLastLine": "Remove last line",
+  "lyricsExportCard": "Share card",
+  "homeWaveEmptyTitle": "Not sure what to listen to?",
+  "homeWaveEmptySubtitle": "Start a random mix — we will play a track right away and build a wave to match.",
+  "playbackGroupTitle": "Playback",
+  "saveGroupTitle": "Save",
+  "moreGroupTitle": "More",
+  "playbackChannelDescription": "Music controls in notifications",
+  "waveContextPrefix": "Wave",
+  "similarTracksPrefix": "Similar tracks",
+  "errorAgeRestricted": "Age-restricted track (18+). The server needs YouTube cookies from a signed-in account.",
+  "errorForbidden": "Audio server denied access (HTTP 403). Track was found, but the stream is unavailable.",
+  "errorCatalogUnavailable": "Full track was not found in available sources. Check your connection or try later.",
+  "errorSourceUnavailable": "{source} could not play this track. Check your connection or try later.",
+  "@errorSourceUnavailable": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "artistLatestSingle": "Latest single",
+  "artistLatestRelease": "Latest release",
+  "artistShowAll": "Show all",
+  "artistShowLess": "Show less",
+  "artistAlbums": "Albums",
+  "artistSingles": "Singles & EPs",
+  "artistSimilar": "Fans might also like",
+  "artistAbout": "About",
+  "artistMore": "More",
+  "artistLess": "Less",
+  "lyricsShowPerformers": "Show who is singing",
+  "lyricsShowPerformersDescription": "Display artist badges on duets, features, and Genius-style section headers.",
+  "lyricsShowSections": "Song sections",
+  "lyricsShowSectionsDescription": "Show verse/chorus dividers and quick jump pills in synced lyrics.",
+  "lyricsAutoIntro": "Auto intro alignment",
+  "lyricsAutoIntroDescription": "Shift lyrics automatically when a video or upload includes a longer intro.",
+  "settingsGroupAppearance": "Appearance & language",
+  "settingsGroupConnections": "Connections & source",
+  "lyricsSource": "Lyrics service",
+  "lyricsSourceSubtitle": "Default provider for synced lyrics. You can also switch it per track.",
+  "lyricsSourceTrackHint": "Switch provider if timing does not match this recording",
+  "lyricsSourceAuto": "Auto (best sync)",
+  "lyricsSourceAutoSubtitle": "Prioritizes syllable and word timing",
+  "lyricsSourceSearching": "Checking availability…",
+  "lyricsSourceNotFound": "Not found for this track",
+  "lyricsSourceChangeButton": "Change service"
 }

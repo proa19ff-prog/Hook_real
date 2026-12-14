@@ -188,9 +188,26 @@ class MiniPlayer extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: HookSpace.xs),
+                      HookTapScale(
+                        scaleDown: 0.88,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 38,
+                            minHeight: 44,
+                          ),
+                          tooltip: strings.previousTrack,
+                          onPressed: service.previous,
+                          icon: Icon(
+                            HookIcons.previous,
+                            color: colors.textPrimary,
+                            size: 20,
+                          ),
+                        ),
+                      ),
                       SizedBox(
-                        width: 42,
-                        height: 42,
+                        width: 44,
+                        height: 44,
                         child: loading
                             ? Padding(
                                 padding: const EdgeInsets.all(11),
@@ -220,15 +237,15 @@ class MiniPlayer extends ConsumerWidget {
                         child: IconButton(
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
+                            minWidth: 38,
+                            minHeight: 44,
                           ),
                           tooltip: strings.next,
                           onPressed: service.next,
                           icon: Icon(
                             HookIcons.next,
                             color: colors.textPrimary,
-                            size: 22,
+                            size: 20,
                           ),
                         ),
                       ),

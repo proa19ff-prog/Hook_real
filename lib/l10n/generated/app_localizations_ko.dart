@@ -97,7 +97,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get equalizerLive => '변경 사항이 즉시 적용되고 이 기기에 저장됩니다.';
 
   @override
-  String get youtubeAccount => 'YouTube 및 MicroG';
+  String get youtubeAccount => 'YouTube 계정';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1555,4 +1555,144 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get songPartSolo => '솔로';
+
+  @override
+  String get lyricsShareCard => '가사 카드 공유';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml 불러오기';
+
+  @override
+  String get lyricsImported => '이 곡의 가사를 불러왔습니다';
+
+  @override
+  String get lyricsImportFailed => '파일에서 가사를 읽을 수 없습니다';
+
+  @override
+  String get lyricsIncludeMoreLines => '다음 줄 추가';
+
+  @override
+  String get lyricsRemoveLastLine => '마지막 줄 제거';
+
+  @override
+  String get lyricsExportCard => '카드 공유';
+
+  @override
+  String get homeWaveEmptyTitle => '무엇을 들을지 고민되나요?';
+
+  @override
+  String get homeWaveEmptySubtitle => '랜덤 믹스를 시작하면 바로 트랙을 재생하고 어울리는 웨이브를 만듭니다.';
+
+  @override
+  String get playbackGroupTitle => '재생';
+
+  @override
+  String get saveGroupTitle => '저장';
+
+  @override
+  String get moreGroupTitle => '더보기';
+
+  @override
+  String get playbackChannelDescription => '알림창 음악 컨트롤';
+
+  @override
+  String get waveContextPrefix => '웨이브';
+
+  @override
+  String get similarTracksPrefix => '비슷한 트랙';
+
+  @override
+  String get errorAgeRestricted => '연령 제한 트랙(18+)입니다. 로그인된 YouTube 쿠키가 필요합니다.';
+
+  @override
+  String get errorForbidden => '오디오 서버가 접근을 거부했습니다 (HTTP 403).';
+
+  @override
+  String get errorCatalogUnavailable => '사용 가능한 소스에서 전체 트랙을 찾지 못했습니다.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source에서 이 트랙을 재생할 수 없습니다. 나중에 다시 시도하세요.';
+  }
+
+  @override
+  String get artistLatestSingle => '최신 싱글';
+
+  @override
+  String get artistLatestRelease => '최신 발매';
+
+  @override
+  String get artistShowAll => '모두 보기';
+
+  @override
+  String get artistShowLess => '접기';
+
+  @override
+  String get artistAlbums => '앨범';
+
+  @override
+  String get artistSingles => '싱글 및 EP';
+
+  @override
+  String get artistSimilar => '비슷한 아티스트';
+
+  @override
+  String get artistAbout => '정보';
+
+  @override
+  String get artistMore => '더보기';
+
+  @override
+  String get artistLess => '접기';
+
+  @override
+  String get lyricsShowPerformers => '부르는 아티스트 표시';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      '듀엣이나 피처링 곡에서 파트 전환 시 아티스트 배지를 표시합니다.';
+
+  @override
+  String get lyricsShowSections => '곡 섹션 표시';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      '동기화 가사에 구절/후렴 구분선과 빠른 이동 바를 표시합니다.';
+
+  @override
+  String get lyricsAutoIntro => '인트로 자동 보정';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      '재생 영상에 긴 인트로가 있을 때 가사 타이밍을 자동으로 맞춥니다.';
+
+  @override
+  String get settingsGroupAppearance => '화면 및 언어';
+
+  @override
+  String get settingsGroupConnections => '연결 및 소스';
+
+  @override
+  String get lyricsSource => '가사 서비스';
+
+  @override
+  String get lyricsSourceSubtitle => '동기화 가사의 기본 제공자입니다. 곡별로도 전환할 수 있습니다.';
+
+  @override
+  String get lyricsSourceTrackHint => '타이밍이 맞지 않으면 다른 서비스로 전환하세요';
+
+  @override
+  String get lyricsSourceAuto => '자동 (최적 동기화)';
+
+  @override
+  String get lyricsSourceAutoSubtitle => '음절 및 단어 단위 동기화를 우선합니다';
+
+  @override
+  String get lyricsSourceSearching => '사용 가능 여부 확인 중…';
+
+  @override
+  String get lyricsSourceNotFound => '이 곡의 가사를 찾을 수 없습니다';
+
+  @override
+  String get lyricsSourceChangeButton => '서비스 변경';
 }

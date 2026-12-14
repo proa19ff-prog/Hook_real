@@ -8,6 +8,7 @@ import '../../extractor/models/media_track.dart';
 import '../../extractor/stream_resolver.dart';
 import '../../library/presentation/library_provider.dart';
 import '../../lyrics/data/lyrics_client.dart';
+import '../../lyrics/presentation/lyrics_preferences_provider.dart';
 import '../../recommendations/home_mixes_service.dart';
 import '../../recommendations/recommendation_service.dart';
 import '../../theme_engine/data/theme_manager.dart';
@@ -175,6 +176,40 @@ final playbackErrorProvider = StreamProvider<AudioPlaybackError?>((ref) {
   return service.errorStream;
 });
 
+final _resolvedDurationStreamProvider = StreamProvider<Duration?>((ref) {
+  final service = ref.watch(audioPlayerServiceProvider);
+  try {
+    return service.resolvedDurationStream;
+  } on UnimplementedError {
+    return const Stream<Duration?>.empty();
+  }
+});
+
+/// Actual recording duration resolved by the player when available, falling
+/// back to the catalog track duration until playback loads.
+final resolvedTrackDurationProvider = Provider<Duration?>((ref) {
+  final streamed = ref.watch(_resolvedDurationStreamProvider).valueOrNull;
+  if (streamed != null && streamed > Duration.zero) return streamed;
+  final service = ref.watch(audioPlayerServiceProvider);
+  try {
+    final cached = service.resolvedDuration;
+    if (cached != null && cached > Duration.zero) return cached;
+  } on UnimplementedError {
+    // Test fakes only stub members exercised by each test.
+  }
+  return ref.watch(currentTrackProvider)?.duration;
+});
+
+/// Picks the recording duration used to match and cache lyrics: avoids a
+/// redundant re-query when catalog and stream durations match within 1 s.
+Duration effectiveLyricsDuration(MediaTrack track, Duration? resolved) {
+  if (resolved == null || resolved <= Duration.zero) return track.duration;
+  if ((resolved.inSeconds - track.duration.inSeconds).abs() <= 1) {
+    return track.duration;
+  }
+  return resolved;
+}
+
 final _playbackSourceStreamProvider = StreamProvider<TrackSource?>((ref) {
   return ref.watch(audioPlayerServiceProvider).playbackSourceStream;
 });
@@ -336,17 +371,28 @@ final isPlayingProvider = Provider<bool>((ref) {
   return ref.watch(playerStateStreamProvider).valueOrNull?.playing ?? false;
 });
 
-// Synchronized Lyrics Provider (reactively fetches when current track changes)
+// Synchronized Lyrics Provider (reactively fetches when current track,
+// resolved recording duration, or preferred lyrics source changes)
 final trackLyricsProvider = FutureProvider<LyricsResult?>((ref) async {
   final track = ref.watch(currentTrackProvider);
   if (track == null) return null;
 
+  final trackId = lyricsTrackIdOf(track);
+  final defaultSource = ref.watch(lyricsDefaultSourceProvider);
+  final trackOverride = ref.watch(
+    trackLyricsSourcesProvider.select((map) => map[trackId]),
+  );
+  final preferredSource = trackOverride ?? defaultSource;
+
+  final resolvedDuration = ref.watch(resolvedTrackDurationProvider);
+  final queryDuration = effectiveLyricsDuration(track, resolvedDuration);
   final lyrics = ref.watch(lyricsClientProvider);
   return await lyrics.fetchLyrics(
     trackName: track.title,
     artistName: track.artist,
-    duration: track.duration,
-    trackKey: '${track.source.name}:${track.id}',
+    duration: queryDuration,
+    trackKey: trackId,
+    source: preferredSource,
   );
 });
 

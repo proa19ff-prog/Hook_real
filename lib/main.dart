@@ -13,6 +13,7 @@ import 'package:smtc_windows/smtc_windows.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/localization/localized_labels.dart';
 import 'core/storage/audio_cache_manager.dart';
 import 'core/storage/local_storage_service.dart';
 import 'features/account/account_service.dart';
@@ -57,11 +58,7 @@ Future<void> main() async {
       },
     );
   }
-  final selectedLocale = storageService.getLocaleCode();
-  final usesRussian =
-      selectedLocale == 'ru' ||
-      ((selectedLocale == null || selectedLocale == 'system') &&
-          Platform.localeName.toLowerCase().startsWith('ru'));
+  final startupStrings = resolvedAppStrings(storageService.getLocaleCode());
   final resolver = StreamResolver();
   final cacheManager = AudioCacheManager();
   final AudioPlayerService audioService;
@@ -74,12 +71,9 @@ Future<void> main() async {
       ),
       config: AudioServiceConfig(
         androidNotificationChannelId: 'com.hook.music.channel.audio',
-        androidNotificationChannelName: usesRussian
-            ? 'Воспроизведение'
-            : 'Playback',
-        androidNotificationChannelDescription: usesRussian
-            ? 'Управление музыкой в шторке'
-            : 'Music controls in notifications',
+        androidNotificationChannelName: startupStrings.playbackGroupTitle,
+        androidNotificationChannelDescription:
+            startupStrings.playbackChannelDescription,
         androidNotificationIcon: 'drawable/ic_stat_hook',
         androidNotificationOngoing: true,
         androidStopForegroundOnPause: true,

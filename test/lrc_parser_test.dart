@@ -96,10 +96,32 @@ void main() {
 
     expect(score('Sweater Weather', 'The Neighbourhood', 240), isNotNull);
     expect(score('Sweater Weather (Remix)', 'The Neighbourhood', 238), isNull);
+    expect(
+      score('Sweater Weather (Sped Up)', 'The Neighbourhood', 238),
+      isNull,
+    );
+    expect(
+      score('Sweater Weather (Slowed + Reverb)', 'The Neighbourhood', 240),
+      isNull,
+    );
     expect(score('Sweater Weather', 'The Neighbourhood', 300), isNull);
     expect(score('Daddy Issues', 'The Neighbourhood', 240), isNull);
     // Same title and even the same length, but a different recording.
     expect(score('Sweater Weather', 'Random Cover Band', 240), isNull);
+  });
+
+  test('parseYrc gives zero-duration tokens a positive monotonic span', () {
+    final lines = LrcParser.parseYrc(
+      '[1000,1500](1000,0,0)Hold (1400,0,0)on',
+    );
+    expect(lines, hasLength(1));
+    expect(lines.single.words, hasLength(2));
+    expect(lines.single.words[0].startTime, const Duration(milliseconds: 1000));
+    expect(lines.single.words[0].endTime, const Duration(milliseconds: 1400));
+    expect(
+      lines.single.words[1].endTime > lines.single.words[1].startTime,
+      isTrue,
+    );
   });
 
   test('LyricsMatch handles Cyrillic and stylized artist names', () {

@@ -103,7 +103,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Wijzigingen werken direct en worden op dit apparaat opgeslagen.';
 
   @override
-  String get youtubeAccount => 'YouTube en MicroG';
+  String get youtubeAccount => 'YouTube-account';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1615,4 +1615,151 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Solo';
+
+  @override
+  String get lyricsShareCard => 'Citaatkaart delen';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml laden';
+
+  @override
+  String get lyricsImported => 'Songtekst geladen voor dit nummer';
+
+  @override
+  String get lyricsImportFailed => 'Kon songtekst niet uit bestand lezen';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Regel toevoegen';
+
+  @override
+  String get lyricsRemoveLastLine => 'Regel verwijderen';
+
+  @override
+  String get lyricsExportCard => 'Kaart delen';
+
+  @override
+  String get homeWaveEmptyTitle => 'Weet je niet wat je wilt luisteren?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Start een willekeurige mix — we spelen direct een nummer en bouwen een passende wave.';
+
+  @override
+  String get playbackGroupTitle => 'Afspelen';
+
+  @override
+  String get saveGroupTitle => 'Opslaan';
+
+  @override
+  String get moreGroupTitle => 'Meer';
+
+  @override
+  String get playbackChannelDescription => 'Muziekbediening in meldingen';
+
+  @override
+  String get waveContextPrefix => 'Wave';
+
+  @override
+  String get similarTracksPrefix => 'Vergelijkbare nummers';
+
+  @override
+  String get errorAgeRestricted =>
+      'Nummer met leeftijdsbeperking (18+). De server heeft YouTube-cookies nodig.';
+
+  @override
+  String get errorForbidden =>
+      'Audioserver weigerde toegang (HTTP 403). Stream niet beschikbaar.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Volledig nummer niet gevonden. Controleer je verbinding of probeer later opnieuw.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source kon dit nummer niet afspelen. Probeer het later opnieuw.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Nieuwste single';
+
+  @override
+  String get artistLatestRelease => 'Nieuwste release';
+
+  @override
+  String get artistShowAll => 'Alles tonen';
+
+  @override
+  String get artistShowLess => 'Minder tonen';
+
+  @override
+  String get artistAlbums => 'Albums';
+
+  @override
+  String get artistSingles => 'Singles & EP\'s';
+
+  @override
+  String get artistSimilar => 'Vergelijkbare artiesten';
+
+  @override
+  String get artistAbout => 'Over';
+
+  @override
+  String get artistMore => 'Meer';
+
+  @override
+  String get artistLess => 'Minder';
+
+  @override
+  String get lyricsShowPerformers => 'Tonen wie er zingt';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Artiestbadges weergeven bij duetten en zangwissels.';
+
+  @override
+  String get lyricsShowSections => 'Nummeronderdelen';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Couplet-/refreinlabels en snelle sprongbalk tonen in songteksten.';
+
+  @override
+  String get lyricsAutoIntro => 'Automatische intro-compensatie';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Verschuift songtekst automatisch bij een langere intro.';
+
+  @override
+  String get settingsGroupAppearance => 'Weergave en taal';
+
+  @override
+  String get settingsGroupConnections => 'Verbindingen en bron';
+
+  @override
+  String get lyricsSource => 'Songtekstdienst';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Standaardbron voor gesynchroniseerde tekst. Ook per nummer te wisselen.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Wissel van bron als de timing niet overeenkomt met deze opname';
+
+  @override
+  String get lyricsSourceAuto => 'Automatisch (beste sync)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'Geeft voorrang aan lettergreep- en woordtiming';
+
+  @override
+  String get lyricsSourceSearching => 'Beschikbaarheid controleren…';
+
+  @override
+  String get lyricsSourceNotFound => 'Niet gevonden voor dit nummer';
+
+  @override
+  String get lyricsSourceChangeButton => 'Dienst wijzigen';
 }

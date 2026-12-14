@@ -16,7 +16,6 @@ import '../../stats/stats_screen.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/playlist_artwork.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
-import '../../youtube_account/presentation/youtube_account_screen.dart';
 import 'library_provider.dart';
 import 'playlist_detail_screen.dart';
 
@@ -83,7 +82,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: HookType.display,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.7,
                             color: colors.textPrimary,
@@ -113,20 +112,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => StatsScreen(theme: widget.theme),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('library-youtube-account'),
-                    tooltip: strings.youtubeAccount,
-                    icon: Icon(
-                      HookIcons.accountCircle,
-                      color: colors.textSecondary,
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            YouTubeAccountScreen(theme: widget.theme),
                       ),
                     ),
                   ),
@@ -283,7 +268,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.textPrimary,
-                fontSize: 22,
+                fontSize: HookType.title,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -565,7 +550,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     Text(
                       strings.localAudioCache,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: HookType.heading,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),

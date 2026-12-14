@@ -1,10 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -16,14 +17,17 @@ import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
-import '../../library/presentation/library_provider.dart';
+import '../../extractor/models/media_track.dart';
+import '../../settings/presentation/settings_provider.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../data/lyrics_client.dart';
 import '../domain/lyric_line.dart';
 import '../domain/lyrics_display_mode.dart';
 import '../domain/lyrics_timeline.dart';
+import 'lyric_quote_sheet.dart';
 import 'lyrics_chrome.dart';
 import 'lyrics_preferences_provider.dart';
+import 'lyrics_source_sheet.dart';
 import 'lyrics_translation_panel.dart';
 
 const _easeOut = Cubic(0.22, 1, 0.36, 1);
@@ -44,14 +48,7 @@ String? _localizedSongPart(String? raw, AppLocalizations strings) {
 }
 
 String _precisionCaption(LyricsResult result, AppLocalizations strings) {
-  final base = !result.isRealSync
-      ? strings.unsyncedLyrics
-      : switch (result.effectivePrecision) {
-          LyricsSyncPrecision.syllable => strings.syllableSyncUpper,
-          LyricsSyncPrecision.word => strings.wordSyncUpper,
-          LyricsSyncPrecision.line => strings.lineSyncUpper,
-          LyricsSyncPrecision.unsynced => strings.unsyncedLyrics,
-        };
+  final base = lyricsPrecisionLabel(result, strings);
   final source = result.sourceName;
   if (source == null || source.isEmpty) return base;
   return '$base · $source';
@@ -75,7 +72,8 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   /// of in 200 ms steps. When paused/buffering, the clock locks immediately.
   final ValueNotifier<Duration> _clock = ValueNotifier(Duration.zero);
   late final Ticker _ticker;
-  AnimationController? _springScrollController;
+  AnimationController? _autoScrollController;
+  Animation<double>? _autoScrollAnim;
 
   List<LyricLine>? _source;
   List<LyricsTimelineItem> _items = const [];
@@ -83,6 +81,8 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   int _active = -1;
   double _syncOffsetSeconds = 0.0;
   String? _offsetTrackKey;
+  String? _offsetTrackId;
+  String? _offsetFallbackKey;
   bool _showOffsetControls = false;
   bool _isPlaying = false;
   bool _isBuffering = false;
@@ -93,6 +93,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   /// shifts the lyrics by the difference — unless the listener has already
   /// tuned this track by hand.
   bool _autoOffsetApplied = false;
+  LyricsResult? _lastResult;
 
   DateTime _userScrollUntil = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _resumeTimer;
@@ -101,6 +102,23 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
+    _autoScrollController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 460),
+    )..addListener(_onAutoScrollTick);
+  }
+
+  void _onAutoScrollTick() {
+    final anim = _autoScrollAnim;
+    if (anim == null || !mounted || !_scrollController.hasClients) return;
+    if (_isUserScrolling) {
+      _autoScrollController?.stop();
+      return;
+    }
+    final pos = _scrollController.position;
+    _scrollController.jumpTo(
+      anim.value.clamp(pos.minScrollExtent, pos.maxScrollExtent),
+    );
   }
 
   void _syncTickerState() {
@@ -134,7 +152,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   @override
   void dispose() {
     _ticker.dispose();
-    _springScrollController?.dispose();
+    _autoScrollController?.dispose();
     _resumeTimer?.cancel();
     _clock.dispose();
     _scrollController.dispose();
@@ -154,9 +172,32 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   }
 
   /// Index of the item playing at [pos]; -1 before the first one and
-  /// `_items.length` after the last one ends.
+  /// `_items.length` after the last one ends. When lines overlap (e.g. duets),
+  /// picks the lead item with the largest `start <= pos`.
   int _indexAt(Duration pos) {
     if (_items.isEmpty || pos < _items.first.start) return -1;
+    var bestLead = -1;
+    var bestLeadStart = const Duration(microseconds: -1);
+    var bestOther = -1;
+    var bestOtherStart = const Duration(microseconds: -1);
+
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      if (item.start > pos) break;
+      if (pos >= item.end) continue;
+      if (item.line?.isBacking != true) {
+        if (item.start >= bestLeadStart) {
+          bestLeadStart = item.start;
+          bestLead = i;
+        }
+      } else if (item.start >= bestOtherStart) {
+        bestOtherStart = item.start;
+        bestOther = i;
+      }
+    }
+    if (bestLead >= 0) return bestLead;
+    if (bestOther >= 0) return bestOther;
+
     var lo = 0;
     var hi = _items.length - 1;
     while (lo < hi) {
@@ -166,13 +207,6 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
       } else {
         hi = mid - 1;
       }
-    }
-    for (var i = lo; i >= 0; i--) {
-      final item = _items[i];
-      if (pos < item.end && item.line?.isBacking != true) return i;
-    }
-    for (var i = lo; i >= 0; i--) {
-      if (pos < _items[i].end) return i;
     }
     return lo == _items.length - 1 ? _items.length : lo;
   }
@@ -215,10 +249,23 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
           pos.maxScrollExtent,
         );
         if (!animate || reduceMotion) {
+          _autoScrollController?.stop();
           _scrollController.jumpTo(target);
           return;
         }
-        _animateSpringScroll(target);
+        final current = _scrollController.offset;
+        if ((target - current).abs() < 2.0) return;
+        final ctrl = _autoScrollController;
+        if (ctrl == null) {
+          _scrollController.jumpTo(target);
+          return;
+        }
+        ctrl.stop();
+        _autoScrollAnim = Tween<double>(
+          begin: current,
+          end: target,
+        ).animate(CurvedAnimation(parent: ctrl, curve: _easeOut));
+        ctrl.forward(from: 0);
         return;
       }
       Scrollable.ensureVisible(
@@ -226,7 +273,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
         alignment: 0.32,
         duration: reduceMotion
             ? Duration.zero
-            : const Duration(milliseconds: 620),
+            : const Duration(milliseconds: 460),
         curve: _easeOut,
       );
       return;
@@ -252,38 +299,10 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
     });
   }
 
-  void _animateSpringScroll(double target) {
-    if (!_scrollController.hasClients) return;
-    final current = _scrollController.offset;
-    if ((target - current).abs() < 0.5) return;
-
-    _springScrollController?.stop();
-    _springScrollController?.dispose();
-    final controller = AnimationController.unbounded(vsync: this);
-    _springScrollController = controller;
-
-    controller.addListener(() {
-      if (!mounted || !_scrollController.hasClients || _isUserScrolling) {
-        controller.stop();
-        return;
-      }
-      final clamped = controller.value.clamp(
-        _scrollController.position.minScrollExtent,
-        _scrollController.position.maxScrollExtent,
-      );
-      _scrollController.jumpTo(clamped);
-    });
-
-    // Critically damped Apple-style spring: glides swiftly with zero overshoot.
-    const spring = SpringDescription(mass: 1.0, stiffness: 120.0, damping: 22.0);
-    final simulation = SpringSimulation(spring, current, target, 0.0);
-    controller.animateWith(simulation);
-  }
-
   bool _onScrollNotification(ScrollNotification notification) {
     if (notification is UserScrollNotification &&
         notification.direction != ScrollDirection.idle) {
-      _springScrollController?.stop();
+      _autoScrollController?.stop();
       if (!_isUserScrolling) {
         setState(() => _isUserScrolling = true);
       }
@@ -439,6 +458,34 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
                     );
                   },
                 ),
+                if ((_source?.isNotEmpty ?? false) && !line.isBacking)
+                  ListTile(
+                    leading: Icon(HookIcons.palette, color: colors.accent),
+                    title: Text(strings.lyricsShareCard),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: HookRadius.smAll,
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetCtx).pop();
+                      final sourceLines = _source!;
+                      var idx = sourceLines.indexOf(line);
+                      if (idx < 0) {
+                        idx = sourceLines.indexWhere(
+                          (item) =>
+                              item.startTime == line.startTime &&
+                              item.text == line.text,
+                        );
+                      }
+                      if (idx < 0) idx = 0;
+                      showLyricQuoteCardSheet(
+                        context: context,
+                        theme: widget.theme,
+                        track: track,
+                        lines: sourceLines,
+                        initialIndex: idx,
+                      );
+                    },
+                  ),
                 ListTile(
                   leading: Icon(HookIcons.play, color: colors.accent),
                   title: Text(strings.lyricsSeekToLine),
@@ -471,30 +518,70 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
     final mode = ref.watch(lyricsDisplayModeProvider);
     _isPlaying = ref.watch(isPlayingProvider);
     _isBuffering = ref.watch(isTrackLoadingProvider);
+    ref.listen<bool>(isPlayingProvider, (prev, next) {
+      if (prev == true && !next && _items.isNotEmpty) {
+        _syncClock(_rawPosition());
+      }
+    });
+    ref.listen<bool>(isTrackLoadingProvider, (prev, next) {
+      if (prev == false && next && _items.isNotEmpty) {
+        _syncClock(_rawPosition());
+      }
+    });
     ref.listen<AsyncValue<Duration>>(positionStreamProvider, (_, next) {
       final pos = next.valueOrNull;
-      if (pos != null && (!_isPlaying || _isBuffering)) {
-        _syncClock(pos);
+      if (pos != null) {
+        _syncClock(
+          _isPlaying && !_isBuffering && _ticker.isActive ? null : pos,
+        );
       }
     });
     final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
     final track = ref.watch(currentTrackProvider);
-    final offsetKey = track == null
-        ? null
-        : '${track.source.name}:${track.id}:${track.duration.inMilliseconds}';
-    if (_offsetTrackKey != offsetKey) {
+    final resolvedDuration = ref.watch(resolvedTrackDurationProvider);
+    final trackId = track == null ? null : lyricsTrackIdOf(track);
+    final defaultSource = ref.watch(lyricsDefaultSourceProvider);
+    final activeSource = trackId == null
+        ? defaultSource
+        : (ref.watch(trackLyricsSourcesProvider.select((m) => m[trackId])) ??
+              defaultSource);
+    final legacyKey = lyricsOffsetKeyOf(track);
+    final offsetKey = lyricsOffsetKeyOf(
+      track,
+      resolvedDuration: resolvedDuration,
+    );
+    if (_offsetTrackId != trackId) {
+      _offsetTrackId = trackId;
       _offsetTrackKey = offsetKey;
-      _syncOffsetSeconds = offsetKey == null
-          ? 0
-          : ref.read(localStorageServiceProvider).getLyricsOffset(offsetKey);
+      _offsetFallbackKey = legacyKey;
+      _syncOffsetSeconds = ref
+          .read(lyricsOffsetsProvider.notifier)
+          .offsetFor(offsetKey, fallbackKey: legacyKey);
       _showOffsetControls = false;
       _autoOffsetApplied = false;
+      _lastResult = null;
       _source = null;
       _items = const [];
       _keys = const [];
       _active = -1;
       _isUserScrolling = false;
+    } else if (_offsetTrackKey != offsetKey) {
+      _offsetTrackKey = offsetKey;
+      _offsetFallbackKey = legacyKey;
+      _syncOffsetSeconds = ref
+          .read(lyricsOffsetsProvider.notifier)
+          .offsetFor(offsetKey, fallbackKey: legacyKey);
+      _autoOffsetApplied = false;
+    } else if (offsetKey != null) {
+      _syncOffsetSeconds = ref.watch(
+        lyricsOffsetsProvider.select(
+          (offsets) =>
+              offsets[offsetKey] ??
+              (legacyKey != null ? offsets[legacyKey] : null) ??
+              0.0,
+        ),
+      );
     }
 
     return lyricsAsync.when(
@@ -504,6 +591,9 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
         colors,
         HookIcons.block,
         strings.lyricsNotFound,
+        track: track,
+        resolvedDuration: resolvedDuration,
+        activeSource: activeSource,
       ),
       data: (LyricsResult? result) {
         if (result == null || result.isEmpty) {
@@ -511,16 +601,23 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
             colors,
             HookIcons.mic,
             strings.karaokeUnavailable,
+            track: track,
+            resolvedDuration: resolvedDuration,
+            activeSource: activeSource,
           );
         }
 
+        if (!identical(result, _lastResult)) {
+          _lastResult = result;
+          _autoOffsetApplied = false;
+        }
         if (result.isRealSync && !identical(result.lines, _source)) {
           _setLines(result.lines);
         }
         _syncTickerState();
         _maybeApplyIntroOffset(
           result,
-          ref.watch(durationStreamProvider).valueOrNull,
+          resolvedDuration ?? ref.watch(durationStreamProvider).valueOrNull,
         );
         return LyricsTranslationPanel(
           key: ValueKey((
@@ -531,6 +628,9 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
           lyrics: result,
           theme: widget.theme,
           caption: _precisionCaption(result, strings),
+          onSelectSource: track == null
+              ? null
+              : () => _openSourcePicker(track, resolvedDuration),
           builder: (translations) => result.isRealSync
               ? _buildSynced(result, colors, mode, translations)
               : _buildStatic(result, colors, translations),
@@ -539,27 +639,159 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
     );
   }
 
-  Widget _buildMessage(HookColors colors, IconData icon, String text) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 48,
-            color: colors.textSecondary.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: colors.textSecondary,
-              fontSize: HookType.body,
-              fontWeight: FontWeight.w500,
+  void _openSourcePicker(MediaTrack track, Duration? resolvedDuration) {
+    final defaultSource = ref.read(lyricsDefaultSourceProvider);
+    final trackId = lyricsTrackIdOf(track);
+    final current =
+        ref.read(trackLyricsSourcesProvider)[trackId] ?? defaultSource;
+    showLyricsSourceSheet(
+      context: context,
+      theme: widget.theme,
+      current: current,
+      track: track,
+      queryDuration: effectiveLyricsDuration(track, resolvedDuration),
+      onSelect: (chosen) => ref
+          .read(trackLyricsSourcesProvider.notifier)
+          .selectForTrack(trackId, chosen, defaultSource: defaultSource),
+    );
+  }
+
+  Future<void> _importCustomLyrics() async {
+    final track = ref.read(currentTrackProvider);
+    if (track == null) return;
+    final strings = AppLocalizations.of(context);
+    final defaultSource = ref.read(lyricsDefaultSourceProvider);
+    final trackId = lyricsTrackIdOf(track);
+    final activeSource =
+        ref.read(trackLyricsSourcesProvider)[trackId] ?? defaultSource;
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['lrc', 'ttml', 'xml', 'txt'],
+      );
+      if (files.isEmpty) return;
+      final bytes = await files.single.readAsBytes();
+      if (bytes.lengthInBytes > 2 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(strings.lyricsImportFailed)),
+          );
+        }
+        return;
+      }
+      final raw = utf8.decode(bytes, allowMalformed: true);
+      final parsed = LyricsClient.parseCustomLyrics(
+        raw,
+        duration: track.duration,
+      );
+      if (parsed == null || parsed.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(strings.lyricsImportFailed)),
+          );
+        }
+        return;
+      }
+      await ref
+          .read(lyricsClientProvider)
+          .saveCustomLyrics(
+            trackName: track.title,
+            artistName: track.artist,
+            duration: effectiveLyricsDuration(
+              track,
+              ref.read(resolvedTrackDurationProvider),
             ),
+            trackKey: trackId,
+            source: activeSource,
+            result: parsed,
+          );
+      ref.invalidate(trackLyricsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.lyricsImported),
+            behavior: SnackBarBehavior.floating,
           ),
-        ],
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.lyricsImportFailed)),
+        );
+      }
+    }
+  }
+
+  Widget _buildMessage(
+    HookColors colors,
+    IconData icon,
+    String text, {
+    MediaTrack? track,
+    Duration? resolvedDuration,
+    LyricsSourcePreference activeSource = LyricsSourcePreference.auto,
+  }) {
+    final strings = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 48,
+              color: colors.textSecondary.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.textSecondary,
+                fontSize: HookType.body,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (track != null) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    key: const ValueKey('lyrics-empty-source-selector'),
+                    onPressed: () => _openSourcePicker(track, resolvedDuration),
+                    icon: Icon(
+                      HookIcons.lyrics,
+                      size: 18,
+                      color: colors.textPrimary,
+                    ),
+                    label: Text(
+                      activeSource == LyricsSourcePreference.auto
+                          ? strings.lyricsSourceChangeButton
+                          : '${strings.lyricsSourceChangeButton} (${lyricsSourceLabel(activeSource, strings)})',
+                      style: TextStyle(color: colors.textPrimary),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _importCustomLyrics,
+                    icon: Icon(
+                      HookIcons.importFile,
+                      size: 18,
+                      color: colors.textPrimary,
+                    ),
+                    label: Text(
+                      strings.lyricsImportFile,
+                      style: TextStyle(color: colors.textPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -630,86 +862,139 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   ) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final strings = AppLocalizations.of(context);
+    final showPerformers = ref.watch(lyricsShowPerformersProvider);
+    final showSections = ref.watch(lyricsShowSectionsProvider);
     final isActivelyPlaying = _isPlaying && !_isBuffering;
     final hasWriters = result.songWriters.isNotEmpty;
+    final leadLines = result.lines.where((l) => !l.isBacking);
+    final hasMultipleVoices =
+        leadLines.map((l) => l.placement).toSet().length > 1 ||
+        leadLines
+                .map((l) => l.singer?.trim())
+                .whereType<String>()
+                .where((s) => s.isNotEmpty)
+                .toSet()
+                .length >
+            1 ||
+        leadLines
+                .map((l) => l.performer?.trim())
+                .whereType<String>()
+                .where((s) => s.isNotEmpty)
+                .toSet()
+                .length >
+            1;
+    final sections = <({String label, LyricLine line})>[
+      if (showSections)
+        for (final item in _items)
+          if (!item.isInterlude && item.showSectionHeader)
+            if (_localizedSongPart(item.line!.songPart, strings)
+                case final String label)
+              (label: label, line: item.line!),
+    ];
 
-    return Stack(
+    final listBody = Stack(
       children: [
         if (mode == LyricsDisplayMode.focus)
-          _buildFocus(colors, reduceMotion, translations, isActivelyPlaying)
+          _buildFocus(
+            colors,
+            reduceMotion,
+            translations,
+            isActivelyPlaying,
+            hasMultipleVoices: hasMultipleVoices,
+            showPerformers: showPerformers,
+            showSections: showSections,
+          )
         else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final h = constraints.maxHeight;
-              return NotificationListener<ScrollNotification>(
-                onNotification: _onScrollNotification,
-                child: _edgeFade(
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    padding: EdgeInsets.fromLTRB(24, h * 0.28, 24, h * 0.62),
-                    itemCount: _items.length + (hasWriters ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= _items.length) {
-                        return _LyricsCreditsFooter(
-                          writers: result.songWriters,
-                          colors: colors,
-                        );
-                      }
-                      final item = _items[index];
-                      final isActive = index == _active;
-                      if (item.isInterlude) {
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: 0.9,
+            maxScaleFactor: 1.12,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final h = constraints.maxHeight;
+                return NotificationListener<ScrollNotification>(
+                  onNotification: _onScrollNotification,
+                  child: _edgeFade(
+                    child: ListView.builder(
+                      controller: _scrollController,
+                      padding: EdgeInsets.fromLTRB(20, h * 0.28, 20, h * 0.62),
+                      itemCount: _items.length + (hasWriters ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= _items.length) {
+                          return _LyricsCreditsFooter(
+                            writers: result.songWriters,
+                            colors: colors,
+                          );
+                        }
+                        final item = _items[index];
+                        final isActive = index == _active;
+                        if (item.isInterlude) {
+                          return KeyedSubtree(
+                            key: _keys[index],
+                            child: _BreakDots(
+                              item: item,
+                              active: isActive,
+                              clock: _clock,
+                              color: colors.textPrimary,
+                              mutedColor: colors.textSecondary,
+                              reduceMotion: reduceMotion,
+                              isPlaying: isActivelyPlaying,
+                              showPerformers: showPerformers,
+                              showSections: showSections,
+                            ),
+                          );
+                        }
+                        final distance = _active < 0
+                            ? index + 1
+                            : (index - _active).abs();
+                        final sectionLabel = showSections &&
+                                item.showSectionHeader
+                            ? _localizedSongPart(item.line!.songPart, strings)
+                            : null;
+                        final performerLabel = showPerformers &&
+                                (item.showPerformerHeader ||
+                                    item.showSectionHeader)
+                            ? item.line!.performer?.trim()
+                            : null;
+                        final hasHeader =
+                            sectionLabel != null ||
+                            (performerLabel != null &&
+                                performerLabel.isNotEmpty);
                         return KeyedSubtree(
                           key: _keys[index],
-                          child: _BreakDots(
-                            item: item,
-                            active: isActive,
-                            clock: _clock,
-                            color: colors.textPrimary,
-                            mutedColor: colors.textSecondary,
-                            reduceMotion: reduceMotion,
-                            isPlaying: isActivelyPlaying,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (hasHeader)
+                                _SectionHeader(
+                                  label: sectionLabel,
+                                  performer: performerLabel,
+                                  placement: item.line!.placement,
+                                  colors: colors,
+                                  dimmed: distance > 0 && !_isUserScrolling,
+                                ),
+                              VocalLyricGroup(
+                                line: item.line!,
+                                distance: distance,
+                                clock: _clock,
+                                colors: colors,
+                                reduceMotion: reduceMotion,
+                                wordSweep: mode == LyricsDisplayMode.karaoke,
+                                isPlaying: isActivelyPlaying,
+                                forceSharp: _isUserScrolling,
+                                hasMultipleVoices: hasMultipleVoices,
+                                onSeek: _seekTo,
+                                onLongPress: _showLineActions,
+                                translations: translations,
+                              ),
+                            ],
                           ),
                         );
-                      }
-                      final distance = _active < 0
-                          ? index + 1
-                          : (index - _active).abs();
-                      final sectionLabel = item.showSectionHeader
-                          ? _localizedSongPart(item.line!.songPart, strings)
-                          : null;
-                      return KeyedSubtree(
-                        key: _keys[index],
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (sectionLabel != null)
-                              _SectionHeader(
-                                label: sectionLabel,
-                                placement: item.line!.placement,
-                                colors: colors,
-                                dimmed: distance > 0 && !_isUserScrolling,
-                              ),
-                            VocalLyricGroup(
-                              line: item.line!,
-                              distance: distance,
-                              clock: _clock,
-                              colors: colors,
-                              reduceMotion: reduceMotion,
-                              wordSweep: mode == LyricsDisplayMode.karaoke,
-                              isPlaying: isActivelyPlaying,
-                              forceSharp: _isUserScrolling,
-                              onSeek: _seekTo,
-                              onLongPress: _showLineActions,
-                              translations: translations,
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                      },
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         if (_isUserScrolling && mode != LyricsDisplayMode.focus)
           Positioned(
@@ -776,18 +1061,85 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
           ),
       ],
     );
+
+    if (sections.length < 2) return listBody;
+
+    return Column(
+      children: [
+        LyricsChrome(
+          key: const ValueKey('lyrics-sections-chrome'),
+          hidden: LyricsControlsScope.hiddenOf(context),
+          slideUp: true,
+          child: SizedBox(
+            height: 36,
+            child: ValueListenableBuilder<Duration>(
+              valueListenable: _clock,
+              builder: (context, pos, _) {
+                var activeSection = 0;
+                for (var i = 0; i < sections.length; i++) {
+                  if (pos >= sections[i].line.startTime) {
+                    activeSection = i;
+                  }
+                }
+                return ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: sections.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (context, i) {
+                    final selected = i == activeSection;
+                    return ActionChip(
+                      label: Text(
+                        sections[i].label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: selected
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                        ),
+                      ),
+                      backgroundColor: selected
+                          ? colors.textPrimary.withValues(alpha: 0.14)
+                          : colors.surface.withValues(alpha: 0.45),
+                      side: BorderSide(
+                        color: selected
+                            ? colors.textPrimary.withValues(alpha: 0.35)
+                            : colors.border.withValues(alpha: 0.25),
+                        width: 0.7,
+                      ),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _seekTo(sections[i].line),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+        Expanded(child: listBody),
+      ],
+    );
   }
 
   Widget _buildFocus(
     HookColors colors,
     bool reduceMotion,
     Map<String, String> translations,
-    bool isActivelyPlaying,
-  ) {
+    bool isActivelyPlaying, {
+    bool hasMultipleVoices = false,
+    bool showPerformers = true,
+    bool showSections = true,
+  }) {
     final strings = AppLocalizations.of(context);
     final current = _active >= 0 && _active < _items.length
         ? _items[_active]
         : null;
+    final currentLine = current?.line;
     final position = _clock.value;
     final overlapping = _items
         .where(
@@ -847,9 +1199,35 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
                   child: Align(
                     key: ValueKey('focus:$_active'),
                     alignment: Alignment.centerLeft,
-                    child: current?.line != null
+                    child: currentLine != null
                         ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if ((showSections &&
+                                      _localizedSongPart(
+                                            currentLine.songPart,
+                                            strings,
+                                          ) !=
+                                          null) ||
+                                  (showPerformers &&
+                                      (currentLine.performer
+                                              ?.trim()
+                                              .isNotEmpty ??
+                                          false)))
+                                _SectionHeader(
+                                  label: showSections
+                                      ? _localizedSongPart(
+                                          currentLine.songPart,
+                                          strings,
+                                        )
+                                      : null,
+                                  performer: showPerformers
+                                      ? currentLine.performer?.trim()
+                                      : null,
+                                  placement: currentLine.placement,
+                                  colors: colors,
+                                  dimmed: false,
+                                ),
                               for (final item
                                   in overlapping.isEmpty
                                       ? [current!]
@@ -862,6 +1240,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
                                   reduceMotion: reduceMotion,
                                   isPlaying: isActivelyPlaying,
                                   forceSharp: true,
+                                  hasMultipleVoices: hasMultipleVoices,
                                   onSeek: _seekTo,
                                   onLongPress: _showLineActions,
                                   translations: translations,
@@ -972,6 +1351,15 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
             child: const Text('+0.5', style: TextStyle(fontSize: 12)),
           ),
           IconButton(
+            tooltip: strings.lyricsImportFile,
+            onPressed: _importCustomLyrics,
+            icon: Icon(
+              HookIcons.importFile,
+              color: colors.textSecondary,
+              size: 18,
+            ),
+          ),
+          IconButton(
             tooltip: strings.hideSetting,
             onPressed: () => setState(() => _showOffsetControls = false),
             icon: Icon(
@@ -989,22 +1377,45 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   /// record the timings were matched against (an uploader's intro). Runs at
   /// most once per track and never overrides a saved manual tuning.
   void _maybeApplyIntroOffset(LyricsResult result, Duration? playing) {
+    if (!ref.watch(lyricsAutoIntroOffsetProvider)) return;
     if (_autoOffsetApplied || _offsetTrackKey == null) return;
     final auto = LyricsResult.autoIntroOffsetSeconds(
       isRealSync: result.isRealSync,
       sourceDurationMs: result.sourceDurationMs,
       playingDuration: playing,
+      firstLineStart: result.lines.isEmpty
+          ? null
+          : result.lines.first.startTime,
     );
-    if (auto == null) return;
+    final key = _offsetTrackKey!;
+    final fallbackKey = _offsetFallbackKey;
+    final notifier = ref.read(lyricsOffsetsProvider.notifier);
+    if (auto == null) {
+      if (playing != null &&
+          playing > Duration.zero &&
+          _syncOffsetSeconds != 0.0 &&
+          !notifier.hasManualOverride(key, fallbackKey: fallbackKey)) {
+        _autoOffsetApplied = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          notifier.setEphemeralAutoOffset(key, 0.0, fallbackKey: fallbackKey);
+          if (_syncOffsetSeconds != 0.0) {
+            setState(() => _syncOffsetSeconds = 0.0);
+            _syncClock();
+          }
+        });
+      }
+      return;
+    }
     _autoOffsetApplied = true;
-    if (ref
-        .read(localStorageServiceProvider)
-        .hasLyricsOffset(_offsetTrackKey!)) {
+    if (notifier.hasManualOverride(key, fallbackKey: fallbackKey)) {
       return; // The listener already tuned this track; their word is final.
     }
     // Called from build: apply after the frame settles.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _syncOffsetSeconds != auto) {
+      if (!mounted) return;
+      notifier.setEphemeralAutoOffset(key, auto, fallbackKey: fallbackKey);
+      if (_syncOffsetSeconds != auto) {
         setState(() => _syncOffsetSeconds = auto);
         _syncClock();
       }
@@ -1014,18 +1425,20 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView>
   void _shiftOffset(double delta) => _setOffset(_syncOffsetSeconds + delta);
 
   void _setOffset(double value) {
+    final normalized = double.parse(
+      value.clamp(-95.0, 95.0).toStringAsFixed(1),
+    );
+    _autoOffsetApplied = true;
     setState(() {
-      _syncOffsetSeconds = double.parse(
-        value.clamp(-45.0, 45.0).toStringAsFixed(1),
-      );
+      _syncOffsetSeconds = normalized;
     });
     _syncClock();
     final key = _offsetTrackKey;
     if (key == null) return;
     unawaited(
       ref
-          .read(localStorageServiceProvider)
-          .saveLyricsOffset(key, _syncOffsetSeconds)
+          .read(lyricsOffsetsProvider.notifier)
+          .saveOffset(key, normalized, fallbackKey: _offsetFallbackKey)
           .catchError((Object error) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -1049,13 +1462,15 @@ const _lineStyle = TextStyle(
 );
 
 class _SectionHeader extends StatelessWidget {
-  final String label;
+  final String? label;
+  final String? performer;
   final LyricPlacement placement;
   final HookColors colors;
   final bool dimmed;
 
   const _SectionHeader({
-    required this.label,
+    this.label,
+    this.performer,
     required this.placement,
     required this.colors,
     required this.dimmed,
@@ -1063,22 +1478,83 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cleanLabel = label?.trim();
+    final cleanPerformer = performer?.trim();
+    final hasLabel = cleanLabel != null && cleanLabel.isNotEmpty;
+    final hasPerformer = cleanPerformer != null && cleanPerformer.isNotEmpty;
+    if (!hasLabel && !hasPerformer) return const SizedBox.shrink();
+
+    final textAlpha = dimmed ? 0.35 : 0.65;
+    final align = switch (placement) {
+      LyricPlacement.left => Alignment.centerLeft,
+      LyricPlacement.right => Alignment.centerRight,
+      LyricPlacement.center => Alignment.center,
+    };
+    final wrapAlign = switch (placement) {
+      LyricPlacement.left => WrapAlignment.start,
+      LyricPlacement.right => WrapAlignment.end,
+      LyricPlacement.center => WrapAlignment.center,
+    };
+
     return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 2),
+      padding: const EdgeInsets.only(top: 14, bottom: 3),
       child: Align(
-        alignment: switch (placement) {
-          LyricPlacement.left => Alignment.centerLeft,
-          LyricPlacement.right => Alignment.centerRight,
-          LyricPlacement.center => Alignment.center,
-        },
-        child: Text(
-          label.toUpperCase(),
-          style: TextStyle(
-            color: colors.textSecondary.withValues(alpha: dimmed ? 0.35 : 0.62),
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
-          ),
+        alignment: align,
+        child: Wrap(
+          alignment: wrapAlign,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            if (hasLabel)
+              Text(
+                cleanLabel.toUpperCase(),
+                style: TextStyle(
+                  color: colors.textSecondary.withValues(alpha: textAlpha),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            if (hasPerformer)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: colors.textPrimary.withValues(
+                    alpha: dimmed ? 0.04 : 0.09,
+                  ),
+                  borderRadius: HookRadius.pillAll,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      HookIcons.mic,
+                      size: 10.5,
+                      color: colors.accent.withValues(
+                        alpha: dimmed ? 0.45 : 0.9,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        cleanPerformer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.textPrimary.withValues(
+                            alpha: dimmed ? 0.42 : 0.86,
+                          ),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -1145,6 +1621,7 @@ class VocalLyricGroup extends StatelessWidget {
   final bool wordSweep;
   final bool isPlaying;
   final bool forceSharp;
+  final bool hasMultipleVoices;
   final ValueChanged<LyricLine> onSeek;
   final ValueChanged<LyricLine>? onLongPress;
   final Map<String, String> translations;
@@ -1162,6 +1639,7 @@ class VocalLyricGroup extends StatelessWidget {
     this.wordSweep = true,
     this.isPlaying = true,
     this.forceSharp = false,
+    this.hasMultipleVoices = false,
   });
 
   @override
@@ -1176,11 +1654,9 @@ class VocalLyricGroup extends StatelessWidget {
             translation: translations[part.text],
             isActive:
                 part.isActiveAt(position) &&
-                (part.hasRealWordTimings
-                    ? position <
-                          part.vocalEnd + const Duration(milliseconds: 220)
-                    : position <
-                          part.vocalEnd + const Duration(milliseconds: 700)),
+                (!part.hasRealWordTimings ||
+                    position <
+                        part.vocalEnd + const Duration(milliseconds: 220)),
             isResting:
                 part.isActiveAt(position) &&
                 part.hasRealWordTimings &&
@@ -1193,6 +1669,7 @@ class VocalLyricGroup extends StatelessWidget {
             wordSweep: wordSweep,
             isPlaying: isPlaying,
             forceSharp: forceSharp,
+            hasMultipleVoices: hasMultipleVoices,
             onTap: () => onSeek(part),
             onLongPress: onLongPress == null ? null : () => onLongPress!(part),
           ),
@@ -1220,6 +1697,7 @@ class _LineTile extends StatelessWidget {
   final bool wordSweep;
   final bool isPlaying;
   final bool forceSharp;
+  final bool hasMultipleVoices;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -1238,6 +1716,7 @@ class _LineTile extends StatelessWidget {
     this.wordSweep = true,
     this.isPlaying = true,
     this.forceSharp = false,
+    this.hasMultipleVoices = false,
   });
 
   static double _progress(LyricWord w, Duration pos) {
@@ -1292,10 +1771,12 @@ class _LineTile extends StatelessWidget {
     final blurSigma = _targetBlur();
     final animate = !reduceMotion;
     final alignment = _lineAlignment(line);
+    final compactWidth = MediaQuery.sizeOf(context).width < 430;
     final style = _lineStyle.copyWith(
-      fontSize: line.isBacking ? 18 : 27,
+      fontSize: line.isBacking ? 18 : (compactWidth ? 23.5 : 26.5),
       fontWeight: line.isBacking ? FontWeight.w500 : FontWeight.w700,
-      height: line.isBacking ? 1.35 : 1.22,
+      height: line.isBacking ? 1.35 : 1.24,
+      letterSpacing: compactWidth ? -0.25 : -0.4,
     );
 
     final body = !wordSweep
@@ -1381,8 +1862,8 @@ class _LineTile extends StatelessWidget {
             alignment: alignment,
             child: FractionallySizedBox(
               widthFactor: line.isBacking
-                  ? 0.78
-                  : (line.singer == null ? 1 : 0.9),
+                  ? 0.84
+                  : (hasMultipleVoices ? 0.92 : 1.0),
               child: AnimatedOpacity(
                 opacity: opacity,
                 duration: animate
@@ -1393,8 +1874,8 @@ class _LineTile extends StatelessWidget {
                   scale: !animate
                       ? 1.0
                       : isActive
-                      ? 1.03
-                      : (isResting ? 0.99 : 0.95),
+                      ? 1.0
+                      : (isResting ? 0.985 : 0.96),
                   alignment: alignment,
                   duration: animate
                       ? const Duration(milliseconds: 460)
@@ -1698,6 +2179,8 @@ class _BreakDots extends StatelessWidget {
   final Color mutedColor;
   final bool reduceMotion;
   final bool isPlaying;
+  final bool showPerformers;
+  final bool showSections;
 
   const _BreakDots({
     required this.item,
@@ -1707,12 +2190,21 @@ class _BreakDots extends StatelessWidget {
     required this.mutedColor,
     required this.reduceMotion,
     required this.isPlaying,
+    this.showPerformers = true,
+    this.showSections = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final nextPart = _localizedSongPart(item.nextSongPart, strings);
+    final nextPart = showSections
+        ? _localizedSongPart(item.nextSongPart, strings)
+        : null;
+    final nextPerf = showPerformers ? item.nextPerformer?.trim() : null;
+    final nextHint = [
+      if (nextPart != null) nextPart,
+      if (nextPerf != null && nextPerf.isNotEmpty) nextPerf,
+    ].join(' · ');
 
     return AnimatedSize(
       duration: reduceMotion
@@ -1789,15 +2281,19 @@ class _BreakDots extends StatelessWidget {
                                   ),
                                 );
                               }(),
-                            if (nextPart != null) ...[
+                            if (nextHint.isNotEmpty) ...[
                               const SizedBox(width: 6),
-                              Text(
-                                '→ $nextPart',
-                                style: TextStyle(
-                                  color: mutedColor.withValues(alpha: 0.72),
-                                  fontSize: HookType.label,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.4,
+                              Flexible(
+                                child: Text(
+                                  '→ $nextHint',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: mutedColor.withValues(alpha: 0.72),
+                                    fontSize: HookType.label,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.4,
+                                  ),
                                 ),
                               ),
                             ] else if (!isPlaying) ...[

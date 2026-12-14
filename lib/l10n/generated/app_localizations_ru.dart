@@ -101,7 +101,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Изменения слышны сразу и сохраняются на этом устройстве.';
 
   @override
-  String get youtubeAccount => 'YouTube и MicroG';
+  String get youtubeAccount => 'YouTube-аккаунт';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1611,4 +1611,150 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Соло';
+
+  @override
+  String get lyricsShareCard => 'Открытка с цитатой';
+
+  @override
+  String get lyricsImportFile => 'Загрузить .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'Текст песни загружен для этого трека';
+
+  @override
+  String get lyricsImportFailed => 'Не удалось прочитать текст из файла';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Добавить строку';
+
+  @override
+  String get lyricsRemoveLastLine => 'Убрать строку';
+
+  @override
+  String get lyricsExportCard => 'Отправить открытку';
+
+  @override
+  String get homeWaveEmptyTitle => 'Не знаете, что послушать?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Включите случайный микс — мы сразу запустим трек и подберём отличную волну продолжения.';
+
+  @override
+  String get playbackGroupTitle => 'Воспроизведение';
+
+  @override
+  String get saveGroupTitle => 'Сохранить';
+
+  @override
+  String get moreGroupTitle => 'Ещё';
+
+  @override
+  String get playbackChannelDescription => 'Управление музыкой в шторке';
+
+  @override
+  String get waveContextPrefix => 'Волна';
+
+  @override
+  String get similarTracksPrefix => 'Похожие треки';
+
+  @override
+  String get errorAgeRestricted =>
+      'Трек с возрастным ограничением (18+). Серверу нужны куки YouTube от аккаунта, который вошёл в систему.';
+
+  @override
+  String get errorForbidden =>
+      'Сервер аудио отклонил доступ (HTTP 403). Трек найден, но поток недоступен. VPN не гарантирует доступ к аудио.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Полная версия не найдена в доступных источниках. Проверьте сеть или попробуйте позже.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return 'Источник $source не смог воспроизвести трек. Проверьте сеть или попробуйте позже.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Последний сингл';
+
+  @override
+  String get artistLatestRelease => 'Недавний альбом';
+
+  @override
+  String get artistShowAll => 'Показать все';
+
+  @override
+  String get artistShowLess => 'Свернуть';
+
+  @override
+  String get artistAlbums => 'Альбомы';
+
+  @override
+  String get artistSingles => 'Синглы и выпуски';
+
+  @override
+  String get artistSimilar => 'Похожие исполнители';
+
+  @override
+  String get artistAbout => 'Об исполнителе';
+
+  @override
+  String get artistMore => 'Ещё';
+
+  @override
+  String get artistLess => 'Свернуть';
+
+  @override
+  String get lyricsShowPerformers => 'Показывать, кто поёт';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Плашка с именем исполнителя в дуэтах, фитах и при смене куплетов.';
+
+  @override
+  String get lyricsShowSections => 'Секции и навигация по тексту';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Заголовки «Куплет / Припев» и панель быстрого перехода к нужной части.';
+
+  @override
+  String get lyricsAutoIntro => 'Авто-компенсация интро';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Автоматически сдвигает текст, если у записи или клипа более длинное вступление.';
+
+  @override
+  String get settingsGroupAppearance => 'Внешний вид и язык';
+
+  @override
+  String get settingsGroupConnections => 'Подключения и источники';
+
+  @override
+  String get lyricsSource => 'Сервис текста';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Источник по умолчанию. Для конкретного трека можно переключить прямо в тексте.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Переключи сервис, если слова спешат или отстают на этом треке';
+
+  @override
+  String get lyricsSourceAuto => 'Авто (лучший)';
+
+  @override
+  String get lyricsSourceAutoSubtitle => 'Выбирает самую точную синхронизацию';
+
+  @override
+  String get lyricsSourceSearching => 'Проверяю наличие…';
+
+  @override
+  String get lyricsSourceNotFound => 'Не найден для этого трека';
+
+  @override
+  String get lyricsSourceChangeButton => 'Сменить сервис';
 }

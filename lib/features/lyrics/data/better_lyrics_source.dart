@@ -52,13 +52,15 @@ class BetterLyricsSource {
       if (doc.lines.isEmpty || LrcParser.looksUnsynced(doc.lines)) return null;
 
       // Guard against mismatch on duration when both durations are known.
+      // BetterLyrics /getLyrics returns TTML without metadata fields, so keep
+      // a tight 8 s tolerance against alternate versions/remixes.
       if (duration != null &&
           duration > Duration.zero &&
           doc.sourceDurationMs != null &&
           doc.sourceDurationMs! > 0) {
         final diffSec =
             (duration.inSeconds - (doc.sourceDurationMs! / 1000).round()).abs();
-        if (diffSec > 20) return null;
+        if (diffSec > 8) return null;
       }
 
       return LyricsResult(

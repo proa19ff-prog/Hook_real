@@ -422,10 +422,7 @@ class _WaveField extends ConsumerWidget {
               ),
             ),
             Text(
-              effectiveSeed?.title ??
-                  (effectiveSeed == null
-                      ? 'Не знаете, что послушать?'
-                      : strings.findFirstTrack),
+              effectiveSeed?.title ?? strings.homeWaveEmptyTitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -439,7 +436,7 @@ class _WaveField extends ConsumerWidget {
             const SizedBox(height: HookSpace.sm),
             Text(
               effectiveSeed == null
-                  ? 'Включите случайный микс — мы сразу запустим трек и подберём отличную волну продолжения.'
+                  ? strings.homeWaveEmptySubtitle
                   : strings.continuationAfter(effectiveSeed.artist),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,

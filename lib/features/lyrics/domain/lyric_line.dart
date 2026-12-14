@@ -47,7 +47,7 @@ List<List<LyricWord>> groupWordClusters(List<LyricWord> words) {
         !next.startsWithWhitespace &&
         prev.text.trim().isNotEmpty &&
         next.text.trim().isNotEmpty &&
-        currentLen + nextLen <= 24 &&
+        currentLen + nextLen <= 40 &&
         !_isUnspacedScriptBoundary(prev.text, next.text);
 
     if (joinsSameWord) {
@@ -67,11 +67,17 @@ bool _isUnspacedScriptBoundary(String prev, String next) {
   final a = prev.trimRight();
   final b = next.trimLeft();
   if (a.isEmpty || b.isEmpty) return false;
-  return _isCjkOrKana(a.runes.last) && _isCjkOrKana(b.runes.first);
+  final prevRune = a.runes.last;
+  final nextRune = b.runes.first;
+  // Keep multi-kanji / Chinese compound words together; break when switching
+  // between ideographs and Japanese kana (okurigana / particles).
+  return (_isCjkIdeograph(prevRune) && _isKana(nextRune)) ||
+      (_isKana(prevRune) && _isCjkIdeograph(nextRune));
 }
 
-bool _isCjkOrKana(int rune) =>
-    (rune >= 0x3040 && rune <= 0x30FF) || // Hiragana & Katakana
+bool _isKana(int rune) => rune >= 0x3040 && rune <= 0x30FF;
+
+bool _isCjkIdeograph(int rune) =>
     (rune >= 0x4E00 && rune <= 0x9FFF) || // CJK Unified Ideographs
     (rune >= 0x3400 && rune <= 0x4DBF); // CJK Extension A
 
@@ -86,6 +92,7 @@ class LyricLine {
   final bool isBacking;
   final List<LyricLine> backingVocals;
   final String? songPart;
+  final String? performer;
 
   const LyricLine({
     required this.startTime,
@@ -98,6 +105,7 @@ class LyricLine {
     this.isBacking = false,
     this.backingVocals = const [],
     this.songPart,
+    this.performer,
   });
 
   bool get hasWordTimings => words.isNotEmpty;
@@ -122,6 +130,7 @@ class LyricLine {
     String? singer,
     LyricPlacement? placement,
     String? songPart,
+    String? performer,
   }) => LyricLine(
     startTime: startTime,
     endTime: endTime,
@@ -133,5 +142,6 @@ class LyricLine {
     isBacking: isBacking,
     backingVocals: backingVocals ?? this.backingVocals,
     songPart: songPart ?? this.songPart,
+    performer: performer ?? this.performer,
   );
 }

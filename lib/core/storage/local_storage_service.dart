@@ -107,11 +107,68 @@ class LocalStorageService {
     _notify('lyrics_auto_hide');
   }
 
+  bool getLyricsShowPerformers() =>
+      _prefs.getBool('hook_lyrics_show_performers') ?? true;
+  Future<void> saveLyricsShowPerformers(bool enabled) async {
+    await _prefs.setBool('hook_lyrics_show_performers', enabled);
+    _notify('lyrics_show_performers');
+  }
+
+  bool getLyricsShowSections() =>
+      _prefs.getBool('hook_lyrics_show_sections') ?? true;
+  Future<void> saveLyricsShowSections(bool enabled) async {
+    await _prefs.setBool('hook_lyrics_show_sections', enabled);
+    _notify('lyrics_show_sections');
+  }
+
+  bool getLyricsAutoIntroOffset() =>
+      _prefs.getBool('hook_lyrics_auto_intro') ?? true;
+  Future<void> saveLyricsAutoIntroOffset(bool enabled) async {
+    await _prefs.setBool('hook_lyrics_auto_intro', enabled);
+    _notify('lyrics_auto_intro');
+  }
+
   String? getLyricsDisplayMode() =>
       _prefs.getString('hook_lyrics_display_mode');
   Future<void> saveLyricsDisplayMode(String mode) async {
     await _prefs.setString('hook_lyrics_display_mode', mode);
     _notify('lyrics_display_mode');
+  }
+
+  String getLyricsDefaultSource() =>
+      _prefs.getString('hook_lyrics_default_source') ?? 'auto';
+  Future<void> saveLyricsDefaultSource(String source) async {
+    await _prefs.setString('hook_lyrics_default_source', source);
+    _notify('lyrics_default_source');
+  }
+
+  Map<String, String> getLyricsTrackSources() {
+    try {
+      final decoded = jsonDecode(
+        _prefs.getString('hook_lyrics_track_sources') ?? '{}',
+      );
+      if (decoded is! Map) return const {};
+      return {
+        for (final entry in decoded.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> saveLyricsTrackSource(String trackId, String? source) async {
+    final map = Map<String, String>.from(getLyricsTrackSources())
+      ..remove(trackId);
+    if (source != null) {
+      map[trackId] = source;
+    }
+    while (map.length > 200) {
+      map.remove(map.keys.first);
+    }
+    await _prefs.setString('hook_lyrics_track_sources', jsonEncode(map));
+    _notify('lyrics_track_sources');
   }
 
   Map<String, dynamic> _lyricsOffsets() {

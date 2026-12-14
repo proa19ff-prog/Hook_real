@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/localized_labels.dart';
+import '../../../core/ui/hook_chrome.dart';
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_tokens.dart';
@@ -237,8 +238,8 @@ class SpotifyTrackTile extends ConsumerWidget {
                   tooltip: strings.trackActions,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 36,
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
@@ -280,16 +281,17 @@ Future<void> showSpotifyTrackActions(
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: colors.surface,
+    isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(HookRadius.lg)),
     ),
-    builder: (sheetContext) => Consumer(
+    builder: (_) => Consumer(
       builder: (sheetContext, sheetRef, _) {
         final downloads = sheetRef.watch(trackDownloadsProvider);
         final dlState =
             downloads[TrackDownloadsNotifier.keyOf(track)] ??
             const TrackDownloadState();
-        // First open of the sheet syncs the badge with what is on disk.
         if (dlState.status == TrackDownloadStatus.notDownloaded &&
             !downloads.containsKey(TrackDownloadsNotifier.keyOf(track))) {
           Future.microtask(
@@ -297,106 +299,138 @@ Future<void> showSpotifyTrackActions(
           );
         }
         final isDownloading = dlState.status == TrackDownloadStatus.downloading;
-        final isDownloaded =
-            dlState.status == TrackDownloadStatus.downloaded;
+        final isDownloaded = dlState.status == TrackDownloadStatus.downloaded;
         final isFailed = dlState.status == TrackDownloadStatus.failed;
-        final String? subtitle;
-        if (isDownloading) {
-          subtitle = '${(dlState.progress * 100).round()}%';
-        } else if (isDownloaded && dlState.bitrateKbps != null) {
-          subtitle = '${dlState.bitrateKbps} kbps';
-        } else {
-          subtitle = null;
-        }
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 34,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.textSecondary.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
+        final String? dlSubtitle = isDownloading
+            ? '${(dlState.progress * 100).round()}%'
+            : (isDownloaded && dlState.bitrateKbps != null
+                  ? '${dlState.bitrateKbps} kbps'
+                  : null);
+
+        return HookActionSheetBody(
+          colors: colors,
+          header: Row(
+            children: [
+              TrackArtwork(
+                url: track.artworkUrl,
+                artist: track.artist,
+                title: track.title,
+                duration: track.duration,
+                size: 52,
+                borderRadius: HookRadius.smAll,
+                placeholderColor: colors.background,
+                iconColor: colors.textSecondary,
+              ),
+              const SizedBox(width: HookSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TrackArtwork(
-                      url: track.artworkUrl,
-                      artist: track.artist,
-                      title: track.title,
-                      duration: track.duration,
-                      size: 52,
-                      borderRadius: BorderRadius.circular(10),
-                      placeholderColor: colors.background,
-                      iconColor: colors.textSecondary,
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.textPrimary,
+                        fontSize: HookType.heading,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            track.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: HookType.heading,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              (onFindArtist ??
-                                      () => showArtistPickerOrOpen(
-                                            context,
-                                            theme,
-                                            track.artist,
-                                          ))
-                                  .call();
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
+                    const SizedBox(height: 3),
+                    InkWell(
+                      borderRadius: HookRadius.xsAll,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        (onFindArtist ??
+                                () => showArtistPickerOrOpen(
+                                      context,
+                                      theme,
                                       track.artist,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: colors.textSecondary,
-                                        fontSize: HookType.bodySmall,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Icon(
-                                    HookIcons.forward,
-                                    size: 13,
-                                    color: colors.textSecondary,
-                                  ),
-                                ],
+                                    ))
+                            .call();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                track.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
+                                  fontSize: HookType.bodySmall,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Icon(
+                              HookIcons.forward,
+                              size: 13,
+                              color: colors.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                _TrackAction(
+              ),
+            ],
+          ),
+          groups: [
+            HookActionGroup(
+              title: strings.playbackGroupTitle,
+              items: [
+                HookActionItem(
+                  icon: HookIcons.waveform,
+                  label: strings.startWaveFromTrack,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    ref.read(queueProvider.notifier).startWave(track);
+                  },
+                ),
+                HookActionItem(
+                  icon: HookIcons.playlist,
+                  label: strings.addToQueue,
+                  onTap: () {
+                    ref.read(queueProvider.notifier).addToQueue(track);
+                    Navigator.of(sheetContext).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(strings.addedToQueue(track.title)),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            HookActionGroup(
+              title: strings.saveGroupTitle,
+              items: [
+                HookActionItem(
+                  icon: isFavorite ? HookIcons.heartFilled : HookIcons.heart,
+                  label: isFavorite ? strings.removeFavorite : strings.addFavorite,
+                  color: isFavorite ? colors.primary : null,
+                  onTap: () {
+                    HookHaptics.tap();
+                    ref.read(favoritesProvider.notifier).toggleFavorite(track);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                HookActionItem(
+                  icon: HookIcons.queue,
+                  label: strings.addToPlaylist,
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await _choosePlaylist(context, ref, theme, track);
+                  },
+                ),
+                HookActionItem(
                   icon: isDownloaded
                       ? HookIcons.downloadDone
                       : HookIcons.download,
@@ -407,7 +441,7 @@ Future<void> showSpotifyTrackActions(
                       : isFailed
                       ? strings.downloadFailed
                       : strings.download,
-                  subtitle: subtitle,
+                  subtitle: dlSubtitle,
                   color: isDownloaded
                       ? colors.primary
                       : isFailed
@@ -433,51 +467,12 @@ Future<void> showSpotifyTrackActions(
                     }
                   },
                 ),
-                _TrackAction(
-                  icon: HookIcons.waveform,
-                  label: strings.startWaveFromTrack,
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    ref.read(queueProvider.notifier).startWave(track);
-                  },
-                ),
-                _TrackAction(
-                  icon: HookIcons.playlist,
-                  label: strings.addToQueue,
-                  onTap: () {
-                    ref.read(queueProvider.notifier).addToQueue(track);
-                    Navigator.of(sheetContext).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(strings.addedToQueue(track.title)),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                ),
-                _TrackAction(
-                  icon: isFavorite
-                      ? HookIcons.heartFilled
-                      : HookIcons.heart,
-                  label: isFavorite
-                      ? strings.removeFavorite
-                      : strings.addFavorite,
-                  color: isFavorite ? colors.primary : null,
-                  onTap: () {
-                    HookHaptics.tap();
-                    ref.read(favoritesProvider.notifier).toggleFavorite(track);
-                    Navigator.of(sheetContext).pop();
-                  },
-                ),
-                _TrackAction(
-                  icon: HookIcons.queue,
-                  label: strings.addToPlaylist,
-                  onTap: () async {
-                    Navigator.of(sheetContext).pop();
-                    await _choosePlaylist(context, ref, theme, track);
-                  },
-                ),
-                _TrackAction(
+              ],
+            ),
+            HookActionGroup(
+              title: strings.moreGroupTitle,
+              items: [
+                HookActionItem(
                   icon: HookIcons.social,
                   label: strings.goToArtist,
                   onTap: () {
@@ -491,23 +486,16 @@ Future<void> showSpotifyTrackActions(
                         .call();
                   },
                 ),
-                _TrackAction(
+                HookActionItem(
                   icon: HookIcons.dice,
                   label: strings.sleepTimer,
-                  onTap: () => _showSleepTimerSheet(
-                    context,
-                    sheetContext,
-                    strings,
-                  ),
+                  onTap: () =>
+                      _showSleepTimerSheet(context, sheetContext, strings),
                 ),
-                _TrackAction(
-                  icon: isDisliked
-                      ? HookIcons.thumbDown
-                      : HookIcons.thumbDown,
-                  label: isDisliked
-                      ? strings.dislikeRemove
-                      : strings.dislike,
-                  color: isDisliked ? colors.danger : null,
+                HookActionItem(
+                  icon: HookIcons.thumbDown,
+                  label: isDisliked ? strings.dislikeRemove : strings.dislike,
+                  color: isDisliked ? colors.danger : colors.textSecondary,
                   onTap: () {
                     ref
                         .read(localStorageServiceProvider)
@@ -525,7 +513,7 @@ Future<void> showSpotifyTrackActions(
                 ),
               ],
             ),
-          ),
+          ],
         );
       },
     ),
@@ -711,54 +699,5 @@ Future<void> _choosePlaylist(
       ),
     ),
   );
-}
-
-class _TrackAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? subtitle;
-  final Color? color;
-  final bool busy;
-  final VoidCallback onTap;
-
-  const _TrackAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.subtitle,
-    this.color,
-    this.busy = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = color ?? Theme.of(context).colorScheme.onSurface;
-    return ListTile(
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      leading: Icon(icon, color: textColor, size: 22),
-      title: Text(label, style: TextStyle(color: textColor, fontSize: HookType.body)),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle!,
-              style: TextStyle(
-                color: textColor.withValues(alpha: 0.75),
-                fontSize: HookType.label,
-              ),
-            ),
-      trailing: busy
-          ? SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: textColor,
-              ),
-            )
-          : null,
-      onTap: onTap,
-    );
-  }
 }
 

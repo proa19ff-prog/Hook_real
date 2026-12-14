@@ -9,7 +9,7 @@ class LyricsMatch {
   static final _artistSplit =
       RegExp(r'\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b|\bи\b)\s*', caseSensitive: false);
   static final _variant = RegExp(
-    r'\b(remix|rmx|live|acoustic|instrumental|karaoke|sped|slowed|nightcore|cover|edit|mashup|remaster(?:ed)?)\b',
+    r'\b(remix|rmx|live|acoustic|instrumental|karaoke|sped(?:[\s_-]*up)?|slowed|reverb|nightcore|8d|chopped|screwed|pitch(?:ed)?|cover|edit|mashup|remaster(?:ed)?)\b',
     caseSensitive: false,
   );
 

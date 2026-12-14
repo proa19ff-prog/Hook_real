@@ -101,7 +101,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los cambios se aplican al instante y se guardan en este dispositivo.';
 
   @override
-  String get youtubeAccount => 'YouTube y MicroG';
+  String get youtubeAccount => 'Cuenta de YouTube';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1613,4 +1613,152 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Solo';
+
+  @override
+  String get lyricsShareCard => 'Tarjeta de letra';
+
+  @override
+  String get lyricsImportFile => 'Cargar .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'Letra cargada para esta pista';
+
+  @override
+  String get lyricsImportFailed => 'No se pudo leer la letra del archivo';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Añadir línea';
+
+  @override
+  String get lyricsRemoveLastLine => 'Quitar línea';
+
+  @override
+  String get lyricsExportCard => 'Compartir tarjeta';
+
+  @override
+  String get homeWaveEmptyTitle => '¿No sabes qué escuchar?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Inicia una mezcla aleatoria: reproduciremos una canción al instante y crearemos una onda.';
+
+  @override
+  String get playbackGroupTitle => 'Reproducción';
+
+  @override
+  String get saveGroupTitle => 'Guardar';
+
+  @override
+  String get moreGroupTitle => 'Más';
+
+  @override
+  String get playbackChannelDescription =>
+      'Controles de música en notificaciones';
+
+  @override
+  String get waveContextPrefix => 'Onda';
+
+  @override
+  String get similarTracksPrefix => 'Pistas similares';
+
+  @override
+  String get errorAgeRestricted =>
+      'Pista con restricción de edad (18+). El servidor necesita cookies de YouTube.';
+
+  @override
+  String get errorForbidden =>
+      'El servidor de audio denegó el acceso (HTTP 403). Flujo no disponible.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'No se encontró la versión completa. Comprueba tu conexión o inténtalo más tarde.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source no pudo reproducir esta pista. Comprueba tu conexión o inténtalo más tarde.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Último sencillo';
+
+  @override
+  String get artistLatestRelease => 'Último lanzamiento';
+
+  @override
+  String get artistShowAll => 'Ver todo';
+
+  @override
+  String get artistShowLess => 'Mostrar menos';
+
+  @override
+  String get artistAlbums => 'Álbumes';
+
+  @override
+  String get artistSingles => 'Sencillos y EPs';
+
+  @override
+  String get artistSimilar => 'Artistas similares';
+
+  @override
+  String get artistAbout => 'Acerca de';
+
+  @override
+  String get artistMore => 'Más';
+
+  @override
+  String get artistLess => 'Menos';
+
+  @override
+  String get lyricsShowPerformers => 'Mostrar quién canta';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Insignias de artista en dúos, colaboraciones y cambios de sección.';
+
+  @override
+  String get lyricsShowSections => 'Secciones de la canción';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Muestra encabezados de verso/coro y barra de salto rápido.';
+
+  @override
+  String get lyricsAutoIntro => 'Ajuste automático de intro';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Desplaza la letra automáticamente si el video tiene una intro más larga.';
+
+  @override
+  String get settingsGroupAppearance => 'Apariencia e idioma';
+
+  @override
+  String get settingsGroupConnections => 'Conexiones y fuente';
+
+  @override
+  String get lyricsSource => 'Servicio de letras';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Proveedor predeterminado. También puedes cambiarlo por canción.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Cambia de servicio si la sincronización no coincide con esta pista';
+
+  @override
+  String get lyricsSourceAuto => 'Automático (mejor sincronía)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'Prioriza sincronización por sílabas y palabras';
+
+  @override
+  String get lyricsSourceSearching => 'Comprobando disponibilidad…';
+
+  @override
+  String get lyricsSourceNotFound => 'No encontrado para esta pista';
+
+  @override
+  String get lyricsSourceChangeButton => 'Cambiar servicio';
 }

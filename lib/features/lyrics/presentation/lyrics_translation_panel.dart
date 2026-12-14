@@ -41,11 +41,13 @@ class LyricsTranslationPanel extends ConsumerStatefulWidget {
     required this.theme,
     required this.caption,
     required this.builder,
+    this.onSelectSource,
   });
   final LyricsResult lyrics;
   final HookTheme theme;
   final String caption;
   final Widget Function(Map<String, String> translations) builder;
+  final VoidCallback? onSelectSource;
 
   @override
   ConsumerState<LyricsTranslationPanel> createState() =>
@@ -185,15 +187,58 @@ class _LyricsTranslationPanelState
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        widget.caption,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 10,
-                        ),
-                      ),
+                      child: widget.onSelectSource == null
+                          ? Text(
+                              widget.caption,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 10,
+                              ),
+                            )
+                          : Semantics(
+                              button: true,
+                              label: strings.lyricsSource,
+                              child: InkWell(
+                                key: const ValueKey('lyrics-source-selector'),
+                                onTap: widget.onSelectSource,
+                                borderRadius: HookRadius.xsAll,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 36,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                      horizontal: 4,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            widget.caption,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: colors.textSecondary,
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        Icon(
+                                          HookIcons.chevronDown,
+                                          size: 13,
+                                          color: colors.textSecondary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                     ),
                     const SizedBox(width: 8),
                     SizedBox(

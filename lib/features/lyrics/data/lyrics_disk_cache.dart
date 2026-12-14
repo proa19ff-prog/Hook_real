@@ -37,8 +37,9 @@ class LyricsDiskCache {
         return null;
       }
       final json = jsonDecode(await file.readAsString()) as Map;
-      // Version 4: upgraded to store Apple/TTML syllable sync, songParts and writers.
-      if (json['version'] != 4 || json['key'] != key) return null;
+      // Version 6: stores millisecond LRCLIB durations, performer attribution,
+      // and per-source cache separation.
+      if (json['version'] != 6 || json['key'] != key) return null;
       final result = LyricsResult.fromJson(
         Map<String, dynamic>.from(json['lyrics'] as Map),
       );
@@ -59,7 +60,7 @@ class LyricsDiskCache {
         '${file.path}.${DateTime.now().microsecondsSinceEpoch}_${_sequence++}.part',
       );
       await temporary.writeAsString(
-        jsonEncode({'version': 4, 'key': key, 'lyrics': result.toJson()}),
+        jsonEncode({'version': 6, 'key': key, 'lyrics': result.toJson()}),
         flush: true,
       );
       await temporary.rename(file.path);

@@ -100,7 +100,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get equalizerLive => 'การเปลี่ยนแปลงมีผลทันทีและบันทึกไว้บนอุปกรณ์นี้';
 
   @override
-  String get youtubeAccount => 'YouTube และ MicroG';
+  String get youtubeAccount => 'บัญชี YouTube';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1587,4 +1587,150 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get songPartSolo => 'โซโล่';
+
+  @override
+  String get lyricsShareCard => 'แชร์การ์ดเนื้อเพลง';
+
+  @override
+  String get lyricsImportFile => 'โหลด .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'โหลดเนื้อเพลงสำหรับเพลงนี้แล้ว';
+
+  @override
+  String get lyricsImportFailed => 'ไม่สามารถอ่านเนื้อเพลงจากไฟล์นี้ได้';
+
+  @override
+  String get lyricsIncludeMoreLines => 'เพิ่มบรรทัด';
+
+  @override
+  String get lyricsRemoveLastLine => 'ลบบรรทัด';
+
+  @override
+  String get lyricsExportCard => 'แชร์การ์ด';
+
+  @override
+  String get homeWaveEmptyTitle => 'ไม่แน่ใจว่าจะฟังอะไรดี?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'เริ่มมิกซ์แบบสุ่ม — เราจะเล่นเพลงทันทีและสร้างคลื่นเพลงที่เข้ากันให้';
+
+  @override
+  String get playbackGroupTitle => 'การเล่น';
+
+  @override
+  String get saveGroupTitle => 'บันทึก';
+
+  @override
+  String get moreGroupTitle => 'เพิ่มเติม';
+
+  @override
+  String get playbackChannelDescription => 'ควบคุมเพลงในการแจ้งเตือน';
+
+  @override
+  String get waveContextPrefix => 'คลื่น';
+
+  @override
+  String get similarTracksPrefix => 'เพลงที่คล้ายกัน';
+
+  @override
+  String get errorAgeRestricted =>
+      'เพลงจำกัดอายุ (18+) เซิร์ฟเวอร์ต้องการคุกกี้ YouTube';
+
+  @override
+  String get errorForbidden => 'เซิร์ฟเวอร์เสียงปฏิเสธการเข้าถึง (HTTP 403)';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'ไม่พบเพลงฉบับเต็ม กรุณาตรวจสอบการเชื่อมต่อหรือลองใหม่';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source ไม่สามารถเล่นเพลงนี้ได้ โปรดลองภายหลัง';
+  }
+
+  @override
+  String get artistLatestSingle => 'ซิงเกิลล่าสุด';
+
+  @override
+  String get artistLatestRelease => 'ผลงานล่าสุด';
+
+  @override
+  String get artistShowAll => 'แสดงทั้งหมด';
+
+  @override
+  String get artistShowLess => 'แสดงน้อยลง';
+
+  @override
+  String get artistAlbums => 'อัลบั้ม';
+
+  @override
+  String get artistSingles => 'ซิงเกิลและ EP';
+
+  @override
+  String get artistSimilar => 'ศิลปินที่คล้ายกัน';
+
+  @override
+  String get artistAbout => 'เกี่ยวกับ';
+
+  @override
+  String get artistMore => 'เพิ่มเติม';
+
+  @override
+  String get artistLess => 'น้อยลง';
+
+  @override
+  String get lyricsShowPerformers => 'แสดงผู้ที่กำลังร้อง';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'แสดงป้ายชื่อศิลปินในเพลงร้องคู่หรือตอนสลับท่อน';
+
+  @override
+  String get lyricsShowSections => 'ท่อนของเพลง';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'แสดงหัวข้อท่อนเพลงและแถบข้ามด่วนในเนื้อเพลง';
+
+  @override
+  String get lyricsAutoIntro => 'ปรับอินโทรอัตโนมัติ';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'เลื่อนเวลาเนื้อเพลงอัตโนมัติเมื่อวิดีโอมีอินโทรยาวกว่าปกติ';
+
+  @override
+  String get settingsGroupAppearance => 'หน้าตาและภาษา';
+
+  @override
+  String get settingsGroupConnections => 'การเชื่อมต่อและแหล่งเพลง';
+
+  @override
+  String get lyricsSource => 'บริการเนื้อเพลง';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'ผู้ให้บริการเริ่มต้นสำหรับเนื้อเพลงแบบซิงก์ สามารถสลับแยกตามเพลงได้';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'เปลี่ยนผู้ให้บริการหากจังหวะไม่ตรงกับไฟล์เสียงนี้';
+
+  @override
+  String get lyricsSourceAuto => 'อัตโนมัติ (ซิงก์ดีที่สุด)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'ให้ความสำคัญกับการซิงก์ระดับพยางค์และคำ';
+
+  @override
+  String get lyricsSourceSearching => 'กำลังตรวจสอบ…';
+
+  @override
+  String get lyricsSourceNotFound => 'ไม่พบเนื้อเพลงสำหรับเพลงนี้';
+
+  @override
+  String get lyricsSourceChangeButton => 'เปลี่ยนบริการ';
 }

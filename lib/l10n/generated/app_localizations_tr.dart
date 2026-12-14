@@ -101,7 +101,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Değişiklikler anında uygulanır ve bu cihazda saklanır.';
 
   @override
-  String get youtubeAccount => 'YouTube ve MicroG';
+  String get youtubeAccount => 'YouTube hesabı';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1602,4 +1602,151 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Solo';
+
+  @override
+  String get lyricsShareCard => 'Alıntı kartı paylaş';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml yükle';
+
+  @override
+  String get lyricsImported => 'Bu parça için sözler yüklendi';
+
+  @override
+  String get lyricsImportFailed => 'Bu dosyadan sözler okunamadı';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Satır ekle';
+
+  @override
+  String get lyricsRemoveLastLine => 'Satır çıkar';
+
+  @override
+  String get lyricsExportCard => 'Kartı paylaş';
+
+  @override
+  String get homeWaveEmptyTitle => 'Ne dinleyeceğinden emin değil misin?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Rastgele bir karışım başlat — hemen bir parça çalıp uyumlu bir dalga oluşturalım.';
+
+  @override
+  String get playbackGroupTitle => 'Oynatma';
+
+  @override
+  String get saveGroupTitle => 'Kaydet';
+
+  @override
+  String get moreGroupTitle => 'Daha fazla';
+
+  @override
+  String get playbackChannelDescription => 'Bildirimlerde müzik kontrolleri';
+
+  @override
+  String get waveContextPrefix => 'Dalga';
+
+  @override
+  String get similarTracksPrefix => 'Benzer parçalar';
+
+  @override
+  String get errorAgeRestricted =>
+      'Yaş kısıtlamalı parça (18+). Sunucunun YouTube çerezlerine ihtiyacı var.';
+
+  @override
+  String get errorForbidden =>
+      'Ses sunucusu erişimi reddetti (HTTP 403). Akış kullanılamıyor.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Tam parça bulunamadı. Bağlantınızı kontrol edin veya daha sonra tekrar deneyin.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source bu parçayı çalamadı. Daha sonra tekrar deneyin.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Son tekli';
+
+  @override
+  String get artistLatestRelease => 'Son yayın';
+
+  @override
+  String get artistShowAll => 'Tümünü göster';
+
+  @override
+  String get artistShowLess => 'Daha az göster';
+
+  @override
+  String get artistAlbums => 'Albümler';
+
+  @override
+  String get artistSingles => 'Tekliler ve EP\'ler';
+
+  @override
+  String get artistSimilar => 'Benzer sanatçılar';
+
+  @override
+  String get artistAbout => 'Hakkında';
+
+  @override
+  String get artistMore => 'Daha fazla';
+
+  @override
+  String get artistLess => 'Daha az';
+
+  @override
+  String get lyricsShowPerformers => 'Kimin söylediğini göster';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Düetlerde ve parça geçişlerinde şarkıcı rozetlerini gösterir.';
+
+  @override
+  String get lyricsShowSections => 'Şarkı bölümleri';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Senkronize sözlerde kıta/nakarat başlıklarını ve hızlı geçişi gösterir.';
+
+  @override
+  String get lyricsAutoIntro => 'Otomatik giriş hizalama';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Daha uzun girişi olan videolarda sözleri otomatik kaydırır.';
+
+  @override
+  String get settingsGroupAppearance => 'Görünüm ve dil';
+
+  @override
+  String get settingsGroupConnections => 'Bağlantılar ve kaynak';
+
+  @override
+  String get lyricsSource => 'Şarkı sözü servisi';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Eşzamanlı sözler için varsayılan kaynak. Parça bazında da değiştirilebilir.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Zamanlama bu kayıtla uyuşmuyorsa kaynağı değiştirin';
+
+  @override
+  String get lyricsSourceAuto => 'Otomatik (en iyi eşzamanlama)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'Hece ve kelime zamanlamasına öncelik verir';
+
+  @override
+  String get lyricsSourceSearching => 'Kullanılabilirlik kontrol ediliyor…';
+
+  @override
+  String get lyricsSourceNotFound => 'Bu parça için bulunamadı';
+
+  @override
+  String get lyricsSourceChangeButton => 'Servisi değiştir';
 }

@@ -96,7 +96,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get equalizerLive => '変更は即座に適用され、この端末に保存されます。';
 
   @override
-  String get youtubeAccount => 'YouTube と MicroG';
+  String get youtubeAccount => 'YouTube アカウント';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1561,4 +1561,142 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get songPartSolo => 'ソロ';
+
+  @override
+  String get lyricsShareCard => '歌詞カードを共有';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml を読み込む';
+
+  @override
+  String get lyricsImported => 'この曲の歌詞を読み込みました';
+
+  @override
+  String get lyricsImportFailed => 'ファイルから歌詞を読み込めませんでした';
+
+  @override
+  String get lyricsIncludeMoreLines => '次の行を追加';
+
+  @override
+  String get lyricsRemoveLastLine => '最後の行を削除';
+
+  @override
+  String get lyricsExportCard => 'カードを共有';
+
+  @override
+  String get homeWaveEmptyTitle => '何を聴くか迷っていますか？';
+
+  @override
+  String get homeWaveEmptySubtitle => 'ランダムミックスを開始すると、すぐに曲を再生してぴったりのウェーブを作ります。';
+
+  @override
+  String get playbackGroupTitle => '再生';
+
+  @override
+  String get saveGroupTitle => '保存';
+
+  @override
+  String get moreGroupTitle => 'その他';
+
+  @override
+  String get playbackChannelDescription => '通知内の音楽コントロール';
+
+  @override
+  String get waveContextPrefix => 'ウェーブ';
+
+  @override
+  String get similarTracksPrefix => '類似トラック';
+
+  @override
+  String get errorAgeRestricted => '年齢制限のあるトラック (18+) です。YouTube Cookie が必要です。';
+
+  @override
+  String get errorForbidden => '音声サーバーがアクセスを拒否しました (HTTP 403)。';
+
+  @override
+  String get errorCatalogUnavailable => '利用可能なソースにフル音源が見つかりませんでした。';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source でこの曲を再生できませんでした。後でもう一度お試しください。';
+  }
+
+  @override
+  String get artistLatestSingle => '最新シングル';
+
+  @override
+  String get artistLatestRelease => '最新リリース';
+
+  @override
+  String get artistShowAll => 'すべて表示';
+
+  @override
+  String get artistShowLess => '折りたたむ';
+
+  @override
+  String get artistAlbums => 'アルバム';
+
+  @override
+  String get artistSingles => 'シングル & EP';
+
+  @override
+  String get artistSimilar => '似ているアーティスト';
+
+  @override
+  String get artistAbout => 'プロフィール';
+
+  @override
+  String get artistMore => 'もっと見る';
+
+  @override
+  String get artistLess => '閉じる';
+
+  @override
+  String get lyricsShowPerformers => '歌唱中のアーティストを表示';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'デュエットやパート切り替え時にアーティストバッジを表示します。';
+
+  @override
+  String get lyricsShowSections => '曲のセクション表示';
+
+  @override
+  String get lyricsShowSectionsDescription => '同期歌詞にAメロ/サビなどの見出しとジャンプバーを表示します。';
+
+  @override
+  String get lyricsAutoIntro => 'イントロ自動補正';
+
+  @override
+  String get lyricsAutoIntroDescription => '長いイントロを含む動画再生時に歌詞タイミングを自動調整します。';
+
+  @override
+  String get settingsGroupAppearance => '外観と言語';
+
+  @override
+  String get settingsGroupConnections => '接続とソース';
+
+  @override
+  String get lyricsSource => '歌詞サービス';
+
+  @override
+  String get lyricsSourceSubtitle => '同期歌詞の標準プロバイダー。曲ごとの切り替えも可能です。';
+
+  @override
+  String get lyricsSourceTrackHint => 'タイミングが合わない場合は別のサービスに切り替えてください';
+
+  @override
+  String get lyricsSourceAuto => '自動（最適な同期）';
+
+  @override
+  String get lyricsSourceAutoSubtitle => '音節・単語同期を優先します';
+
+  @override
+  String get lyricsSourceSearching => '利用可能か確認中…';
+
+  @override
+  String get lyricsSourceNotFound => 'この曲の歌詞は見つかりませんでした';
+
+  @override
+  String get lyricsSourceChangeButton => 'サービスを変更';
 }

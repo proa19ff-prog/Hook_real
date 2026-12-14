@@ -13,6 +13,8 @@ import '../../audio_player/presentation/player_state_provider.dart';
 import '../../extractor/sources/remote_resolver_source.dart';
 import '../../import/import_file_picker.dart';
 import '../../import/music_import_service.dart';
+import '../../lyrics/presentation/lyrics_preferences_provider.dart';
+import '../../lyrics/presentation/lyrics_source_sheet.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/theme_settings_screen.dart';
 import '../../youtube_account/presentation/youtube_account_screen.dart';
@@ -74,42 +76,75 @@ class SettingsScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SwitchListTile.adaptive(
-                          key: const ValueKey('lyrics-auto-hide-setting'),
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            HookSpace.lg,
-                            HookSpace.sm,
-                            HookSpace.lg,
-                            0,
-                          ),
-                          title: Text(
-                            strings.lyricsAutoHide,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: HookType.heading,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          activeTrackColor: colors.textPrimary,
+                        _toggle(
+                          key: 'lyrics-auto-hide-setting',
+                          title: strings.lyricsAutoHide,
+                          description: strings.lyricsAutoHideDescription,
                           value: autoHide,
+                          colors: colors,
                           onChanged: (value) => ref
                               .read(lyricsAutoHideProvider.notifier)
                               .setEnabled(value),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            HookSpace.lg,
-                            HookSpace.sm,
-                            HookSpace.lg,
-                            HookSpace.lg,
+                        _divider(colors),
+                        _toggle(
+                          key: 'lyrics-show-performers-setting',
+                          title: strings.lyricsShowPerformers,
+                          description: strings.lyricsShowPerformersDescription,
+                          value: ref.watch(lyricsShowPerformersProvider),
+                          colors: colors,
+                          onChanged: (value) => ref
+                              .read(lyricsShowPerformersProvider.notifier)
+                              .setEnabled(value),
+                        ),
+                        _divider(colors),
+                        _toggle(
+                          key: 'lyrics-show-sections-setting',
+                          title: strings.lyricsShowSections,
+                          description: strings.lyricsShowSectionsDescription,
+                          value: ref.watch(lyricsShowSectionsProvider),
+                          colors: colors,
+                          onChanged: (value) => ref
+                              .read(lyricsShowSectionsProvider.notifier)
+                              .setEnabled(value),
+                        ),
+                        _divider(colors),
+                        _toggle(
+                          key: 'lyrics-auto-intro-setting',
+                          title: strings.lyricsAutoIntro,
+                          description: strings.lyricsAutoIntroDescription,
+                          value: ref.watch(lyricsAutoIntroOffsetProvider),
+                          colors: colors,
+                          onChanged: (value) => ref
+                              .read(lyricsAutoIntroOffsetProvider.notifier)
+                              .setEnabled(value),
+                        ),
+                        _divider(colors),
+                        ListTile(
+                          key: const ValueKey('lyrics-default-source-setting'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: HookSpace.lg,
+                            vertical: HookSpace.xs,
                           ),
-                          child: Text(
-                            strings.lyricsAutoHideDescription,
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: HookType.body,
-                              height: 1.5,
+                          leading: Icon(
+                            HookIcons.lyrics,
+                            color: colors.textPrimary,
+                          ),
+                          title: Text(strings.lyricsSource),
+                          subtitle: Text(
+                            lyricsSourceLabel(
+                              ref.watch(lyricsDefaultSourceProvider),
+                              strings,
                             ),
+                          ),
+                          trailing: const Icon(HookIcons.chevron),
+                          onTap: () => showLyricsSourceSheet(
+                            context: context,
+                            theme: theme,
+                            current: ref.read(lyricsDefaultSourceProvider),
+                            onSelect: (choice) => ref
+                                .read(lyricsDefaultSourceProvider.notifier)
+                                .select(choice),
                           ),
                         ),
                       ],
@@ -156,135 +191,194 @@ class SettingsScreen extends ConsumerWidget {
                               .read(reduceMotionProvider.notifier)
                               .setEnabled(value),
                         ),
+                        if (!kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.windows) ...[
+                          _divider(colors),
+                          SwitchListTile.adaptive(
+                            secondary: Icon(
+                              HookIcons.pip,
+                              color: colors.textPrimary,
+                            ),
+                            title: Text(
+                              strings.alwaysOnTop,
+                              style: TextStyle(color: colors.textPrimary),
+                            ),
+                            activeTrackColor: colors.textPrimary,
+                            value: ref
+                                .watch(localStorageServiceProvider)
+                                .getWindowOnTop(),
+                            onChanged: (value) async {
+                              await ref
+                                  .read(localStorageServiceProvider)
+                                  .saveWindowOnTop(value);
+                              await windowManager.setAlwaysOnTop(value);
+                            },
+                          ),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(height: HookSpace.xxl),
-                  _heading(strings.language, colors),
+                  _heading(strings.settingsGroupAppearance, colors),
                   const SizedBox(height: HookSpace.sm),
-                  Text(
-                    strings.languageCaption,
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontSize: HookType.body,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: HookSpace.md),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (code, label) in [
-                        ('system', strings.systemLanguage),
-                        ...supportedLanguages,
-                      ])
-                        ChoiceChip(
-                          label: Text(label),
-                          selected: code == 'system'
-                              ? locale == null
-                              : locale?.languageCode == code,
-                          showCheckmark: false,
-                          materialTapTargetSize: MaterialTapTargetSize.padded,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
+                  Material(
+                    color: colors.surface,
+                    borderRadius: HookRadius.smAll,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ListTile(
+                          key: const ValueKey('appearance-settings-link'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: HookSpace.lg,
+                            vertical: HookSpace.xs,
                           ),
-                          onSelected: (_) =>
-                              ref.read(localeProvider.notifier).select(code),
-                          selectedColor: colors.textPrimary,
-                          backgroundColor: colors.surface,
-                          side: BorderSide.none,
-                          labelStyle: TextStyle(
-                            color:
-                                (code == 'system'
-                                    ? locale == null
-                                    : locale?.languageCode == code)
-                                ? colors.background
-                                : colors.textPrimary,
-                            fontSize: HookType.body,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: HookSpace.xxl),
-                  ListTile(
-                    key: const ValueKey('appearance-settings-link'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(HookIcons.palette, color: colors.textPrimary),
-                    title: Text(strings.themeSettings),
-                    subtitle: Text(strings.themesSubtitle),
-                    trailing: const Icon(HookIcons.chevron),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ThemeSettingsScreen(theme: theme),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: HookSpace.md),
-                  ListTile(
-                    key: const ValueKey('youtube-account-general-settings'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      HookIcons.accountCircle,
-                      color: colors.textPrimary,
-                    ),
-                    title: Text(strings.youtubeAccount),
-                    subtitle: Text(strings.youtubeAccountSubtitle),
-                    trailing: const Icon(HookIcons.chevron),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => YouTubeAccountScreen(theme: theme),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: HookSpace.md),
-                  ListTile(
-                    key: const ValueKey('remote-resolver-setting'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(HookIcons.server, color: colors.textPrimary),
-                    title: Text(strings.serverResolver),
-                    subtitle: Text(
-                      _resolverSubtitle(ref, strings),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(HookIcons.chevron),
-                    onTap: () => _editRemoteResolver(context, ref, colors),
-                  ),
-                  if (RemoteResolverSource.enabled)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: _CookieStatusRow(theme: theme),
-                    ),
-                  if (!kIsWeb &&
-                      defaultTargetPlatform == TargetPlatform.windows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Material(
-                        color: colors.surface,
-                        borderRadius: HookRadius.smAll,
-                        child: SwitchListTile.adaptive(
-                          secondary: Icon(
-                            HookIcons.pip,
+                          leading: Icon(
+                            HookIcons.palette,
                             color: colors.textPrimary,
                           ),
-                          title: Text(
-                            strings.alwaysOnTop,
-                            style: TextStyle(color: colors.textPrimary),
+                          title: Text(strings.themeSettings),
+                          subtitle: Text(strings.themesSubtitle),
+                          trailing: const Icon(HookIcons.chevron),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ThemeSettingsScreen(theme: theme),
+                            ),
                           ),
-                          value: ref
-                              .watch(localStorageServiceProvider)
-                              .getWindowOnTop(),
-                          onChanged: (value) async {
-                            await ref
-                                .read(localStorageServiceProvider)
-                                .saveWindowOnTop(value);
-                            await windowManager.setAlwaysOnTop(value);
-                          },
                         ),
-                      ),
+                        _divider(colors),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            HookSpace.lg,
+                            HookSpace.md,
+                            HookSpace.lg,
+                            HookSpace.lg,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.language,
+                                style: TextStyle(
+                                  color: colors.textPrimary,
+                                  fontSize: HookType.heading,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: HookSpace.xs),
+                              Text(
+                                strings.languageCaption,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
+                                  fontSize: HookType.bodySmall,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: HookSpace.md),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final (code, label) in [
+                                    ('system', strings.systemLanguage),
+                                    ...supportedLanguages,
+                                  ])
+                                    ChoiceChip(
+                                      label: Text(label),
+                                      selected: code == 'system'
+                                          ? locale == null
+                                          : locale?.languageCode == code,
+                                      showCheckmark: false,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      onSelected: (_) => ref
+                                          .read(localeProvider.notifier)
+                                          .select(code),
+                                      selectedColor: colors.textPrimary,
+                                      backgroundColor: colors.raised,
+                                      side: BorderSide.none,
+                                      labelStyle: TextStyle(
+                                        color:
+                                            (code == 'system'
+                                                ? locale == null
+                                                : locale?.languageCode == code)
+                                            ? colors.background
+                                            : colors.textPrimary,
+                                        fontSize: HookType.bodySmall,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(height: HookSpace.xxl),
+                  _heading(strings.settingsGroupConnections, colors),
+                  const SizedBox(height: HookSpace.sm),
+                  Material(
+                    color: colors.surface,
+                    borderRadius: HookRadius.smAll,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ListTile(
+                          key: const ValueKey(
+                            'youtube-account-general-settings',
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: HookSpace.lg,
+                            vertical: HookSpace.xs,
+                          ),
+                          leading: Icon(
+                            HookIcons.accountCircle,
+                            color: colors.textPrimary,
+                          ),
+                          title: Text(strings.youtubeAccount),
+                          subtitle: Text(strings.youtubeAccountSubtitle),
+                          trailing: const Icon(HookIcons.chevron),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  YouTubeAccountScreen(theme: theme),
+                            ),
+                          ),
+                        ),
+                        _divider(colors),
+                        ListTile(
+                          key: const ValueKey('remote-resolver-setting'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: HookSpace.lg,
+                            vertical: HookSpace.xs,
+                          ),
+                          leading: Icon(
+                            HookIcons.server,
+                            color: colors.textPrimary,
+                          ),
+                          title: Text(strings.serverResolver),
+                          subtitle: Text(
+                            _resolverSubtitle(ref, strings),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(HookIcons.chevron),
+                          onTap: () =>
+                              _editRemoteResolver(context, ref, colors),
+                        ),
+                        if (RemoteResolverSource.enabled)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: _CookieStatusRow(theme: theme),
+                          ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: HookSpace.xxl),
                   _heading(strings.keyboardShortcuts, colors),
                   const SizedBox(height: HookSpace.sm),

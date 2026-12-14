@@ -30,10 +30,13 @@ class LyricsPlusSource {
             ),
           );
 
+  static const defaultSources = 'apple,musixmatch,spotify,musixmatch-word';
+
   Future<LyricsResult?> fetch({
     required String title,
     required String artist,
     Duration? duration,
+    String sourceFilter = defaultSources,
   }) async {
     try {
       final res = await _dio.get<dynamic>(
@@ -43,7 +46,7 @@ class LyricsPlusSource {
           'artist': artist,
           if (duration != null && duration.inSeconds > 0)
             'duration': duration.inSeconds,
-          'source': 'apple,musixmatch,spotify,musixmatch-word',
+          'source': sourceFilter,
         },
         options: Options(validateStatus: (s) => s != null && s < 500),
       );
@@ -115,6 +118,18 @@ class LyricsPlusSource {
         : const <String, dynamic>{};
     final placements = <String, LyricPlacement>{};
 
+    String? performerFor(String? singer) {
+      if (singer == null || singer.isEmpty) return null;
+      final agentMeta = agents[singer];
+      if (agentMeta is Map) {
+        final candidate = TtmlParser.cleanAgentName(
+          (agentMeta['name'] ?? agentMeta['alias'])?.toString(),
+        );
+        if (candidate != null) return candidate;
+      }
+      return TtmlParser.cleanAgentName(singer);
+    }
+
     LyricPlacement placementFor(String? singer) {
       if (singer == null || singer.isEmpty) return LyricPlacement.left;
       if (placements.containsKey(singer)) return placements[singer]!;
@@ -158,15 +173,20 @@ class LyricsPlusSource {
         }
       }
 
-      final lineEnd = durMs > 0
+      final rawLineEnd = durMs > 0
           ? Duration(milliseconds: startMs + durMs)
           : (nextStart ?? lineStart + const Duration(seconds: 4));
+      final lineEnd =
+          (durMs > 0 && durMs < 600 && nextStart != null && nextStart > lineStart)
+          ? nextStart
+          : rawLineEnd;
 
       final element = item['element'] is Map
           ? Map<String, dynamic>.from(item['element'] as Map)
           : const <String, dynamic>{};
       final singer = (element['singer'] as String?)?.trim();
       final placement = placementFor(singer);
+      final performer = performerFor(singer);
       final partIdx = (element['songPartIndex'] as num?)?.toInt();
       final songPart = partIdx == null ? null : songParts[partIdx];
 
@@ -238,6 +258,7 @@ class LyricsPlusSource {
               placement: placement,
               isBacking: true,
               songPart: songPart,
+              performer: performer,
             ),
           );
         }
@@ -260,6 +281,7 @@ class LyricsPlusSource {
           placement: placement,
           backingVocals: backing,
           songPart: songPart,
+          performer: performer,
         ),
       );
     }

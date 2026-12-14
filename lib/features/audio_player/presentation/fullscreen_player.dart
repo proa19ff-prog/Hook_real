@@ -13,6 +13,7 @@ import '../../library/presentation/library_provider.dart';
 import '../../lyrics/data/lyrics_result.dart';
 import '../../lyrics/presentation/karaoke_lyrics_view.dart';
 import '../../lyrics/presentation/lyrics_mode_selector.dart';
+import '../../lyrics/presentation/lyrics_preferences_provider.dart';
 import '../../search/presentation/artist_screen.dart';
 import '../../settings/presentation/settings_provider.dart';
 import '../../theme_engine/domain/hook_theme.dart';
@@ -455,14 +456,21 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                           fit: StackFit.expand,
               children: [
                 Center(
-                  child: ConstrainedBox(
-                    // A phone-width column centred in a desktop window; the
-                    // artwork and the lyrics line stay in one readable column.
-                    constraints: const BoxConstraints(
-                      maxWidth: HookBreakpoints.readingMax,
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
+                  child: LayoutBuilder(
+                    builder: (context, viewport) {
+                      final wideStage =
+                          viewport.maxWidth >= HookBreakpoints.medium &&
+                          track != null;
+                      return ConstrainedBox(
+                        // Wide windows get a side-by-side artwork + live lyrics
+                        // stage; narrow screens keep one focused column.
+                        constraints: BoxConstraints(
+                          maxWidth: wideStage
+                              ? HookBreakpoints.expanded
+                              : HookBreakpoints.readingMax,
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
                         final ambient = AmbientThemeScope.of(context);
                         final isLight = ambient?.isLight ?? !widget.theme.isDark;
                         final text = ambient?.textPrimary ?? colors.textPrimary;
@@ -470,6 +478,62 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                             ambient?.textSecondary ?? colors.textSecondary;
                         final reduceMotion = MediaQuery.disableAnimationsOf(
                           context,
+                        );
+                        Widget buildArtworkCard() => LayoutBuilder(
+                          builder: (context, bounds) {
+                            final width = (bounds.maxWidth - 48)
+                                .clamp(0.0, 420.0);
+                            final size = (bounds.maxHeight - 28)
+                                .clamp(0.0, width);
+                            final artworkScale = reduceMotion
+                                ? 1.0
+                                : (isPlaying ? 1.0 : 0.88);
+                            return Center(
+                              child: AnimatedScale(
+                                scale: artworkScale,
+                                duration: const Duration(milliseconds: 360),
+                                curve: Curves.easeOutCubic,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: isLight
+                                          ? Colors.black.withValues(alpha: 0.08)
+                                          : Colors.white.withValues(
+                                              alpha: 0.14,
+                                            ),
+                                      width: 0.75,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: isPlaying ? 0.34 : 0.18,
+                                        ),
+                                        blurRadius: isPlaying ? 22 : 12,
+                                        spreadRadius: -4,
+                                        offset: Offset(0, isPlaying ? 8 : 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: HookTapScale(
+                                    scaleDown: 0.98,
+                                    enableHaptic: true,
+                                    onTap: player.togglePlayPause,
+                                    child: TrackArtwork(
+                                      url: track!.artworkUrl,
+                                      artist: track.artist,
+                                      title: track.title,
+                                      duration: track.duration,
+                                      size: size,
+                                      borderRadius: BorderRadius.circular(22),
+                                      placeholderColor: colors.surface,
+                                      iconColor: colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         );
                         final header = Padding(
                           padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -593,12 +657,6 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                       }
                                       if (value == 'queue') _showQueueSheet();
                                       if (value == 'random') _playRandomPick();
-                                      if (value == 'fullscreen_lyrics') {
-                                        setState(() {
-                                          _showLyrics = true;
-                                          _lyricsFullscreen = true;
-                                        });
-                                      }
                                     },
                                     itemBuilder: (menuContext) => [
                                       if (track != null)
@@ -613,21 +671,6 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                               ),
                                               const SizedBox(width: HookSpace.md),
                                               Text(strings.goToArtist),
-                                            ],
-                                          ),
-                                        ),
-                                      if (track != null)
-                                        PopupMenuItem(
-                                          value: 'fullscreen_lyrics',
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                HookIcons.fullscreen,
-                                                size: 18,
-                                                color: colors.textSecondary,
-                                              ),
-                                              const SizedBox(width: HookSpace.md),
-                                              Text(strings.fullscreenLyrics),
                                             ],
                                           ),
                                         ),
@@ -689,77 +732,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                   )
                                 : _showLyrics
                                 ? KaraokeLyricsView(theme: widget.theme)
-                                : LayoutBuilder(
-                                    builder: (context, bounds) {
-                                      final width = (bounds.maxWidth - 48)
-                                          .clamp(0.0, 420.0);
-                                      final size = (bounds.maxHeight - 28)
-                                          .clamp(0.0, width);
-                                      final artworkScale = reduceMotion
-                                          ? 1.0
-                                          : (isPlaying ? 1.0 : 0.88);
-                                      return Center(
-                                        child: AnimatedScale(
-                                          scale: artworkScale,
-                                          duration: const Duration(
-                                            milliseconds: 360,
-                                          ),
-                                          curve: Curves.easeOutCubic,
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(22),
-                                              border: Border.all(
-                                                color: isLight
-                                                    ? Colors.black.withValues(
-                                                        alpha: 0.08,
-                                                      )
-                                                    : Colors.white.withValues(
-                                                        alpha: 0.14,
-                                                      ),
-                                                width: 0.75,
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(
-                                                        alpha: isPlaying
-                                                            ? 0.34
-                                                            : 0.18,
-                                                      ),
-                                                  blurRadius:
-                                                      isPlaying ? 22 : 12,
-                                                  spreadRadius: -4,
-                                                  offset: Offset(
-                                                    0,
-                                                    isPlaying ? 8 : 4,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            child: HookTapScale(
-                                              scaleDown: 0.98,
-                                              enableHaptic: true,
-                                              onTap: player.togglePlayPause,
-                                              child: TrackArtwork(
-                                                url: track.artworkUrl,
-                                                artist: track.artist,
-                                                title: track.title,
-                                                duration: track.duration,
-                                                size: size,
-                                                borderRadius:
-                                                    BorderRadius.circular(22),
-                                                placeholderColor:
-                                                    colors.surface,
-                                                iconColor:
-                                                    colors.textSecondary,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                                : buildArtworkCard(),
                           ),
                         );
                         final details = Padding(
@@ -867,11 +840,13 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                   ),
                                 ],
                               ),
-                              if (!_showLyrics &&
+                              if (!wideStage &&
+                                  !_showLyrics &&
                                   allLyrics != null &&
                                   !allLyrics.isEmpty)
                                 _LiveLyricPreview(
                                   lyrics: allLyrics,
+                                  track: track,
                                   textColor: text,
                                   mutedColor: muted,
                                   onTap: () {
@@ -936,27 +911,6 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                         : strings.karaokeLyrics,
                                   ),
                                 ),
-                                if (_showLyrics)
-                                  TextButton.icon(
-                                    key: const ValueKey(
-                                      'player-lyrics-fullscreen-button',
-                                    ),
-                                    onPressed: track == null
-                                        ? null
-                                        : () => setState(
-                                            () => _lyricsFullscreen = true,
-                                          ),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: text,
-                                      shape: const StadiumBorder(),
-                                      minimumSize: const Size(48, 42),
-                                    ),
-                                    icon: const Icon(
-                                      HookIcons.fullscreen,
-                                      size: 19,
-                                    ),
-                                    label: Text(strings.fullscreenLyrics),
-                                  ),
                                 TextButton.icon(
                                   onPressed: track == null || _isChangingTrack
                                       ? null
@@ -1099,6 +1053,88 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                             children: [controls, footer],
                           ),
                         );
+                        if (wideStage && !scrollLayout) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 42,
+                                  child: Column(
+                                    children: [
+                                      LyricsChrome(
+                                        key: const ValueKey('player-top-chrome'),
+                                        hidden: hidden,
+                                        slideUp: true,
+                                        child: header,
+                                      ),
+                                      Expanded(
+                                        child: SwipeTrackTransition(
+                                          key: _trackTransitionKey,
+                                          trackKey: _trackKey(track),
+                                          queueIndex: player.currentIndex,
+                                          enabled: true,
+                                          onNext: player.next,
+                                          onPrevious: player.previousTrack,
+                                          child: Column(
+                                            children: [
+                                              Expanded(child: buildArtworkCard()),
+                                              details,
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      controls,
+                                      footer,
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  flex: 58,
+                                  child: Column(
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: 10,
+                                          bottom: 4,
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          children: [
+                                            LyricsModeButton(
+                                              theme: widget.theme,
+                                            ),
+                                            IconButton(
+                                              key: const ValueKey(
+                                                'player-lyrics-fullscreen-expand',
+                                              ),
+                                              tooltip: strings.fullscreenLyrics,
+                                              icon: Icon(
+                                                HookIcons.fullscreen,
+                                                color: text,
+                                                size: 20,
+                                              ),
+                                              onPressed: () => setState(
+                                                () => _lyricsFullscreen = true,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: KaraokeLyricsView(
+                                          theme: widget.theme,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
                         if (scrollLayout) {
                           return SingleChildScrollView(
                             child: Column(
@@ -1115,6 +1151,8 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                         );
                       },
                     ),
+                      );
+                    },
                   ),
                 ),
                 if (hidden)
@@ -1151,25 +1189,32 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
 
 class _LiveLyricPreview extends ConsumerWidget {
   final LyricsResult lyrics;
+  final MediaTrack? track;
   final Color textColor;
   final Color mutedColor;
   final VoidCallback onTap;
 
   const _LiveLyricPreview({
     required this.lyrics,
+    required this.track,
     required this.textColor,
     required this.mutedColor,
     required this.onTap,
   });
 
-  ({String text, double progress, bool isPause}) _snapshot(
+  ({String text, String? performer, double progress, bool isPause}) _snapshot(
     Duration position,
     AppLocalizations strings,
   ) {
     if (lyrics.hasSynced && lyrics.isRealSync) {
       final lines = lyrics.lines;
       if (lines.isNotEmpty && position < lines.first.startTime) {
-        return (text: strings.startsSoon, progress: 0.0, isPause: true);
+        return (
+          text: strings.startsSoon,
+          performer: null,
+          progress: 0.0,
+          isPause: true,
+        );
       }
       for (var i = 0; i < lines.length; i++) {
         final line = lines[i];
@@ -1178,26 +1223,51 @@ class _LiveLyricPreview extends ConsumerWidget {
           final vocalEnd = line.vocalEnd;
           if (line.hasRealWordTimings &&
               position > vocalEnd + const Duration(milliseconds: 250)) {
-            return (text: strings.musicContinues, progress: 0.0, isPause: true);
+            return (
+              text: strings.musicContinues,
+              performer: null,
+              progress: 0.0,
+              isPause: true,
+            );
           }
           final totalUs = (vocalEnd - line.startTime).inMicroseconds;
           final p = totalUs <= 0
               ? 1.0
               : ((position - line.startTime).inMicroseconds / totalUs)
                     .clamp(0.0, 1.0);
-          return (text: line.text.trim(), progress: p, isPause: false);
+          return (
+            text: line.text.trim(),
+            performer: line.performer?.trim(),
+            progress: p,
+            isPause: false,
+          );
         }
         final next = i + 1 < lines.length ? lines[i + 1] : null;
         if (next != null && position >= end && position < next.startTime) {
           final gap = next.startTime - end;
           if (gap >= const Duration(milliseconds: 2200)) {
-            return (text: strings.musicContinues, progress: 0.0, isPause: true);
+            return (
+              text: strings.musicContinues,
+              performer: null,
+              progress: 0.0,
+              isPause: true,
+            );
           }
-          return (text: line.text.trim(), progress: 1.0, isPause: false);
+          return (
+            text: line.text.trim(),
+            performer: line.performer?.trim(),
+            progress: 1.0,
+            isPause: false,
+          );
         }
       }
       if (lines.isNotEmpty) {
-        return (text: lines.last.text.trim(), progress: 1.0, isPause: false);
+        return (
+          text: lines.last.text.trim(),
+          performer: lines.last.performer?.trim(),
+          progress: 1.0,
+          isPause: false,
+        );
       }
     }
     final plain = lyrics.plainLyrics;
@@ -1205,21 +1275,45 @@ class _LiveLyricPreview extends ConsumerWidget {
       for (final raw in plain.split('\n')) {
         final trimmed = raw.trim();
         if (trimmed.isNotEmpty) {
-          return (text: trimmed, progress: 0.0, isPause: false);
+          return (text: trimmed, performer: null, progress: 0.0, isPause: false);
         }
       }
     }
-    return (text: '', progress: 0.0, isPause: false);
+    return (text: '', performer: null, progress: 0.0, isPause: false);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final position =
+    final rawPosition =
         ref.watch(positionStreamProvider).asData?.value ?? Duration.zero;
+    final resolvedDuration = ref.watch(resolvedTrackDurationProvider);
+    final offsetKey = lyricsOffsetKeyOf(
+      track,
+      resolvedDuration: resolvedDuration,
+    );
+    final legacyKey = lyricsOffsetKeyOf(track);
+    final savedOffset = offsetKey == null
+        ? 0.0
+        : ref.watch(
+            lyricsOffsetsProvider.select(
+              (offsets) =>
+                  offsets[offsetKey] ??
+                  (legacyKey != null ? offsets[legacyKey] : null) ??
+                  0.0,
+            ),
+          );
+    final position =
+        rawPosition + Duration(milliseconds: (savedOffset * 1000).round());
     final isPlaying = ref.watch(isPlayingProvider);
+    final showPerformers = ref.watch(lyricsShowPerformersProvider);
     final strings = AppLocalizations.of(context);
     final snap = _snapshot(position, strings);
     if (snap.text.isEmpty) return const SizedBox.shrink();
+    final performerTag = showPerformers &&
+            !snap.isPause &&
+            (snap.performer?.isNotEmpty ?? false)
+        ? snap.performer!
+        : null;
 
     final isLight = AmbientThemeScope.of(context)?.isLight ?? false;
     final pillFill = isLight
@@ -1262,6 +1356,34 @@ class _LiveLyricPreview extends ConsumerWidget {
                               : mutedColor,
                         ),
                         const SizedBox(width: 8),
+                        if (performerTag != null) ...[
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 112),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isLight
+                                    ? Colors.black.withValues(alpha: 0.07)
+                                    : Colors.white.withValues(alpha: 0.12),
+                                borderRadius: HookRadius.pillAll,
+                              ),
+                              child: Text(
+                                performerTag,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: mutedColor,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         Expanded(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 220),

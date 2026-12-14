@@ -102,7 +102,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Änderungen wirken sofort und werden auf diesem Gerät gespeichert.';
 
   @override
-  String get youtubeAccount => 'YouTube & MicroG';
+  String get youtubeAccount => 'YouTube-Konto';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1613,4 +1613,152 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Solo';
+
+  @override
+  String get lyricsShareCard => 'Textkarte teilen';
+
+  @override
+  String get lyricsImportFile => '.lrc / .ttml laden';
+
+  @override
+  String get lyricsImported => 'Synchronisierter Text geladen';
+
+  @override
+  String get lyricsImportFailed => 'Textdatei konnte nicht gelesen werden';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Zeile hinzufügen';
+
+  @override
+  String get lyricsRemoveLastLine => 'Zeile entfernen';
+
+  @override
+  String get lyricsExportCard => 'Karte teilen';
+
+  @override
+  String get homeWaveEmptyTitle => 'Keine Idee, was du hören möchtest?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Starte einen Zufallsmix — wir spielen sofort einen Track und bauen eine passende Wave.';
+
+  @override
+  String get playbackGroupTitle => 'Wiedergabe';
+
+  @override
+  String get saveGroupTitle => 'Speichern';
+
+  @override
+  String get moreGroupTitle => 'Mehr';
+
+  @override
+  String get playbackChannelDescription =>
+      'Musiksteuerung in Benachrichtigungen';
+
+  @override
+  String get waveContextPrefix => 'Wave';
+
+  @override
+  String get similarTracksPrefix => 'Ähnliche Titel';
+
+  @override
+  String get errorAgeRestricted =>
+      'Altersbeschränkter Titel (18+). Der Server benötigt YouTube-Cookies eines angemeldeten Kontos.';
+
+  @override
+  String get errorForbidden =>
+      'Audioserver hat den Zugriff verweigert (HTTP 403). Titel gefunden, Stream nicht verfügbar.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Vollversion in verfügbaren Quellen nicht gefunden. Verbindung prüfen oder später erneut versuchen.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source konnte diesen Titel nicht abspielen. Verbindung prüfen oder später erneut versuchen.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Neueste Single';
+
+  @override
+  String get artistLatestRelease => 'Neueste Veröffentlichung';
+
+  @override
+  String get artistShowAll => 'Alle anzeigen';
+
+  @override
+  String get artistShowLess => 'Weniger';
+
+  @override
+  String get artistAlbums => 'Alben';
+
+  @override
+  String get artistSingles => 'Singles & EPs';
+
+  @override
+  String get artistSimilar => 'Ähnliche Künstler';
+
+  @override
+  String get artistAbout => 'Über';
+
+  @override
+  String get artistMore => 'Mehr';
+
+  @override
+  String get artistLess => 'Weniger';
+
+  @override
+  String get lyricsShowPerformers => 'Anzeigen, wer singt';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Künstler-Badges bei Duetten und wechselnden Parts im Text einblenden.';
+
+  @override
+  String get lyricsShowSections => 'Songabschnitte';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Strophe/Refrain-Trenner und Sprung-Leiste in synchronisierten Texten anzeigen.';
+
+  @override
+  String get lyricsAutoIntro => 'Auto-Intro-Ausgleich';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Synchronisiert Songtexte automatisch bei Uploads mit längerem Intro.';
+
+  @override
+  String get settingsGroupAppearance => 'Darstellung & Sprache';
+
+  @override
+  String get settingsGroupConnections => 'Verbindungen & Quelle';
+
+  @override
+  String get lyricsSource => 'Songtext-Dienst';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Standardquelle für synchronisierte Texte. Auch pro Titel umschaltbar.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Dienst wechseln, falls das Timing nicht zu dieser Aufnahme passt';
+
+  @override
+  String get lyricsSourceAuto => 'Auto (beste Synchronisation)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'Bevorzugt Silben- und Wort-Synchronisation';
+
+  @override
+  String get lyricsSourceSearching => 'Verfügbarkeit wird geprüft…';
+
+  @override
+  String get lyricsSourceNotFound => 'Für diesen Titel nicht gefunden';
+
+  @override
+  String get lyricsSourceChangeButton => 'Dienst wechseln';
 }

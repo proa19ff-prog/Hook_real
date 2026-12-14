@@ -101,7 +101,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Thay đổi áp dụng ngay và được lưu trên thiết bị này.';
 
   @override
-  String get youtubeAccount => 'YouTube & MicroG';
+  String get youtubeAccount => 'Tài khoản YouTube';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1598,4 +1598,150 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Độc tấu';
+
+  @override
+  String get lyricsShareCard => 'Chia sẻ thẻ lời hát';
+
+  @override
+  String get lyricsImportFile => 'Tải .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'Đã tải lời đồng bộ cho bài hát này';
+
+  @override
+  String get lyricsImportFailed => 'Không thể đọc lời từ tệp này';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Thêm dòng';
+
+  @override
+  String get lyricsRemoveLastLine => 'Bớt dòng';
+
+  @override
+  String get lyricsExportCard => 'Chia sẻ thẻ';
+
+  @override
+  String get homeWaveEmptyTitle => 'Chưa biết nghe gì?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Bắt đầu phối ngẫu nhiên — chúng tôi sẽ phát ngay một bài và tạo wave phù hợp.';
+
+  @override
+  String get playbackGroupTitle => 'Phát nhạc';
+
+  @override
+  String get saveGroupTitle => 'Lưu';
+
+  @override
+  String get moreGroupTitle => 'Thêm';
+
+  @override
+  String get playbackChannelDescription => 'Điều khiển nhạc trong thông báo';
+
+  @override
+  String get waveContextPrefix => 'Wave';
+
+  @override
+  String get similarTracksPrefix => 'Bài hát tương tự';
+
+  @override
+  String get errorAgeRestricted =>
+      'Bài hát giới hạn độ tuổi (18+). Máy chủ cần cookie YouTube đã đăng nhập.';
+
+  @override
+  String get errorForbidden => 'Máy chủ âm thanh từ chối truy cập (HTTP 403).';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Không tìm thấy bản đầy đủ. Hãy kiểm tra mạng hoặc thử lại sau.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source không thể phát bài này. Vui lòng thử lại sau.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Đĩa đơn mới nhất';
+
+  @override
+  String get artistLatestRelease => 'Phát hành mới nhất';
+
+  @override
+  String get artistShowAll => 'Hiện tất cả';
+
+  @override
+  String get artistShowLess => 'Thu gọn';
+
+  @override
+  String get artistAlbums => 'Album';
+
+  @override
+  String get artistSingles => 'Đĩa đơn & EP';
+
+  @override
+  String get artistSimilar => 'Nghệ sĩ tương tự';
+
+  @override
+  String get artistAbout => 'Giới thiệu';
+
+  @override
+  String get artistMore => 'Xem thêm';
+
+  @override
+  String get artistLess => 'Thu gọn';
+
+  @override
+  String get lyricsShowPerformers => 'Hiện người đang hát';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Hiển thị nhãn nghệ sĩ khi song ca hoặc đổi đoạn hát.';
+
+  @override
+  String get lyricsShowSections => 'Các đoạn bài hát';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Hiển thị tiêu đề đoạn/điệp khúc và thanh chuyển nhanh.';
+
+  @override
+  String get lyricsAutoIntro => 'Tự căn chỉnh intro';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Tự động dịch thời gian lời khi bản phát có phần mở đầu dài hơn.';
+
+  @override
+  String get settingsGroupAppearance => 'Giao diện & ngôn ngữ';
+
+  @override
+  String get settingsGroupConnections => 'Kết nối & nguồn';
+
+  @override
+  String get lyricsSource => 'Dịch vụ lời bài hát';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Nguồn mặc định cho lời đồng bộ. Cũng có thể chuyển riêng cho từng bài.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Chuyển nguồn nếu nhịp lời không khớp với bản thu này';
+
+  @override
+  String get lyricsSourceAuto => 'Tự động (khớp nhất)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'Ưu tiên đồng bộ theo âm tiết và từng từ';
+
+  @override
+  String get lyricsSourceSearching => 'Đang kiểm tra…';
+
+  @override
+  String get lyricsSourceNotFound => 'Không tìm thấy cho bài hát này';
+
+  @override
+  String get lyricsSourceChangeButton => 'Đổi dịch vụ';
 }

@@ -101,7 +101,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes apply immediately and are saved on this device.';
 
   @override
-  String get youtubeAccount => 'YouTube & MicroG';
+  String get youtubeAccount => 'YouTube account';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1605,4 +1605,151 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songPartSolo => 'Solo';
+
+  @override
+  String get lyricsShareCard => 'Share lyric card';
+
+  @override
+  String get lyricsImportFile => 'Load .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'Synced lyrics loaded for this track';
+
+  @override
+  String get lyricsImportFailed =>
+      'Could not read synced lyrics from this file';
+
+  @override
+  String get lyricsIncludeMoreLines => 'Add next line';
+
+  @override
+  String get lyricsRemoveLastLine => 'Remove last line';
+
+  @override
+  String get lyricsExportCard => 'Share card';
+
+  @override
+  String get homeWaveEmptyTitle => 'Not sure what to listen to?';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'Start a random mix — we will play a track right away and build a wave to match.';
+
+  @override
+  String get playbackGroupTitle => 'Playback';
+
+  @override
+  String get saveGroupTitle => 'Save';
+
+  @override
+  String get moreGroupTitle => 'More';
+
+  @override
+  String get playbackChannelDescription => 'Music controls in notifications';
+
+  @override
+  String get waveContextPrefix => 'Wave';
+
+  @override
+  String get similarTracksPrefix => 'Similar tracks';
+
+  @override
+  String get errorAgeRestricted =>
+      'Age-restricted track (18+). The server needs YouTube cookies from a signed-in account.';
+
+  @override
+  String get errorForbidden =>
+      'Audio server denied access (HTTP 403). Track was found, but the stream is unavailable.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'Full track was not found in available sources. Check your connection or try later.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source could not play this track. Check your connection or try later.';
+  }
+
+  @override
+  String get artistLatestSingle => 'Latest single';
+
+  @override
+  String get artistLatestRelease => 'Latest release';
+
+  @override
+  String get artistShowAll => 'Show all';
+
+  @override
+  String get artistShowLess => 'Show less';
+
+  @override
+  String get artistAlbums => 'Albums';
+
+  @override
+  String get artistSingles => 'Singles & EPs';
+
+  @override
+  String get artistSimilar => 'Fans might also like';
+
+  @override
+  String get artistAbout => 'About';
+
+  @override
+  String get artistMore => 'More';
+
+  @override
+  String get artistLess => 'Less';
+
+  @override
+  String get lyricsShowPerformers => 'Show who is singing';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'Display artist badges on duets, features, and Genius-style section headers.';
+
+  @override
+  String get lyricsShowSections => 'Song sections';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'Show verse/chorus dividers and quick jump pills in synced lyrics.';
+
+  @override
+  String get lyricsAutoIntro => 'Auto intro alignment';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'Shift lyrics automatically when a video or upload includes a longer intro.';
+
+  @override
+  String get settingsGroupAppearance => 'Appearance & language';
+
+  @override
+  String get settingsGroupConnections => 'Connections & source';
+
+  @override
+  String get lyricsSource => 'Lyrics service';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'Default provider for synced lyrics. You can also switch it per track.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'Switch provider if timing does not match this recording';
+
+  @override
+  String get lyricsSourceAuto => 'Auto (best sync)';
+
+  @override
+  String get lyricsSourceAutoSubtitle => 'Prioritizes syllable and word timing';
+
+  @override
+  String get lyricsSourceSearching => 'Checking availability…';
+
+  @override
+  String get lyricsSourceNotFound => 'Not found for this track';
+
+  @override
+  String get lyricsSourceChangeButton => 'Change service';
 }

@@ -17,21 +17,27 @@ class LyricsTimelineItem {
   final Duration start;
   final Duration end;
   final bool showSectionHeader;
+  final bool showPerformerHeader;
   final String? nextSongPart;
+  final String? nextPerformer;
 
   const LyricsTimelineItem.line(
     LyricLine this.line,
     this.start,
     this.end, {
     this.showSectionHeader = false,
-  }) : nextSongPart = null;
+    this.showPerformerHeader = false,
+  }) : nextSongPart = null,
+       nextPerformer = null;
 
   const LyricsTimelineItem.interlude(
     this.start,
     this.end, {
     this.nextSongPart,
+    this.nextPerformer,
   }) : line = null,
-       showSectionHeader = false;
+       showSectionHeader = false,
+       showPerformerHeader = false;
 
   bool get isInterlude => line == null;
 }
@@ -67,12 +73,14 @@ List<LyricsTimelineItem> buildLyricsTimeline(List<LyricLine> lines) {
         Duration.zero,
         lines.first.startTime,
         nextSongPart: lines.first.songPart,
+        nextPerformer: lines.first.performer,
       ),
     );
   }
 
   var singingUntil = Duration.zero;
   String? lastSongPart;
+  String? lastPerformer;
 
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
@@ -87,6 +95,11 @@ List<LyricsTimelineItem> buildLyricsTimeline(List<LyricLine> lines) {
         ? const Duration(milliseconds: 220)
         : const Duration(milliseconds: 420);
     final gapStart = singingUntil + releasePad;
+    final hasInterlude =
+        next != null && next.startTime - gapStart >= kInterludeThreshold;
+    final lineItemEnd = hasInterlude && gapStart < line.groupEnd
+        ? gapStart
+        : line.groupEnd;
 
     final part = line.songPart?.trim();
     final showSection =
@@ -95,26 +108,36 @@ List<LyricsTimelineItem> buildLyricsTimeline(List<LyricLine> lines) {
       lastSongPart = part;
     }
 
+    final performer = line.performer?.trim();
+    final showPerformer =
+        performer != null && performer.isNotEmpty && performer != lastPerformer;
+    if (performer != null && performer.isNotEmpty) {
+      lastPerformer = performer;
+    }
+
     items.add(
       LyricsTimelineItem.line(
         line,
         line.startTime,
-        line.groupEnd,
+        lineItemEnd,
         showSectionHeader: showSection,
+        showPerformerHeader: showPerformer,
       ),
     );
 
-    if (next != null && next.startTime - gapStart >= kInterludeThreshold) {
+    if (hasInterlude) {
       items.add(
         LyricsTimelineItem.interlude(
           gapStart,
           next.startTime,
           nextSongPart: next.songPart,
+          nextPerformer: next.performer,
         ),
       );
     }
   }
 
+  items.sort((a, b) => a.start.compareTo(b.start));
   return items;
 }
 

@@ -762,7 +762,6 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final isRu = Localizations.localeOf(context).languageCode == 'ru';
     final tracks = _tracks;
     final profile = _profile;
     final palette =
@@ -848,11 +847,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                         ..clearSnackBars()
                         ..showSnackBar(
                           SnackBar(
-                            content: Text(
-                              isRu
-                                  ? 'Треки добавлены в очередь'
-                                  : strings.addedToQueue(displayTitle),
-                            ),
+                            content: Text(strings.addedToQueue(displayTitle)),
                             duration: const Duration(seconds: 2),
                           ),
                         );
@@ -874,8 +869,8 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                         artistName: displayTitle,
                         palette: palette,
                         typeLabel: featuredRelease.isSingle
-                            ? (isRu ? 'Последний сингл' : 'Latest single')
-                            : (isRu ? 'Недавний альбом' : 'Latest release'),
+                            ? strings.artistLatestSingle
+                            : strings.artistLatestRelease,
                         onTap: () => _openReleaseSheet(
                           featuredRelease,
                           palette,
@@ -889,11 +884,11 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                 if (tracks != null && tracks.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _SectionHeader(
-                      title: isRu ? 'Топ песен' : strings.popularTracksUpper,
+                      title: strings.popularTracksUpper,
                       actionLabel: tracks.length > 5 && !_tracksExpanded
-                          ? (isRu ? 'Показать все' : 'Show all')
+                          ? strings.artistShowAll
                           : (_tracksExpanded && tracks.length > 5
-                              ? (isRu ? 'Свернуть' : 'Show less')
+                              ? strings.artistShowLess
                               : null),
                       palette: palette,
                       onAction: tracks.length > 5
@@ -948,7 +943,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                 if (albums.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _ReleaseCarousel(
-                      title: isRu ? 'Альбомы' : 'Albums',
+                      title: strings.artistAlbums,
                       releases: albums,
                       artistName: displayTitle,
                       palette: palette,
@@ -964,7 +959,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                 if (singles.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _ReleaseCarousel(
-                      title: isRu ? 'Синглы и выпуски' : 'Singles & EPs',
+                      title: strings.artistSingles,
                       releases: singles,
                       artistName: displayTitle,
                       palette: palette,
@@ -980,9 +975,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                 if (similarArtists.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _SimilarArtistsCarousel(
-                      title: isRu
-                          ? 'Похожие исполнители'
-                          : 'Fans might also like',
+                      title: strings.artistSimilar,
                       artists: similarArtists,
                       palette: palette,
                       onTapArtist: (rel) => openArtistScreen(
@@ -1000,12 +993,12 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                         profile.subscriberText.isNotEmpty))
                   SliverToBoxAdapter(
                     child: _ArtistBioSection(
-                      title: isRu ? 'Об исполнителе' : 'About',
+                      title: strings.artistAbout,
                       description: profile.description,
                       subscriberText: profile.subscriberText,
                       expanded: _bioExpanded,
-                      moreLabel: isRu ? 'Ещё' : 'More',
-                      lessLabel: isRu ? 'Свернуть' : 'Less',
+                      moreLabel: strings.artistMore,
+                      lessLabel: strings.artistLess,
                       palette: palette,
                       onToggle: () =>
                           setState(() => _bioExpanded = !_bioExpanded),

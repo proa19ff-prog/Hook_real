@@ -94,7 +94,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get equalizerLive => '更改立即生效并保存在此设备上。';
 
   @override
-  String get youtubeAccount => 'YouTube 与 MicroG';
+  String get youtubeAccount => 'YouTube 账号';
 
   @override
   String get youtubeAccountReadOnly => '对播放列表的只读访问。登录并不保证音频可用。';
@@ -1532,4 +1532,141 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songPartSolo => '独奏';
+
+  @override
+  String get lyricsShareCard => '分享歌词卡片';
+
+  @override
+  String get lyricsImportFile => '加载 .lrc / .ttml';
+
+  @override
+  String get lyricsImported => '已为此曲目加载歌词';
+
+  @override
+  String get lyricsImportFailed => '无法从此文件读取歌词';
+
+  @override
+  String get lyricsIncludeMoreLines => '添加下一行';
+
+  @override
+  String get lyricsRemoveLastLine => '移除最后一行';
+
+  @override
+  String get lyricsExportCard => '分享卡片';
+
+  @override
+  String get homeWaveEmptyTitle => '不知道听什么？';
+
+  @override
+  String get homeWaveEmptySubtitle => '开启随机混音 — 我们会立即播放曲目并为你匹配声浪推荐。';
+
+  @override
+  String get playbackGroupTitle => '播放';
+
+  @override
+  String get saveGroupTitle => '收藏';
+
+  @override
+  String get moreGroupTitle => '更多';
+
+  @override
+  String get playbackChannelDescription => '通知栏音乐控制';
+
+  @override
+  String get waveContextPrefix => '声浪';
+
+  @override
+  String get similarTracksPrefix => '相似曲目';
+
+  @override
+  String get errorAgeRestricted => '年龄限制曲目 (18+)，服务器需要已登录的 YouTube Cookie。';
+
+  @override
+  String get errorForbidden => '音频服务器拒绝访问 (HTTP 403)。';
+
+  @override
+  String get errorCatalogUnavailable => '在可用来源中未找到完整版本，请检查网络或稍后再试。';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return '$source 无法播放此曲目，请稍后再试。';
+  }
+
+  @override
+  String get artistLatestSingle => '最新单曲';
+
+  @override
+  String get artistLatestRelease => '最新发布';
+
+  @override
+  String get artistShowAll => '查看全部';
+
+  @override
+  String get artistShowLess => '收起';
+
+  @override
+  String get artistAlbums => '专辑';
+
+  @override
+  String get artistSingles => '单曲与 EP';
+
+  @override
+  String get artistSimilar => '相似艺人';
+
+  @override
+  String get artistAbout => '简介';
+
+  @override
+  String get artistMore => '更多';
+
+  @override
+  String get artistLess => '收起';
+
+  @override
+  String get lyricsShowPerformers => '显示当前演唱者';
+
+  @override
+  String get lyricsShowPerformersDescription => '在合唱或合作曲目中显示分段演唱者标签。';
+
+  @override
+  String get lyricsShowSections => '歌曲段落';
+
+  @override
+  String get lyricsShowSectionsDescription => '在同步歌词中显示主歌/副歌分段标题和快速跳转栏。';
+
+  @override
+  String get lyricsAutoIntro => '前奏自动对齐';
+
+  @override
+  String get lyricsAutoIntroDescription => '当播放版本的片头较长时自动偏移歌词时间轴。';
+
+  @override
+  String get settingsGroupAppearance => '外观与语言';
+
+  @override
+  String get settingsGroupConnections => '连接与音源';
+
+  @override
+  String get lyricsSource => '歌词来源';
+
+  @override
+  String get lyricsSourceSubtitle => '同步歌词的默认提供方，也可以针对单首歌曲单独切换。';
+
+  @override
+  String get lyricsSourceTrackHint => '如果时间轴与当前音频不匹配，可切换来源';
+
+  @override
+  String get lyricsSourceAuto => '自动（最佳同步）';
+
+  @override
+  String get lyricsSourceAutoSubtitle => '优先选择逐字和音节级同步';
+
+  @override
+  String get lyricsSourceSearching => '正在检查可用性…';
+
+  @override
+  String get lyricsSourceNotFound => '未找到此歌曲的歌词';
+
+  @override
+  String get lyricsSourceChangeButton => '切换来源';
 }

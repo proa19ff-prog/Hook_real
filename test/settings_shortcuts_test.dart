@@ -193,4 +193,63 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('lyrics performer, sections, and auto-intro switches persist cleanly', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+
+    Future<void> toggleKey(String key) async {
+      final finder = find.byKey(ValueKey(key));
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    expect(storage.getLyricsShowPerformers(), isTrue);
+    expect(storage.getLyricsShowSections(), isTrue);
+    expect(storage.getLyricsAutoIntroOffset(), isTrue);
+
+    await toggleKey('lyrics-show-performers-setting');
+    await toggleKey('lyrics-show-sections-setting');
+    await toggleKey('lyrics-auto-intro-setting');
+
+    expect(storage.getLyricsShowPerformers(), isFalse);
+    expect(storage.getLyricsShowSections(), isFalse);
+    expect(storage.getLyricsAutoIntroOffset(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('default lyrics service setting persists chosen backend', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    expect(storage.getLyricsDefaultSource(), 'auto');
+
+    final settingRow = find.byKey(
+      const ValueKey('lyrics-default-source-setting'),
+    );
+    await tester.scrollUntilVisible(
+      settingRow,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(settingRow);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('lyrics-source-option-netease')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(storage.getLyricsDefaultSource(), 'netease');
+    expect(find.text('NetEase'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -100,7 +100,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get equalizerLive => 'تُطبَّق التغييرات فوراً وتُحفَظ على هذا الجهاز.';
 
   @override
-  String get youtubeAccount => 'يوتيوب وMicroG';
+  String get youtubeAccount => 'حساب YouTube';
 
   @override
   String get youtubeAccountReadOnly =>
@@ -1597,4 +1597,151 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get songPartSolo => 'عزف منفرد';
+
+  @override
+  String get lyricsShareCard => 'مشاركة بطاقة الكلمات';
+
+  @override
+  String get lyricsImportFile => 'تحميل .lrc / .ttml';
+
+  @override
+  String get lyricsImported => 'تم تحميل كلمات هذه الأغنية';
+
+  @override
+  String get lyricsImportFailed => 'تعذر قراءة الكلمات من هذا الملف';
+
+  @override
+  String get lyricsIncludeMoreLines => 'إضافة سطر';
+
+  @override
+  String get lyricsRemoveLastLine => 'إزالة سطر';
+
+  @override
+  String get lyricsExportCard => 'مشاركة البطاقة';
+
+  @override
+  String get homeWaveEmptyTitle => 'لست متأكداً ماذا تسمع؟';
+
+  @override
+  String get homeWaveEmptySubtitle =>
+      'شغّل مزيجاً عشوائياً — سنبدأ مقطعاً فوراً ونبني لك موجة مناسبة.';
+
+  @override
+  String get playbackGroupTitle => 'التشغيل';
+
+  @override
+  String get saveGroupTitle => 'حفظ';
+
+  @override
+  String get moreGroupTitle => 'المزيد';
+
+  @override
+  String get playbackChannelDescription => 'عناصر تحكم الموسيقى في الإشعارات';
+
+  @override
+  String get waveContextPrefix => 'موجة';
+
+  @override
+  String get similarTracksPrefix => 'مقاطع مشابهة';
+
+  @override
+  String get errorAgeRestricted =>
+      'مقطع مقيد بالعمر (+18). يحتاج الخادم إلى ملفات تعريف ارتباط YouTube.';
+
+  @override
+  String get errorForbidden =>
+      'رفض خادم الصوت الوصول (HTTP 403). البث غير متاح.';
+
+  @override
+  String get errorCatalogUnavailable =>
+      'لم يتم العثور على النسخة الكاملة. تحقق من الاتصال أو حاول لاحقاً.';
+
+  @override
+  String errorSourceUnavailable(String source) {
+    return 'تعذر على $source تشغيل هذا المقطع. حاول مرة أخرى لاحقاً.';
+  }
+
+  @override
+  String get artistLatestSingle => 'أحدث أغنية منفردة';
+
+  @override
+  String get artistLatestRelease => 'أحدث إصدار';
+
+  @override
+  String get artistShowAll => 'عرض الكل';
+
+  @override
+  String get artistShowLess => 'عرض أقل';
+
+  @override
+  String get artistAlbums => 'الألبومات';
+
+  @override
+  String get artistSingles => 'أغاني منفردة و EP';
+
+  @override
+  String get artistSimilar => 'فنانون مشابهون';
+
+  @override
+  String get artistAbout => 'نبذة';
+
+  @override
+  String get artistMore => 'المزيد';
+
+  @override
+  String get artistLess => 'أقل';
+
+  @override
+  String get lyricsShowPerformers => 'عرض من يغني الآن';
+
+  @override
+  String get lyricsShowPerformersDescription =>
+      'إظهار شارة الفنان في الثنائيات وتبديل المقاطع داخل الكلمات.';
+
+  @override
+  String get lyricsShowSections => 'أقسام الأغنية';
+
+  @override
+  String get lyricsShowSectionsDescription =>
+      'إظهار عناوين المقطع واللازمة وشريط التنقل السريع.';
+
+  @override
+  String get lyricsAutoIntro => 'ضبط المقدمة تلقائياً';
+
+  @override
+  String get lyricsAutoIntroDescription =>
+      'إزاحة الكلمات تلقائياً عندما يحتوي الفيديو على مقدمة أطول.';
+
+  @override
+  String get settingsGroupAppearance => 'المظهر واللغة';
+
+  @override
+  String get settingsGroupConnections => 'الاتصالات والمصدر';
+
+  @override
+  String get lyricsSource => 'مصدر الكلمات';
+
+  @override
+  String get lyricsSourceSubtitle =>
+      'المزود الافتراضي لمزامنة الكلمات. يمكنك تغييره لكل أغنية أيضًا.';
+
+  @override
+  String get lyricsSourceTrackHint =>
+      'بدّل المصدر إذا لم يتطابق التوقيت مع هذا التسجيل';
+
+  @override
+  String get lyricsSourceAuto => 'تلقائي (أفضل مزامنة)';
+
+  @override
+  String get lyricsSourceAutoSubtitle =>
+      'يعطي الأولوية لمزامنة المقاطع والكلمات';
+
+  @override
+  String get lyricsSourceSearching => 'جارٍ التحقق من التوفر…';
+
+  @override
+  String get lyricsSourceNotFound => 'غير متوفر لهذه الأغنية';
+
+  @override
+  String get lyricsSourceChangeButton => 'تغيير المصدر';
 }

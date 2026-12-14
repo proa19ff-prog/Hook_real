@@ -305,7 +305,7 @@ abstract class AppLocalizations {
   /// No description provided for @youtubeAccount.
   ///
   /// In en, this message translates to:
-  /// **'YouTube & MicroG'**
+  /// **'YouTube account'**
   String get youtubeAccount;
 
   /// No description provided for @youtubeAccountReadOnly.
@@ -2965,6 +2965,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Solo'**
   String get songPartSolo;
+
+  /// Menu action to open the visual lyric quote card creator.
+  ///
+  /// In en, this message translates to:
+  /// **'Share lyric card'**
+  String get lyricsShareCard;
+
+  /// Button to attach a local synced lyrics file to the current track.
+  ///
+  /// In en, this message translates to:
+  /// **'Load .lrc / .ttml'**
+  String get lyricsImportFile;
+
+  /// No description provided for @lyricsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced lyrics loaded for this track'**
+  String get lyricsImported;
+
+  /// No description provided for @lyricsImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read synced lyrics from this file'**
+  String get lyricsImportFailed;
+
+  /// No description provided for @lyricsIncludeMoreLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Add next line'**
+  String get lyricsIncludeMoreLines;
+
+  /// No description provided for @lyricsRemoveLastLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove last line'**
+  String get lyricsRemoveLastLine;
+
+  /// No description provided for @lyricsExportCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Share card'**
+  String get lyricsExportCard;
+
+  /// No description provided for @homeWaveEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure what to listen to?'**
+  String get homeWaveEmptyTitle;
+
+  /// No description provided for @homeWaveEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a random mix — we will play a track right away and build a wave to match.'**
+  String get homeWaveEmptySubtitle;
+
+  /// No description provided for @playbackGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get playbackGroupTitle;
+
+  /// No description provided for @saveGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveGroupTitle;
+
+  /// No description provided for @moreGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreGroupTitle;
+
+  /// No description provided for @playbackChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Music controls in notifications'**
+  String get playbackChannelDescription;
+
+  /// No description provided for @waveContextPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave'**
+  String get waveContextPrefix;
+
+  /// No description provided for @similarTracksPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar tracks'**
+  String get similarTracksPrefix;
+
+  /// No description provided for @errorAgeRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Age-restricted track (18+). The server needs YouTube cookies from a signed-in account.'**
+  String get errorAgeRestricted;
+
+  /// No description provided for @errorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio server denied access (HTTP 403). Track was found, but the stream is unavailable.'**
+  String get errorForbidden;
+
+  /// No description provided for @errorCatalogUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Full track was not found in available sources. Check your connection or try later.'**
+  String get errorCatalogUnavailable;
+
+  /// No description provided for @errorSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} could not play this track. Check your connection or try later.'**
+  String errorSourceUnavailable(String source);
+
+  /// No description provided for @artistLatestSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest single'**
+  String get artistLatestSingle;
+
+  /// No description provided for @artistLatestRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest release'**
+  String get artistLatestRelease;
+
+  /// No description provided for @artistShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get artistShowAll;
+
+  /// No description provided for @artistShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get artistShowLess;
+
+  /// No description provided for @artistAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get artistAlbums;
+
+  /// No description provided for @artistSingles.
+  ///
+  /// In en, this message translates to:
+  /// **'Singles & EPs'**
+  String get artistSingles;
+
+  /// No description provided for @artistSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Fans might also like'**
+  String get artistSimilar;
+
+  /// No description provided for @artistAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get artistAbout;
+
+  /// No description provided for @artistMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get artistMore;
+
+  /// No description provided for @artistLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get artistLess;
+
+  /// No description provided for @lyricsShowPerformers.
+  ///
+  /// In en, this message translates to:
+  /// **'Show who is singing'**
+  String get lyricsShowPerformers;
+
+  /// No description provided for @lyricsShowPerformersDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Display artist badges on duets, features, and Genius-style section headers.'**
+  String get lyricsShowPerformersDescription;
+
+  /// No description provided for @lyricsShowSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Song sections'**
+  String get lyricsShowSections;
+
+  /// No description provided for @lyricsShowSectionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show verse/chorus dividers and quick jump pills in synced lyrics.'**
+  String get lyricsShowSectionsDescription;
+
+  /// No description provided for @lyricsAutoIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto intro alignment'**
+  String get lyricsAutoIntro;
+
+  /// No description provided for @lyricsAutoIntroDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift lyrics automatically when a video or upload includes a longer intro.'**
+  String get lyricsAutoIntroDescription;
+
+  /// No description provided for @settingsGroupAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & language'**
+  String get settingsGroupAppearance;
+
+  /// No description provided for @settingsGroupConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections & source'**
+  String get settingsGroupConnections;
+
+  /// No description provided for @lyricsSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics service'**
+  String get lyricsSource;
+
+  /// No description provided for @lyricsSourceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Default provider for synced lyrics. You can also switch it per track.'**
+  String get lyricsSourceSubtitle;
+
+  /// No description provided for @lyricsSourceTrackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch provider if timing does not match this recording'**
+  String get lyricsSourceTrackHint;
+
+  /// No description provided for @lyricsSourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (best sync)'**
+  String get lyricsSourceAuto;
+
+  /// No description provided for @lyricsSourceAutoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prioritizes syllable and word timing'**
+  String get lyricsSourceAutoSubtitle;
+
+  /// No description provided for @lyricsSourceSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking availability…'**
+  String get lyricsSourceSearching;
+
+  /// No description provided for @lyricsSourceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found for this track'**
+  String get lyricsSourceNotFound;
+
+  /// No description provided for @lyricsSourceChangeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Change service'**
+  String get lyricsSourceChangeButton;
 }
 
 class _AppLocalizationsDelegate

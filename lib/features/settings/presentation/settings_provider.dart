@@ -22,6 +22,39 @@ final lyricsAutoHideProvider =
       (ref) => LyricsAutoHideNotifier(ref.watch(localStorageServiceProvider)),
     );
 
+final lyricsShowPerformersProvider =
+    StateNotifierProvider<_ToggleNotifier, bool>((ref) {
+      final storage = ref.watch(localStorageServiceProvider);
+      return _ToggleNotifier(
+        storage,
+        storage.getLyricsShowPerformers(),
+        (s, v) => s.saveLyricsShowPerformers(v),
+        (_) {},
+      );
+    });
+
+final lyricsShowSectionsProvider =
+    StateNotifierProvider<_ToggleNotifier, bool>((ref) {
+      final storage = ref.watch(localStorageServiceProvider);
+      return _ToggleNotifier(
+        storage,
+        storage.getLyricsShowSections(),
+        (s, v) => s.saveLyricsShowSections(v),
+        (_) {},
+      );
+    });
+
+final lyricsAutoIntroOffsetProvider =
+    StateNotifierProvider<_ToggleNotifier, bool>((ref) {
+      final storage = ref.watch(localStorageServiceProvider);
+      return _ToggleNotifier(
+        storage,
+        storage.getLyricsAutoIntroOffset(),
+        (s, v) => s.saveLyricsAutoIntroOffset(v),
+        (_) {},
+      );
+    });
+
 /// Keeps the optional resolver endpoint in storage and mirrored into the
 /// static used by [RemoteResolverSource]. The resolver reads the endpoint per
 /// call, so changes apply without rebuilding the provider tree. Stored value

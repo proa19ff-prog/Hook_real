@@ -53,6 +53,12 @@ class LrclibSource {
     return exact;
   }
 
+  static int? _durationMsOf(Map record) {
+    final raw = (record['duration'] as num?)?.toDouble();
+    if (raw == null || !raw.isFinite || raw <= 0) return null;
+    return (raw * 1000).round();
+  }
+
   static LrclibLyrics? _scored(
     Map? record, {
     required String wantTitle,
@@ -60,14 +66,14 @@ class LrclibSource {
     Duration? wantDuration,
   }) {
     if (record == null) return null;
+    final durationMs = _durationMsOf(record);
     final score = LyricsMatch.score(
       wantTitle: wantTitle,
       wantArtist: wantArtist,
       wantDuration: wantDuration,
       title: record['trackName'] as String? ?? '',
       artists: [record['artistName'] as String? ?? ''],
-      duration: Duration(
-          seconds: (record['duration'] as num?)?.round() ?? 0),
+      duration: Duration(milliseconds: durationMs ?? 0),
     );
     if (score == null) return null;
     final lyrics = _fromRecord(record);
@@ -76,7 +82,7 @@ class LrclibSource {
         : LrclibLyrics(
             synced: lyrics.synced,
             plain: lyrics.plain,
-            durationMs: (record['duration'] as num?)?.round(),
+            durationMs: durationMs,
           );
   }
 
@@ -114,14 +120,14 @@ class LrclibSource {
       var bestScore = double.negativeInfinity;
       for (final item in res.data as List) {
         if (item is! Map) continue;
-        final itemDurationMs = (item['duration'] as num?)?.round();
+        final itemDurationMs = _durationMsOf(item);
         var s = LyricsMatch.score(
           wantTitle: title,
           wantArtist: artist,
           wantDuration: duration,
           title: item['trackName'] as String? ?? '',
           artists: [item['artistName'] as String? ?? ''],
-          duration: Duration(seconds: itemDurationMs ?? 0),
+          duration: Duration(milliseconds: itemDurationMs ?? 0),
         );
         if (s == null) continue;
         final lyrics = _fromRecord(item);

@@ -1,5 +1,32 @@
 import '../domain/lyric_line.dart';
 
+/// Preferred lyrics provider chosen by the listener globally or per track.
+enum LyricsSourcePreference {
+  auto,
+  appleMusic,
+  musixmatch,
+  spotify,
+  netease,
+  lrclib;
+
+  static LyricsSourcePreference fromName(String? raw) {
+    for (final value in LyricsSourcePreference.values) {
+      if (value.name == raw) return value;
+    }
+    return LyricsSourcePreference.auto;
+  }
+
+  /// Concrete backends selectable individually when automatic ranking picks
+  /// a differently timed master.
+  static const List<LyricsSourcePreference> providers = [
+    appleMusic,
+    musixmatch,
+    spotify,
+    netease,
+    lrclib,
+  ];
+}
+
 class LyricsResult {
   final String? plainLyrics;
   final List<LyricLine> lines;
@@ -88,11 +115,13 @@ class LyricsResult {
 
   /// The intro compensation the playing version needs, or null when there is
   /// nothing sane to compensate: the playing audio is longer than the record
-  /// the timings were matched against by a plausible intro length (2–40 s).
+  /// the timings were matched against by a plausible intro length (10–40 s, or
+  /// up to 90 s when [firstLineStart] sits within 60% of the extra intro gap).
   static double? autoIntroOffsetSeconds({
     required bool isRealSync,
     required int? sourceDurationMs,
     required Duration? playingDuration,
+    Duration? firstLineStart,
   }) {
     if (!isRealSync || sourceDurationMs == null || sourceDurationMs <= 0) {
       return null;
@@ -101,7 +130,13 @@ class LyricsResult {
       return null;
     }
     final introMs = playingDuration.inMilliseconds - sourceDurationMs;
-    if (introMs < 2000 || introMs > 40000) return null;
+    if (introMs < 10000 || introMs > 90000) return null;
+    if (introMs > 40000) {
+      if (firstLineStart == null) return null;
+      if (firstLineStart.inMilliseconds > (introMs * 0.6).round()) {
+        return null;
+      }
+    }
     return -(introMs / 1000).roundToDouble();
   }
 
@@ -114,6 +149,7 @@ class LyricsResult {
     'placement': line.placement.name,
     'isBacking': line.isBacking,
     if (line.songPart != null) 'songPart': line.songPart,
+    if (line.performer != null) 'performer': line.performer,
     'words': line.words
         .map(
           (word) => {
@@ -140,6 +176,7 @@ class LyricsResult {
     ),
     isBacking: json['isBacking'] == true,
     songPart: json['songPart'] as String?,
+    performer: json['performer'] as String?,
     words: (json['words'] as List? ?? []).map((value) {
       final word = value as Map;
       return LyricWord(

@@ -36,10 +36,30 @@ class TtmlParser {
     dotAll: true,
   );
   static final RegExp _agentRegex = RegExp(
-    r'<ttm:agent\b([^>]*)>(.*?)</ttm:agent>',
+    r'<ttm:agent\b([^>]*?)(?:/>|>(.*?)</ttm:agent>)',
     caseSensitive: false,
     dotAll: true,
   );
+  static final RegExp _agentNameRegex = RegExp(
+    r'<ttm:name[^>]*>(.*?)</ttm:name>',
+    caseSensitive: false,
+    dotAll: true,
+  );
+  static final RegExp _genericAgentName = RegExp(
+    r'^(?:v\d+|vocal\s*\d*|voice\s*\d*|lead\s*\d*|backing(?:\s*vocals?)?|bg|other|group|duet|both)$',
+    caseSensitive: false,
+  );
+
+  /// Filters out structural TTML agent placeholders (`v1`, `Vocal 2`, `Group`)
+  /// and keeps only real artist/performer names.
+  static String? cleanAgentName(String? raw) {
+    if (raw == null) return null;
+    final clean = unescape(raw.replaceAll(RegExp(r'<[^>]*>'), ''))
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (clean.isEmpty || _genericAgentName.hasMatch(clean)) return null;
+    return clean;
+  }
 
   static Duration? parseTime(String? raw) {
     if (raw == null) return null;
@@ -122,6 +142,7 @@ class TtmlParser {
     }
 
     final agentPlacements = <String, LyricPlacement>{};
+    final agentPerformers = <String, String>{};
     for (final m in _agentRegex.allMatches(rawTtml)) {
       final attrs = _attrs(m.group(1)!);
       final id = attrs['xml:id'] ?? attrs['id'];
@@ -132,6 +153,14 @@ class TtmlParser {
         isGroup: type == 'group',
         known: agentPlacements,
       );
+      final inner = m.group(2) ?? '';
+      final nameMatch = _agentNameRegex.firstMatch(inner);
+      final performer = cleanAgentName(
+        nameMatch?.group(1) ?? attrs['ttm:name'] ?? attrs['name'],
+      );
+      if (performer != null) {
+        agentPerformers[id] = performer;
+      }
     }
 
     int? sourceDurationMs;
@@ -210,6 +239,7 @@ class TtmlParser {
       final placement = agentId == null || agentId.isEmpty
           ? LyricPlacement.left
           : _placementForAgent(agentId, known: agentPlacements);
+      final performer = agentId == null ? null : agentPerformers[agentId];
 
       final tokens = _parseParagraphTokens(item.innerXml, lineStart);
       final leadTokens = tokens.where((t) => !t.isBackground).toList();
@@ -294,6 +324,7 @@ class TtmlParser {
                 placement: placement,
                 isBacking: true,
                 songPart: item.songPart,
+                performer: performer,
               ),
             );
           }
@@ -326,6 +357,7 @@ class TtmlParser {
           placement: placement,
           backingVocals: backingVocals,
           songPart: item.songPart,
+          performer: performer,
         ),
       );
     }

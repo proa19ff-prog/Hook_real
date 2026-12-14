@@ -181,9 +181,18 @@ class LrcParser {
         if (text.isEmpty) continue;
         final start = Duration(milliseconds: int.parse(t.group(1)!));
         final dur = Duration(milliseconds: int.parse(t.group(2)!));
-        words.add(
-          LyricWord(text: text, startTime: start, endTime: start + dur),
-        );
+        Duration wordEnd;
+        if (dur > Duration.zero) {
+          wordEnd = start + dur;
+        } else {
+          final nextStart = j + 1 < tokens.length
+              ? Duration(milliseconds: int.parse(tokens[j + 1].group(1)!))
+              : start + const Duration(milliseconds: 120);
+          wordEnd = nextStart > start
+              ? nextStart
+              : start + const Duration(milliseconds: 120);
+        }
+        words.add(LyricWord(text: text, startTime: start, endTime: wordEnd));
       }
 
       final rawText = words.map((w) => w.text).join();
@@ -447,10 +456,28 @@ class LrcParser {
   static int _syllables(String word) =>
       math.max(1, _vowelGroup.allMatches(word.toLowerCase()).length);
 
+  static double _punctuationPauseMs(String token, bool hasNext) {
+    if (!hasNext) return 0.0;
+    if (token.endsWith('...') ||
+        token.endsWith('…') ||
+        token.endsWith('—') ||
+        token.endsWith('–')) {
+      return 320.0;
+    }
+    if (token.endsWith('!') || token.endsWith('?') || token.endsWith('.')) {
+      return 240.0;
+    }
+    if (token.endsWith(',') || token.endsWith(';') || token.endsWith(':')) {
+      return 170.0;
+    }
+    return 0.0;
+  }
+
   /// Estimates when each word is sung from line-level timing alone. The line
   /// takes about [_msPerSyllable] per syllable, so the highlight finishes with
   /// the singer instead of crawling through the instrumental gap that often
-  /// follows. Words share that time by syllable count; the last one is held.
+  /// follows. Punctuation introduces brief breath pauses so line-only tracks
+  /// still hesitate naturally across commas, dashes, and ellipses.
   static List<LyricWord> estimateWords(
     String text,
     Duration start,
@@ -463,14 +490,27 @@ class LrcParser {
     weights[weights.length - 1] += 0.8;
     final totalWeight = weights.fold<double>(0, (a, b) => a + b);
 
+    final rawPauses = [
+      for (var i = 0; i < tokens.length; i++)
+        _punctuationPauseMs(tokens[i], i < tokens.length - 1),
+    ];
+    final rawPauseSum = rawPauses.fold<double>(0, (a, b) => a + b);
+
     final estimateMs = (totalWeight - 0.8) * _msPerSyllable + _lineTailMs;
-    var sungMs = estimateMs * 1.15;
+    var totalSpanMs = estimateMs * 1.15 + rawPauseSum;
     if (nextStart != null) {
       final gapMs = (nextStart - start).inMilliseconds;
       if (gapMs <= 0) return const [];
-      sungMs = math.min(sungMs, gapMs * 0.94);
+      totalSpanMs = math.min(totalSpanMs, gapMs * 0.94);
     }
-    sungMs = math.max(sungMs, 300.0);
+    totalSpanMs = math.max(totalSpanMs, 300.0);
+
+    // Keep breath pauses under 35% of the line budget so words remain legible.
+    final pauseScale = rawPauseSum > totalSpanMs * 0.35 && rawPauseSum > 0
+        ? (totalSpanMs * 0.35) / rawPauseSum
+        : 1.0;
+    final effectivePauseSum = rawPauseSum * pauseScale;
+    final sungMs = math.max(240.0, totalSpanMs - effectivePauseSum);
 
     final words = <LyricWord>[];
     var cursor = start.inMilliseconds.toDouble();
@@ -478,11 +518,13 @@ class LrcParser {
       final len = sungMs * weights[i] / totalWeight;
       final wordStart = cursor.round();
       cursor += len;
+      final wordEnd = cursor.round();
+      cursor += rawPauses[i] * pauseScale;
       words.add(
         LyricWord(
           text: i < tokens.length - 1 ? '${tokens[i]} ' : tokens[i],
           startTime: Duration(milliseconds: wordStart),
-          endTime: Duration(milliseconds: cursor.round()),
+          endTime: Duration(milliseconds: wordEnd),
         ),
       );
     }
