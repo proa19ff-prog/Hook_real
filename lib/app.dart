@@ -21,6 +21,7 @@ import 'features/onboarding/onboarding_provider.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'features/extractor/models/media_track.dart';
 import 'features/library/presentation/library_screen.dart';
+import 'features/recommendations/presentation/mixes_screen.dart';
 import 'features/search/presentation/search_screen.dart';
 import 'features/settings/presentation/settings_provider.dart';
 import 'features/settings/presentation/settings_screen.dart';
@@ -219,6 +220,7 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
     final screens = [
       HomeScreen(theme: theme, onOpenSearch: _openSearch),
       SearchScreen(theme: theme, focusRequestId: _searchFocusRequest),
+      MixesScreen(theme: theme),
       LibraryScreen(theme: theme),
     ];
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -403,6 +405,10 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
                 label: strings.search,
               ),
               NavigationDestination(
+                icon: const Icon(HookIcons.mixes),
+                label: strings.mixes,
+              ),
+              NavigationDestination(
                 icon: const Icon(HookIcons.library),
                 label: strings.library,
               ),
@@ -565,9 +571,16 @@ class _DesktopRail extends StatelessWidget {
             const SizedBox(height: 2),
             destination(
               value: 2,
+              icon: HookIcons.mixes,
+              label: strings.mixes,
+              onTap: () => onSelect(2),
+            ),
+            const SizedBox(height: 2),
+            destination(
+              value: 3,
               icon: HookIcons.library,
               label: strings.library,
-              onTap: () => onSelect(2),
+              onTap: () => onSelect(3),
             ),
             const Spacer(),
             Divider(color: colors.border, height: 1),

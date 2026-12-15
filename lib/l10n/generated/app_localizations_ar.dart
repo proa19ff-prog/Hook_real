@@ -374,6 +374,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mixChill => 'استرخاء';
 
   @override
+  String get mixSupermixDetail => 'ذوقك في تدفق واحد';
+
+  @override
+  String get mixWeeklyDetail => 'أفضل ما في الأسبوع';
+
+  @override
+  String get mixThrowbackDetail => 'أشهر أغاني 2010';
+
+  @override
+  String get mixEnergyDetail => 'للحركة والجيم';
+
+  @override
+  String get mixNightDetail => 'فونك للطرق الليلية';
+
+  @override
+  String get mixChillDetail => 'لو-فاي وهدوء';
+
+  @override
+  String get mixPlay => 'تشغيل';
+
+  @override
+  String get mixNowPlaying => 'قيد التشغيل';
+
+  @override
+  String get mixLoading => 'جارٍ اختيار المقاطع…';
+
+  @override
+  String get mixFailed => 'تعذّر إنشاء الميكس. حاول مرة أخرى.';
+
+  @override
+  String get mixRefresh => 'إعادة إنشاء الميكسات';
+
+  @override
   String get searchUpper => 'بحث';
 
   @override

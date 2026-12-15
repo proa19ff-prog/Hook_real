@@ -38,6 +38,7 @@ class _Resolver extends Fake implements StreamResolver {
   Future<List<MediaTrack>> artistTracks(
     String artistName, {
     int limit = 50,
+    String? browseId,
   }) async => tracks;
 }
 
@@ -135,7 +136,11 @@ void main() {
   ) async {
     await tester.pumpWidget(
       wrap(
-        ArtistScreen(theme: theme, artistName: 'Rick Astley'),
+        ArtistScreen(
+          theme: theme,
+          artistName: 'Rick Astley',
+          profileLoader: (_, {browseId}) async => null,
+        ),
         overrides: [
           streamResolverProvider.overrideWithValue(_Resolver(const [track])),
         ],

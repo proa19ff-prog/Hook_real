@@ -22,8 +22,12 @@ final streamResolverProvider = Provider<StreamResolver>((ref) {
   return resolver;
 });
 
-final youtubeAvailabilityProvider = FutureProvider<bool>((ref) {
-  return ref.watch(streamResolverProvider).checkYouTubeAvailability();
+final youtubeAvailabilityProvider = FutureProvider<bool>((ref) async {
+  final resolver = ref.watch(streamResolverProvider);
+  // The probe resolves a real YouTube track and can take seconds; keep the
+  // first frame and local library reads ahead of it.
+  await Future<void>.delayed(const Duration(milliseconds: 2500));
+  return resolver.checkYouTubeAvailability();
 });
 
 final audioPlayerServiceProvider = Provider<AudioPlayerService>((ref) {
@@ -56,35 +60,23 @@ final homeMixesServiceProvider = Provider<HomeMixesService>((ref) {
   return HomeMixesService(ref.watch(recommendationServiceProvider));
 });
 
-/// Seam for tests: the home mixes rail resolves through this function so a
+/// Seam for tests: the mixes tab resolves cards through this function so a
 /// widget test can stub it without a network stack.
 typedef HomeMixTracksLoader = Future<List<MediaTrack>> Function(HomeMix mix);
 
 final homeMixTracksLoaderProvider = Provider<HomeMixTracksLoader>((ref) {
-  return (mix) => ref
-      .watch(homeMixesServiceProvider)
+  final service = ref.watch(homeMixesServiceProvider);
+  return (mix) => service
       .mixTracks(mix)
       .timeout(const Duration(seconds: 25), onTimeout: () => const []);
 });
 
-/// Tracks for one home mix card. Cached for the session so scrolling back to
-/// the card never refetches, and keyed by mix id so the weekly rotation is
-/// stable within the session.
+/// Tracks for one mix card, fetched on demand when the card is tapped. Cached
+/// for the session so replaying a mix never refetches, and keyed by mix id so
+/// the weekly rotation is stable within the session.
 final homeMixTracksProvider =
     FutureProvider.family<List<MediaTrack>, HomeMix>((ref, mix) {
   return ref.watch(homeMixTracksLoaderProvider)(mix);
-});
-
-/// A track from the listener's affinity profile for the home wave card when
-/// there is no listening history yet — the "start the mix with nothing saved"
-/// path. Null means even the starter seeds failed (offline first launch).
-final personalMixSeedProvider = FutureProvider.autoDispose<MediaTrack?>((
-  ref,
-) async {
-  final recommendations = await ref
-      .watch(recommendationServiceProvider)
-      .getPersonalizedRecommendations(limit: 3);
-  return recommendations.firstOrNull;
 });
 
 // Theme Management Provider with Persistence

@@ -363,6 +363,39 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mixChill => 'ชิล';
 
   @override
+  String get mixSupermixDetail => 'รสนิยมของคุณในสตรีมเดียว';
+
+  @override
+  String get mixWeeklyDetail => 'ที่สุดของสัปดาห์';
+
+  @override
+  String get mixThrowbackDetail => 'เพลงฮิตยุค 2010';
+
+  @override
+  String get mixEnergyDetail => 'สำหรับออกกำลังกายและยิม';
+
+  @override
+  String get mixNightDetail => 'ฟอนก์สำหรับถนนยามค่ำ';
+
+  @override
+  String get mixChillDetail => 'โลว์ไฟล์และความสงบ';
+
+  @override
+  String get mixPlay => 'เล่น';
+
+  @override
+  String get mixNowPlaying => 'กำลังเล่น';
+
+  @override
+  String get mixLoading => 'กำลังเลือกเพลง…';
+
+  @override
+  String get mixFailed => 'สร้างมิกซ์ไม่สำเร็จ ลองใหม่อีกครั้ง';
+
+  @override
+  String get mixRefresh => 'สร้างมิกซ์ใหม่';
+
+  @override
   String get searchUpper => 'ค้นหา';
 
   @override

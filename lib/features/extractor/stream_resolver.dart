@@ -3,13 +3,20 @@ import 'dart:math' as math;
 
 import '../../core/diagnostics/playback_diagnostics.dart';
 import '../search/domain/search_query_normalizer.dart';
+import 'artist_identity.dart';
 import 'models/media_track.dart';
 import 'models/resolved_stream.dart';
 import 'soundcloud/soundcloud_extractor.dart';
 import 'sources/music_source.dart';
 import 'sources/remote_resolver_source.dart';
+import 'sources/youtube_innertube.dart';
 import 'sources/youtube_music_source.dart';
 import 'spotify/spotify_catalog_service.dart';
+
+/// Loads the YouTube Music profile (browseId, top songs, releases) for an
+/// artist. Injectable so tests and offline flows can replace the network.
+typedef ArtistProfileLoader =
+    Future<InnertubeArtistProfile?> Function(String name, {String? browseId});
 
 class StreamResolver {
   /// How long the on-device YouTube resolve (InnerTube catalog, then the
@@ -19,6 +26,7 @@ class StreamResolver {
   final SoundCloudExtractor _scExtractor;
   final SpotifyCatalogService _spotifyCatalog;
   final List<MusicSource> _additionalSources;
+  final ArtistProfileLoader _artistProfileLoader;
   final Duration _searchTimeout;
   final Duration _resolveTimeout;
   final Map<String, List<MediaTrack>> _searchCache = {};
@@ -28,12 +36,15 @@ class StreamResolver {
     SoundCloudExtractor? scExtractor,
     SpotifyCatalogService? spotifyCatalog,
     List<MusicSource>? additionalSources,
+    ArtistProfileLoader? artistProfileLoader,
     this._searchTimeout = const Duration(seconds: 9),
     // Room for the YouTube client chain (7s cap per client) to try several
     // Innertube clients before the source is declared unavailable.
     this._resolveTimeout = const Duration(seconds: 20),
   }) : _scExtractor = scExtractor ?? SoundCloudExtractor(),
        _spotifyCatalog = spotifyCatalog ?? SpotifyCatalogService(),
+       _artistProfileLoader =
+           artistProfileLoader ?? YouTubeInnertube.fetchArtistProfile,
        _additionalSources =
            additionalSources ?? [YouTubeMusicSource(), RemoteResolverSource()];
 
@@ -226,6 +237,29 @@ class StreamResolver {
 
   /// Public variant information used by radio/import quality filters.
   static Set<String> variantTags(String rawTitle) => _variantTags(rawTitle);
+
+  static const Set<String> _junkVariantTags = {
+    'cover',
+    'speed',
+    'mashup',
+    'instrumental',
+    'demo',
+  };
+
+  static final RegExp _junkExtraPattern = RegExp(
+    r'\b(bootleg|re-?upload|full album|1 hour|10 hours)\b',
+  );
+
+  /// Filler versions that radio should never recommend: covers, sped-up /
+  /// slowed re-uploads, karaoke/instrumentals, demos and bootlegs.
+  static bool looksLikeJunkTitle(String rawTitle) {
+    if (_variantTags(rawTitle).any(_junkVariantTags.contains)) return true;
+    final lower = rawTitle.toLowerCase();
+    if (_junkExtraPattern.hasMatch(lower)) return true;
+    return lower.contains('кавер') ||
+        lower.contains('караоке') ||
+        RegExp(r'(?:^|\s)минус(?:\s|$)').hasMatch(lower);
+  }
 
   /// Drops the artist from the start or end of a title, the way SoundCloud
   /// uploads are often named ("The Neighbourhood - Sweater Weather").
@@ -682,71 +716,139 @@ class StreamResolver {
     return List.unmodifiable(output);
   }
 
+  /// Loads the YouTube Music profile for [artistName] (or an explicit channel
+  /// [browseId]). Swallows network errors; overridable in tests.
+  Future<InnertubeArtistProfile?> loadArtistProfile(
+    String artistName, {
+    String? browseId,
+  }) async {
+    try {
+      return await _artistProfileLoader(artistName, browseId: browseId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Resolves the canonical iTunes catalog for [artistName], using
+  /// [knownTitles] (YouTube Music top songs/releases) to pick the right
+  /// performer among same-named candidates. Overridable in tests.
+  Future<({String? artistId, List<MediaTrack> tracks})> loadArtistCatalog(
+    String artistName, {
+    int limit = 50,
+    Set<String> knownTitles = const {},
+  }) async {
+    try {
+      return await _spotifyCatalog.artistCatalog(
+        artistName,
+        limit: limit,
+        knownTitles: knownTitles,
+      );
+    } catch (_) {
+      return (artistId: null, tracks: const <MediaTrack>[]);
+    }
+  }
+
   /// Recordings by one artist for the artist screen: the structured catalog
-  /// discography merged with a multi-source text search. The search half
-  /// keeps its relevance order at the top, canonical album tracks follow.
-  /// Anything not actually by the wanted performer is dropped — text search
-  /// freely returns same-titled songs by someone else.
+  /// discography merged with the artist's YouTube Music profile and a
+  /// multi-source text search. Anything not actually by the wanted performer
+  /// is dropped — text search and catalog lookups freely return same-named
+  /// homonyms or songs that merely share the artist's name in their title.
+  ///
+  /// Identity is anchored per platform: the YouTube channel id ([browseId] or
+  /// the profile's browseId) for YouTube tracks and the canonical iTunes
+  /// artist id for catalog tracks. Both are used to veto same-named homonyms
+  /// while keeping the performer's own stylized credits and collabs.
   Future<List<MediaTrack>> artistTracks(
     String artistName, {
     int limit = 50,
+    String? browseId,
   }) async {
     final name = artistName.trim();
-    if (name.isEmpty || _disposed) return const [];
-    final results = await Future.wait([
-      _spotifyCatalog.artistTopSongs(name, limit: limit),
-      search(
-        query: name,
-        sources: {
-          TrackSource.spotify,
-          TrackSource.soundcloud,
-          ..._additionalSources.map((source) => source.source),
-        },
-      ),
-    ]);
+    if (name.isEmpty || limit <= 0 || _disposed) return const [];
+
+    final searchFuture = search(
+      query: name,
+      sources: {
+        TrackSource.spotify,
+        TrackSource.soundcloud,
+        ..._additionalSources.map((source) => source.source),
+      },
+    );
+    final explicitBrowseId = (browseId != null && browseId.trim().isNotEmpty)
+        ? browseId.trim()
+        : null;
+    final profile = await loadArtistProfile(name, browseId: explicitBrowseId);
     if (_disposed) return const [];
-    final discography = results[0];
-    final searched = results[1];
 
-    bool byArtist(MediaTrack track) {
-      final wanted = _artists(name);
-      final got = _artists(track.artist);
-      return wanted.any(
-        (w) => got.any((g) => _hasArtist(g, w) || _hasArtist(w, g)),
-      );
+    final profileBrowseId =
+        (profile != null && profile.browseId.trim().isNotEmpty)
+            ? profile.browseId.trim()
+            : null;
+    final ytId = explicitBrowseId ?? profileBrowseId;
+    final knownTitles = <String>{
+      for (final track in profile?.topSongs ?? const <MediaTrack>[])
+        ArtistIdentity.titleKey(track.title),
+      for (final release in profile?.albums ?? const <InnertubeArtistRelease>[])
+        ArtistIdentity.titleKey(release.title),
+      for (final release in profile?.singles ?? const <InnertubeArtistRelease>[])
+        ArtistIdentity.titleKey(release.title),
+    }..removeWhere((title) => title.isEmpty);
+
+    final catalog = await loadArtistCatalog(
+      name,
+      limit: limit,
+      knownTitles: knownTitles,
+    );
+    final searched = await searchFuture;
+    if (_disposed) return const [];
+    final itunesId = catalog.artistId;
+
+    bool belongs(MediaTrack track) {
+      switch (track.source) {
+        case TrackSource.youtubeMusic:
+          return ArtistIdentity.belongsTo(
+            track,
+            artistName: name,
+            platformArtistId: ytId,
+          );
+        case TrackSource.spotify:
+          return ArtistIdentity.belongsTo(
+            track,
+            artistName: name,
+            platformArtistId: itunesId,
+          );
+        default:
+          return ArtistIdentity.belongsTo(track, artistName: name);
+      }
     }
 
-    // Case-sensitive equality: the digit-loosening in [_hasArtist] exists so
-    // "madk1d" the performer matches the uploader "MADK1D", not so the page
-    // "madk1d" inherits the Japanese band MADKID's songs.
-    bool byExactArtist(MediaTrack track) {
-      final wanted = _artists(name.toLowerCase());
-      final got = _artists(track.artist.toLowerCase());
-      return wanted.any(
-        (w) => got.any((g) => _compact(_loose(g)) == _compact(_loose(w))),
-      );
+    String dedupKey(MediaTrack track) {
+      final tags = _variantTags(track.title).toList()..sort();
+      return '${ArtistIdentity.titleKey(track.title)}|${tags.join(',')}';
     }
-
-    String dedupKey(MediaTrack track) =>
-        '${_norm(track.title)}|${_loose(_norm(track.artist))}';
 
     final output = <MediaTrack>[];
     final seen = <String>{};
-    void addAll(Iterable<MediaTrack> list) {
+    void addAll(Iterable<MediaTrack> list, {bool trustSource = false}) {
       for (final track in list) {
-        if (!byArtist(track)) continue;
+        if (!trustSource && !belongs(track)) continue;
+        if (!trustSource &&
+            ArtistIdentity.isSelfTitled(track) &&
+            !knownTitles.contains(ArtistIdentity.titleKey(track.title))) {
+          continue;
+        }
         if (!seen.add(dedupKey(track))) continue;
         output.add(track);
       }
     }
 
-    // The typed discography anchors the list; loose search hits only fill in
-    // what iTunes doesn't carry. This keeps "madk1d" from dissolving into the
-    // band MADKID's catalog.
-    final exactSearched = searched.where(byExactArtist).toList();
-    addAll(discography);
-    addAll(exactSearched.isNotEmpty ? exactSearched : searched.where(byArtist));
-    return List.unmodifiable(output.take(limit));
+    // The canonical discography anchors the list; the artist's own channel
+    // top songs are authoritative as-is, and search hits only fill in what
+    // the structured sources don't carry.
+    addAll(catalog.tracks);
+    addAll(profile?.topSongs ?? const <MediaTrack>[], trustSource: true);
+    addAll(searched);
+    return List.unmodifiable(output.take(limit).toList());
   }
 
   /// Source-specific entries retain their identity. Only catalog entries are

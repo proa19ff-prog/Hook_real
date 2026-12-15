@@ -752,6 +752,72 @@ abstract class AppLocalizations {
   /// **'Chill'**
   String get mixChill;
 
+  /// No description provided for @mixSupermixDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your taste in one stream'**
+  String get mixSupermixDetail;
+
+  /// No description provided for @mixWeeklyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The week\'s best'**
+  String get mixWeeklyDetail;
+
+  /// No description provided for @mixThrowbackDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'2010s hits'**
+  String get mixThrowbackDetail;
+
+  /// No description provided for @mixEnergyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'For motion and the gym'**
+  String get mixEnergyDetail;
+
+  /// No description provided for @mixNightDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Phonk for night roads'**
+  String get mixNightDetail;
+
+  /// No description provided for @mixChillDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Lo-fi and calm'**
+  String get mixChillDetail;
+
+  /// No description provided for @mixPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get mixPlay;
+
+  /// No description provided for @mixNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get mixNowPlaying;
+
+  /// No description provided for @mixLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Picking tracks…'**
+  String get mixLoading;
+
+  /// No description provided for @mixFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t build the mix. Please try again.'**
+  String get mixFailed;
+
+  /// No description provided for @mixRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuild mixes'**
+  String get mixRefresh;
+
   /// No description provided for @searchUpper.
   ///
   /// In en, this message translates to:

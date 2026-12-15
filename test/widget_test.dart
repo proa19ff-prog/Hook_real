@@ -17,10 +17,7 @@ void main() {
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
           youtubeAvailabilityProvider.overrideWith((ref) async => true),
-      personalMixSeedProvider.overrideWith((ref) async => null),
-      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
-      personalMixSeedProvider.overrideWith((ref) async => null),
-      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
+          homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
         ],
         child: HookApp(),
       ),
@@ -44,8 +41,7 @@ void main() {
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
           youtubeAvailabilityProvider.overrideWith((ref) async => true),
-      personalMixSeedProvider.overrideWith((ref) async => null),
-      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
+          homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
         ],
         child: const HookApp(),
       ),
@@ -54,6 +50,7 @@ void main() {
 
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Search'), findsOneWidget);
+    expect(find.text('Mixes'), findsOneWidget);
     expect(find.text('Library'), findsOneWidget);
   });
 
@@ -71,8 +68,7 @@ void main() {
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
           youtubeAvailabilityProvider.overrideWith((ref) async => false),
-          personalMixSeedProvider.overrideWith((ref) async => null),
-      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
+          homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
         ],
         child: const HookApp(),
       ),

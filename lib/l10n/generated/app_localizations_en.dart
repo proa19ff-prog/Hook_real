@@ -373,6 +373,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixChill => 'Chill';
 
   @override
+  String get mixSupermixDetail => 'Your taste in one stream';
+
+  @override
+  String get mixWeeklyDetail => 'The week\'s best';
+
+  @override
+  String get mixThrowbackDetail => '2010s hits';
+
+  @override
+  String get mixEnergyDetail => 'For motion and the gym';
+
+  @override
+  String get mixNightDetail => 'Phonk for night roads';
+
+  @override
+  String get mixChillDetail => 'Lo-fi and calm';
+
+  @override
+  String get mixPlay => 'Play';
+
+  @override
+  String get mixNowPlaying => 'Playing';
+
+  @override
+  String get mixLoading => 'Picking tracks…';
+
+  @override
+  String get mixFailed => 'Couldn\'t build the mix. Please try again.';
+
+  @override
+  String get mixRefresh => 'Rebuild mixes';
+
+  @override
   String get searchUpper => 'SEARCH';
 
   @override

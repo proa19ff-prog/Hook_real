@@ -791,6 +791,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   context,
                   widget.theme,
                   entry.key,
+                  browseId: ytPrimaryArtistIdFor(sample, entry.key),
                   initialArtworkUrl: realPortrait ?? art,
                 ),
               );
@@ -906,6 +907,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 context,
                                 widget.theme,
                                 track.artist,
+                                artistId: ytArtistIdOf(track),
                               ),
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
@@ -1151,6 +1153,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     context,
                     widget.theme,
                     name,
+                    browseId: ytPrimaryArtistIdFor(artistTrack, name),
                     initialArtworkUrl: art,
                   ),
                 );

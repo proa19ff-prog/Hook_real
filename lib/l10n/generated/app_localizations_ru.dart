@@ -377,6 +377,39 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mixChill => 'Чилл';
 
   @override
+  String get mixSupermixDetail => 'Ваш вкус в одном потоке';
+
+  @override
+  String get mixWeeklyDetail => 'Лучшее за неделю';
+
+  @override
+  String get mixThrowbackDetail => 'Хиты 2010-х';
+
+  @override
+  String get mixEnergyDetail => 'Для движения и зала';
+
+  @override
+  String get mixNightDetail => 'Фонк и ночные трассы';
+
+  @override
+  String get mixChillDetail => 'Лоу-фай и спокойствие';
+
+  @override
+  String get mixPlay => 'Слушать';
+
+  @override
+  String get mixNowPlaying => 'Играет';
+
+  @override
+  String get mixLoading => 'Подбираем треки…';
+
+  @override
+  String get mixFailed => 'Не удалось собрать микс. Попробуйте ещё раз.';
+
+  @override
+  String get mixRefresh => 'Собрать заново';
+
+  @override
   String get searchUpper => 'ПОИСК';
 
   @override

@@ -470,6 +470,8 @@ class YouTubeInnertube {
 
   static final Map<String, InnertubeArtistSearchHit?> _artistHitCache = {};
   static final Map<String, InnertubeArtistProfile> _artistProfileCache = {};
+  static final Map<String, Future<InnertubeArtistProfile?>> _profileInFlight =
+      {};
   static final Map<String, InnertubeAlbumDetails> _albumCache = {};
   static final Map<String, Future<String?>> _avatarInFlight = {};
 
@@ -595,17 +597,41 @@ class YouTubeInnertube {
     String hl = 'ru',
     String gl = 'RU',
     Duration timeout = const Duration(seconds: 8),
-  }) async {
+  }) {
     final trimmed = artistName.trim();
     if (trimmed.isEmpty && (browseId == null || browseId.isEmpty)) {
-      return null;
+      return Future.value(null);
     }
     final cacheKey = (browseId != null && browseId.isNotEmpty)
         ? 'id:${browseId.trim()}|$hl'
         : 'name:${trimmed.toLowerCase()}|$hl';
     final cached = _artistProfileCache[cacheKey];
-    if (cached != null) return cached;
+    if (cached != null) return Future.value(cached);
+    // The screen and the resolver ask for the same artist at the same time;
+    // share one request instead of hitting YouTube Music twice.
+    final inFlight = _profileInFlight[cacheKey];
+    if (inFlight != null) return inFlight;
+    final future = _fetchArtistProfileUncached(
+      trimmed,
+      browseId: browseId,
+      hl: hl,
+      gl: gl,
+      timeout: timeout,
+    ).whenComplete(() => _profileInFlight.remove(cacheKey));
+    _profileInFlight[cacheKey] = future;
+    return future;
+  }
 
+  static Future<InnertubeArtistProfile?> _fetchArtistProfileUncached(
+    String trimmed, {
+    String? browseId,
+    String hl = 'ru',
+    String gl = 'RU',
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    final cacheKey = (browseId != null && browseId.isNotEmpty)
+        ? 'id:${browseId.trim()}|$hl'
+        : 'name:${trimmed.toLowerCase()}|$hl';
     final http = HttpClient()
       ..connectionTimeout = const Duration(seconds: 5)
       ..idleTimeout = const Duration(seconds: 5)
@@ -949,7 +975,11 @@ class YouTubeInnertube {
         for (final entry in shelf['contents'] as List) {
           final renderer = _at(entry, 'musicResponsiveListItemRenderer');
           if (renderer is Map) {
-            final track = _parseMusicItem(renderer, fallbackArtist: name);
+            final track = _parseMusicItem(
+              renderer,
+              fallbackArtist: name,
+              fallbackArtistId: browseId,
+            );
             if (track != null && seenSongs.add(track.id)) {
               topSongs.add(track);
             }
@@ -1222,9 +1252,54 @@ class YouTubeInnertube {
 
   static Object? _at(Object? node, String key) => node is Map ? node[key] : null;
 
+  static const _itemTypeMarkers = {
+    'song',
+    'video',
+    'single',
+    'ep',
+    'трек',
+    'видео',
+  };
+
+  /// Extracts the artist's YouTube channel id (`UC...`) from the subtitle
+  /// runs. YouTube Music attaches the artist's browse endpoint to the artist
+  /// runs before the first `•` separator, so two performers sharing a name
+  /// can still be told apart by channel.
+  static String? _artistBrowseIdFromRuns(Object? runs) {
+    if (runs is! List) return null;
+    final separator = RegExp(r'[•·]');
+    var started = false;
+    for (final run in runs) {
+      if (run is! Map) continue;
+      final text = run['text'];
+      if (text is String && separator.hasMatch(text)) {
+        if (started) break;
+        continue;
+      }
+      final label = (text is String ? text : '').trim().toLowerCase();
+      if (!started && _itemTypeMarkers.contains(label)) continue;
+      started = true;
+      final browse = _at(_at(run, 'navigationEndpoint'), 'browseEndpoint');
+      final id = _at(browse, 'browseId');
+      if (id is! String || id.isEmpty) continue;
+      final pageType = _at(
+        _at(
+          _at(browse, 'browseEndpointContextSupportedConfigs'),
+          'browseEndpointContextMusicConfig',
+        ),
+        'pageType',
+      );
+      if (pageType == 'MUSIC_PAGE_TYPE_ARTIST' || id.startsWith('UC')) {
+        return id;
+      }
+    }
+    return null;
+  }
+
   static MediaTrack? _parseMusicItem(
     Map renderer, {
     String? fallbackArtist,
+    String? fallbackArtistId,
     String? fallbackAlbum,
     String? fallbackArtworkUrl,
   }) {
@@ -1287,14 +1362,14 @@ class YouTubeInnertube {
     }
     if (duration > Duration.zero && duration.inSeconds < 45) return null;
     if (subParts.isNotEmpty &&
-        const {'song', 'video', 'single', 'ep', 'трек', 'видео'}
-            .contains(subParts.first.toLowerCase())) {
+        _itemTypeMarkers.contains(subParts.first.toLowerCase())) {
       subParts.removeAt(0);
     }
     final artist = subParts.isNotEmpty
         ? subParts.first
         : (fallbackArtist?.trim() ?? '');
     if (artist.isEmpty) return null;
+    final artistId = _artistBrowseIdFromRuns(subRuns) ?? fallbackArtistId;
     var album = subParts.length > 1 ? subParts[1] : null;
     if (album == null && cols.length > 3) {
       final col3 = _joinRuns(
@@ -1327,6 +1402,7 @@ class YouTubeInnertube {
       duration: duration,
       artworkUrl: artworkUrl,
       source: TrackSource.youtubeMusic,
+      artistId: (artistId != null && artistId.isNotEmpty) ? artistId : null,
     );
   }
 

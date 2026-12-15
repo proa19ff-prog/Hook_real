@@ -54,6 +54,9 @@ class _IdleAudioService extends Fake implements AudioPlayerService {
   bool get waveActive => false;
 
   @override
+  String? get playbackContext => null;
+
+  @override
   List<MediaTrack> get trackQueue => const [];
 
   @override
@@ -117,8 +120,7 @@ void main() {
           recommendationServiceProvider.overrideWithValue(
             recommendationService,
           ),
-          personalMixSeedProvider.overrideWith((ref) async => null),
-      homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
+          homeMixTracksLoaderProvider.overrideWithValue((mix) async => const []),
           ...overrides,
         ],
         child: MaterialApp(

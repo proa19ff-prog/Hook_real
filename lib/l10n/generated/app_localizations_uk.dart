@@ -378,6 +378,39 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mixChill => 'Чіл';
 
   @override
+  String get mixSupermixDetail => 'Ваш смак в одному потоці';
+
+  @override
+  String get mixWeeklyDetail => 'Найкраще за тиждень';
+
+  @override
+  String get mixThrowbackDetail => 'Хіти 2010-х';
+
+  @override
+  String get mixEnergyDetail => 'Для руху та залу';
+
+  @override
+  String get mixNightDetail => 'Фонк і нічні траси';
+
+  @override
+  String get mixChillDetail => 'Лоу-фай і спокій';
+
+  @override
+  String get mixPlay => 'Слухати';
+
+  @override
+  String get mixNowPlaying => 'Грає';
+
+  @override
+  String get mixLoading => 'Підбираємо треки…';
+
+  @override
+  String get mixFailed => 'Не вдалося зібрати мікс. Спробуйте ще раз.';
+
+  @override
+  String get mixRefresh => 'Зібрати заново';
+
+  @override
   String get searchUpper => 'ПОШУК';
 
   @override

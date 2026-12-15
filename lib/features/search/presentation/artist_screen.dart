@@ -14,10 +14,41 @@ import '../../artwork/artwork_service.dart';
 import '../../audio_player/presentation/mini_player.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
 import '../../audio_player/presentation/spotify_track_tile.dart';
+import '../../extractor/artist_identity.dart';
 import '../../extractor/models/media_track.dart';
 import '../../extractor/sources/youtube_innertube.dart';
+import '../../extractor/stream_resolver.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
+
+/// Only YouTube Music channel ids are valid artist browse ids; catalog ids
+/// (iTunes artistId) must never be sent to the YouTube profile loader.
+String? _ytBrowseId(String? raw) {
+  final id = (raw ?? '').trim();
+  return id.startsWith('UC') && id.length > 2 ? id : null;
+}
+
+/// YouTube Music channel id of the track's primary artist, when the track
+/// came from YouTube Music. Other sources carry different id namespaces, so
+/// their artist ids are never forwarded to the artist screen.
+String? ytArtistIdOf(MediaTrack? track) {
+  if (track == null || track.source != TrackSource.youtubeMusic) return null;
+  return _ytBrowseId(track.artistId);
+}
+
+/// Channel id for [artistName] taken from [track], but only when that name is
+/// the track's primary credit — YouTube artist runs carry the primary
+/// performer's channel id, not a guest's.
+String? ytPrimaryArtistIdFor(MediaTrack? track, String artistName) {
+  final id = ytArtistIdOf(track);
+  if (id == null) return null;
+  final credits = ArtistIdentity.credits(track!.artist);
+  if (credits.isEmpty) return null;
+  return ArtistIdentity.artistKey(credits.first) ==
+          ArtistIdentity.artistKey(artistName)
+      ? id
+      : null;
+}
 
 /// Pushes the artist page from any track tile, artist card, or sheet.
 void openArtistScreen(
@@ -34,7 +65,7 @@ void openArtistScreen(
       builder: (_) => ArtistScreen(
         theme: theme,
         artistName: name,
-        browseId: browseId,
+        browseId: _ytBrowseId(browseId),
         initialArtworkUrl: initialArtworkUrl,
       ),
     ),
@@ -44,15 +75,22 @@ void openArtistScreen(
 /// Opens the artist screen for [artistName]. If [artistName] contains
 /// multiple collaborators (e.g. "MadK1d и Villian"), presents a bottom sheet
 /// to pick the intended performer instead of combining them into one page.
+///
+/// [artistId] is the YouTube Music channel id of the primary credit, when
+/// known; it is forwarded only to that primary performer and ignored for the
+/// other collaborators.
 Future<void> showArtistPickerOrOpen(
   BuildContext context,
   HookTheme theme,
-  String artistName,
-) async {
+  String artistName, {
+  String? artistId,
+}) async {
   final artists = ArtworkService.splitArtists(artistName);
   if (artists.isEmpty) return;
+  final primaryKey = ArtistIdentity.artistKey(artists.first);
+  final primaryBrowseId = _ytBrowseId(artistId);
   if (artists.length == 1) {
-    openArtistScreen(context, theme, artists.first);
+    openArtistScreen(context, theme, artists.first, browseId: primaryBrowseId);
     return;
   }
 
@@ -121,7 +159,14 @@ Future<void> showArtistPickerOrOpen(
                 ),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  openArtistScreen(context, theme, name);
+                  openArtistScreen(
+                    context,
+                    theme,
+                    name,
+                    browseId: ArtistIdentity.artistKey(name) == primaryKey
+                        ? primaryBrowseId
+                        : null,
+                  );
                 },
               ),
           ],
@@ -146,6 +191,9 @@ class InteractiveArtistText extends StatefulWidget {
   final void Function(String artistName)? onArtistTap;
   final VoidCallback? onLongPress;
 
+  /// YouTube Music channel id of the primary credited performer, when known.
+  final String? artistId;
+
   const InteractiveArtistText({
     super.key,
     required this.artist,
@@ -156,6 +204,7 @@ class InteractiveArtistText extends StatefulWidget {
     this.overflow = TextOverflow.ellipsis,
     this.onArtistTap,
     this.onLongPress,
+    this.artistId,
   });
 
   @override
@@ -199,6 +248,7 @@ class _InteractiveArtistTextState extends State<InteractiveArtistText> {
     final spans = <InlineSpan>[];
     final matches = delimiterPattern.allMatches(text).toList();
     var lastIndex = 0;
+    var primarySpanPending = true;
 
     void addArtistSpan(String name) {
       final cleanName = name
@@ -210,13 +260,20 @@ class _InteractiveArtistTextState extends State<InteractiveArtistText> {
         spans.add(TextSpan(text: name));
         return;
       }
+      final isPrimary = primarySpanPending;
+      primarySpanPending = false;
       final recognizer = TapGestureRecognizer()
         ..onTap = () {
           HookHaptics.tap();
           if (widget.onArtistTap != null) {
             widget.onArtistTap!(cleanName);
           } else {
-            openArtistScreen(context, widget.theme, cleanName);
+            openArtistScreen(
+              context,
+              widget.theme,
+              cleanName,
+              browseId: isPrimary ? widget.artistId : null,
+            );
           }
         };
       _recognizers.add(recognizer);
@@ -251,7 +308,12 @@ class _InteractiveArtistTextState extends State<InteractiveArtistText> {
           () {
             final list = ArtworkService.splitArtists(widget.artist);
             if (list.length > 1) {
-              showArtistPickerOrOpen(context, widget.theme, widget.artist);
+              showArtistPickerOrOpen(
+                context,
+                widget.theme,
+                widget.artist,
+                artistId: widget.artistId,
+              );
             }
           },
       child: Text.rich(
@@ -602,19 +664,20 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
   }
 
   Future<void> _load() async {
+    final browseId = _ytBrowseId(widget.browseId);
     final resolverFuture = ref
         .read(streamResolverProvider)
-        .artistTracks(widget.artistName)
+        .artistTracks(widget.artistName, browseId: browseId)
         .catchError((_) {
           _failed = true;
           return <MediaTrack>[];
         });
 
     final profileFuture = (widget.profileLoader != null
-            ? widget.profileLoader!(widget.artistName, browseId: widget.browseId)
+            ? widget.profileLoader!(widget.artistName, browseId: browseId)
             : YouTubeInnertube.fetchArtistProfile(
                 widget.artistName,
-                browseId: widget.browseId,
+                browseId: browseId,
               ))
         .catchError((_) => null);
 
@@ -666,11 +729,33 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
   ) {
     if (primary.isEmpty) return secondary;
     if (secondary.isEmpty) return primary;
+    // Same recording can arrive from the channel profile and the catalog with
+    // different casing, brackets or credits; compare clean titles plus
+    // alternate-version tags, and only treat equal lengths (within metadata
+    // rounding) as the same recording so genuinely different cuts survive.
+    final seen = <({String base, int seconds})>[];
+    String baseOf(MediaTrack track) {
+      final tags = StreamResolver.variantTags(track.title).toList()..sort();
+      return '${ArtistIdentity.titleKey(track.title)}|${tags.join(',')}';
+    }
+
+    bool isDuplicate(MediaTrack track, String base) {
+      if (ArtistIdentity.titleKey(track.title).isEmpty) return false;
+      final seconds = track.duration.inSeconds;
+      for (final entry in seen) {
+        if (entry.base != base) continue;
+        if (entry.seconds <= 0 || seconds <= 0) return true;
+        if ((entry.seconds - seconds).abs() <= 8) return true;
+      }
+      return false;
+    }
+
     final out = <MediaTrack>[];
-    final seen = <String>{};
     for (final track in [...primary, ...secondary]) {
-      final key = track.title.trim().toLowerCase();
-      if (seen.add(key)) out.add(track);
+      final base = baseOf(track);
+      if (isDuplicate(track, base)) continue;
+      seen.add((base: base, seconds: track.duration.inSeconds));
+      out.add(track);
     }
     return List.unmodifiable(out);
   }

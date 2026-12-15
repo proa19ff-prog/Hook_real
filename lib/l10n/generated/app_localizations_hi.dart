@@ -368,6 +368,39 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mixChill => 'चिल';
 
   @override
+  String get mixSupermixDetail => 'आपकी पसंद, एक ही धारा में';
+
+  @override
+  String get mixWeeklyDetail => 'हफ़्ते का बेहतरीन';
+
+  @override
+  String get mixThrowbackDetail => '2010 के हिट्स';
+
+  @override
+  String get mixEnergyDetail => 'दौड़-भाग और जिम के लिए';
+
+  @override
+  String get mixNightDetail => 'रात की सड़कों के लिए फ़ॉन्क';
+
+  @override
+  String get mixChillDetail => 'लो-फ़ाई और सुकून';
+
+  @override
+  String get mixPlay => 'चलाएँ';
+
+  @override
+  String get mixNowPlaying => 'चल रहा है';
+
+  @override
+  String get mixLoading => 'ट्रैक चुने जा रहे हैं…';
+
+  @override
+  String get mixFailed => 'मिक्स नहीं बन सका। फिर से कोशिश करें।';
+
+  @override
+  String get mixRefresh => 'मिक्स फिर से बनाएँ';
+
+  @override
   String get searchUpper => 'खोज';
 
   @override

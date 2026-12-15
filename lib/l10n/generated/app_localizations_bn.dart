@@ -369,6 +369,39 @@ class AppLocalizationsBn extends AppLocalizations {
   String get mixChill => 'চিল';
 
   @override
+  String get mixSupermixDetail => 'এক ধারায় আপনার পছন্দ';
+
+  @override
+  String get mixWeeklyDetail => 'সপ্তাহের সেরা';
+
+  @override
+  String get mixThrowbackDetail => '২০১০-এর হিট';
+
+  @override
+  String get mixEnergyDetail => 'নড়াচড়া ও জিমের জন্য';
+
+  @override
+  String get mixNightDetail => 'রাতের রাস্তার জন্য ফঙ্ক';
+
+  @override
+  String get mixChillDetail => 'লো-ফাই ও শান্তি';
+
+  @override
+  String get mixPlay => 'চালান';
+
+  @override
+  String get mixNowPlaying => 'চলছে';
+
+  @override
+  String get mixLoading => 'ট্র্যাক বাছা হচ্ছে…';
+
+  @override
+  String get mixFailed => 'মিক্স তৈরি করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get mixRefresh => 'মিক্স আবার তৈরি করুন';
+
+  @override
   String get searchUpper => 'খোঁজ';
 
   @override

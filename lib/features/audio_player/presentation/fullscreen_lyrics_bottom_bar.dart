@@ -267,6 +267,7 @@ class _FullscreenLyricsBottomBarState
                           if (track != null)
                             InteractiveArtistText(
                               artist: track.artist,
+                              artistId: ytArtistIdOf(track),
                               theme: theme,
                               style: TextStyle(
                                 color: textSecondary,

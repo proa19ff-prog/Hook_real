@@ -12,6 +12,13 @@ abstract final class HookIcons {
   static const search = MingCuteIcons.mgc_search_2_line;
   static const library = MingCuteIcons.mgc_album_line;
   static const libraryShelf = MingCuteIcons.mgc_playlist_line;
+  static const mixes = MingCuteIcons.mgc_audio_tape_line;
+  static const mixSupermix = MingCuteIcons.mgc_magic_1_line;
+  static const mixWeekly = MingCuteIcons.mgc_award_line;
+  static const mixThrowback = MingCuteIcons.mgc_history_line;
+  static const mixEnergy = MingCuteIcons.mgc_fire_line;
+  static const mixNight = MingCuteIcons.mgc_moon_stars_line;
+  static const mixChill = MingCuteIcons.mgc_leaf_line;
   static const settings = MingCuteIcons.mgc_settings_3_line;
   static const palette = MingCuteIcons.mgc_palette_line;
   static const stats = MingCuteIcons.mgc_chart_bar_line;

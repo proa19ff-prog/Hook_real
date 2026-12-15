@@ -371,6 +371,39 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mixChill => 'Sakin';
 
   @override
+  String get mixSupermixDetail => 'Tek akışta zevkin';
+
+  @override
+  String get mixWeeklyDetail => 'Haftanın en iyileri';
+
+  @override
+  String get mixThrowbackDetail => '2010\'ların hitleri';
+
+  @override
+  String get mixEnergyDetail => 'Hareket ve spor salonu için';
+
+  @override
+  String get mixNightDetail => 'Gece yolları için phonk';
+
+  @override
+  String get mixChillDetail => 'Lo-fi ve sakinlik';
+
+  @override
+  String get mixPlay => 'Çal';
+
+  @override
+  String get mixNowPlaying => 'Çalıyor';
+
+  @override
+  String get mixLoading => 'Parçalar seçiliyor…';
+
+  @override
+  String get mixFailed => 'Miks oluşturulamadı. Tekrar dene.';
+
+  @override
+  String get mixRefresh => 'Miksleri yenile';
+
+  @override
   String get searchUpper => 'ARA';
 
   @override

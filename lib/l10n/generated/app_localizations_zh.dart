@@ -347,6 +347,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mixChill => '轻松惬意';
 
   @override
+  String get mixSupermixDetail => '你的口味，汇聚一流';
+
+  @override
+  String get mixWeeklyDetail => '本周精选';
+
+  @override
+  String get mixThrowbackDetail => '2010 年代金曲';
+
+  @override
+  String get mixEnergyDetail => '运动健身优选';
+
+  @override
+  String get mixNightDetail => '夜间公路 Phonk';
+
+  @override
+  String get mixChillDetail => 'Lo-fi 与宁静';
+
+  @override
+  String get mixPlay => '播放';
+
+  @override
+  String get mixNowPlaying => '播放中';
+
+  @override
+  String get mixLoading => '正在挑选歌曲…';
+
+  @override
+  String get mixFailed => '无法生成精选，请重试。';
+
+  @override
+  String get mixRefresh => '重新生成精选';
+
+  @override
   String get searchUpper => '搜索';
 
   @override

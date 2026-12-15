@@ -354,6 +354,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mixChill => '칠';
 
   @override
+  String get mixSupermixDetail => '당신의 취향을 한 흐름으로';
+
+  @override
+  String get mixWeeklyDetail => '이번 주 베스트';
+
+  @override
+  String get mixThrowbackDetail => '2010년대 히트곡';
+
+  @override
+  String get mixEnergyDetail => '운동과 헬스를 위해';
+
+  @override
+  String get mixNightDetail => '밤길을 위한 폰크';
+
+  @override
+  String get mixChillDetail => '로파이와 휴식';
+
+  @override
+  String get mixPlay => '재생';
+
+  @override
+  String get mixNowPlaying => '재생 중';
+
+  @override
+  String get mixLoading => '곡을 고르는 중…';
+
+  @override
+  String get mixFailed => '믹스를 만들지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get mixRefresh => '믹스 다시 만들기';
+
+  @override
   String get searchUpper => '검색';
 
   @override

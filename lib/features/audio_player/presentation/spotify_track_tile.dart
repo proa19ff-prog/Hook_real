@@ -186,6 +186,7 @@ class SpotifyTrackTile extends ConsumerWidget {
                       if (artistTappable)
                         InteractiveArtistText(
                           artist: track.artist,
+                          artistId: ytArtistIdOf(track),
                           theme: theme,
                           rest: subtitleRest,
                           style: subtitleStyle,
@@ -346,6 +347,7 @@ Future<void> showSpotifyTrackActions(
                                       context,
                                       theme,
                                       track.artist,
+                                      artistId: ytArtistIdOf(track),
                                     ))
                             .call();
                       },
@@ -482,6 +484,7 @@ Future<void> showSpotifyTrackActions(
                                   context,
                                   theme,
                                   track.artist,
+                                  artistId: ytArtistIdOf(track),
                                 ))
                         .call();
                   },

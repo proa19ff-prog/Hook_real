@@ -40,6 +40,8 @@ class _Audio extends Fake implements AudioPlayerService {
   int toggles = 0;
   List<MediaTrack> tracks = const [];
   @override
+  String? get playbackContext => null;
+  @override
   List<MediaTrack> get trackQueue => tracks;
   @override
   Stream<int> get queueChanges => const Stream.empty();

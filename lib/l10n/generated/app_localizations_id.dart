@@ -372,6 +372,39 @@ class AppLocalizationsId extends AppLocalizations {
   String get mixChill => 'Santai';
 
   @override
+  String get mixSupermixDetail => 'Selera musikmu dalam satu aliran';
+
+  @override
+  String get mixWeeklyDetail => 'Terbaik minggu ini';
+
+  @override
+  String get mixThrowbackDetail => 'Hit 2010-an';
+
+  @override
+  String get mixEnergyDetail => 'Untuk gerak dan gym';
+
+  @override
+  String get mixNightDetail => 'Phonk untuk jalan malam';
+
+  @override
+  String get mixChillDetail => 'Lo-fi dan tenang';
+
+  @override
+  String get mixPlay => 'Putar';
+
+  @override
+  String get mixNowPlaying => 'Sedang diputar';
+
+  @override
+  String get mixLoading => 'Memilih trek…';
+
+  @override
+  String get mixFailed => 'Gagal membuat mix. Coba lagi.';
+
+  @override
+  String get mixRefresh => 'Buat ulang mix';
+
+  @override
   String get searchUpper => 'CARI';
 
   @override

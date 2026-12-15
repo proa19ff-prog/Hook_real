@@ -36,6 +36,11 @@ class MediaTrack {
   /// Only used to rank otherwise relevant recordings, never to infer identity.
   final int playbackCount;
 
+  /// Platform-scoped identifier of the artist (iTunes artistId, YouTube
+  /// browseId, ...). Null when the source doesn't expose one. Used to tell
+  /// two different performers that happen to share a name apart.
+  final String? artistId;
+
   const MediaTrack({
     required this.id,
     required this.title,
@@ -47,6 +52,7 @@ class MediaTrack {
     this.streamUrl,
     this.isCached = false,
     this.playbackCount = 0,
+    this.artistId,
   });
 
   MediaTrack copyWith({
@@ -60,6 +66,7 @@ class MediaTrack {
     String? streamUrl,
     bool? isCached,
     int? playbackCount,
+    String? artistId,
   }) {
     return MediaTrack(
       id: id ?? this.id,
@@ -72,6 +79,7 @@ class MediaTrack {
       streamUrl: streamUrl ?? this.streamUrl,
       isCached: isCached ?? this.isCached,
       playbackCount: playbackCount ?? this.playbackCount,
+      artistId: artistId ?? this.artistId,
     );
   }
 
@@ -87,6 +95,7 @@ class MediaTrack {
       'streamUrl': streamUrl,
       'isCached': isCached,
       if (playbackCount > 0) 'playbackCount': playbackCount,
+      if (artistId != null) 'artistId': artistId,
     };
   }
 
@@ -114,6 +123,7 @@ class MediaTrack {
               (json['playbackCount'] as num) > 0
           ? (json['playbackCount'] as num).toInt()
           : 0,
+      artistId: json['artistId'] as String?,
     );
   }
 

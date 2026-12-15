@@ -341,6 +341,7 @@ class _TrackBlock extends StatelessWidget {
                     else
                       InteractiveArtistText(
                         artist: track.artist,
+                        artistId: ytArtistIdOf(track),
                         rest: track.source.labelFor(strings),
                         theme: theme,
                         style: TextStyle(

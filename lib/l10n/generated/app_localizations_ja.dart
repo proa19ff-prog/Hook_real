@@ -357,6 +357,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mixChill => 'チル';
 
   @override
+  String get mixSupermixDetail => 'あなたの好みをひとつの流れに';
+
+  @override
+  String get mixWeeklyDetail => '今週のベスト';
+
+  @override
+  String get mixThrowbackDetail => '2010年代のヒット';
+
+  @override
+  String get mixEnergyDetail => '運動とジムに';
+
+  @override
+  String get mixNightDetail => '夜の道にフォンク';
+
+  @override
+  String get mixChillDetail => 'ローファイとやすらぎ';
+
+  @override
+  String get mixPlay => '再生';
+
+  @override
+  String get mixNowPlaying => '再生中';
+
+  @override
+  String get mixLoading => '曲を選んでいます…';
+
+  @override
+  String get mixFailed => 'ミックスを作成できませんでした。もう一度お試しください。';
+
+  @override
+  String get mixRefresh => 'ミックスを作り直す';
+
+  @override
   String get searchUpper => '検索';
 
   @override

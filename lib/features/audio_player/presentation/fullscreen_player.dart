@@ -653,6 +653,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                           context,
                                           widget.theme,
                                           track.artist,
+                                          artistId: ytArtistIdOf(track),
                                         );
                                       }
                                       if (value == 'queue') _showQueueSheet();
@@ -777,6 +778,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                               Flexible(
                                                 child: InteractiveArtistText(
                                                   artist: track.artist,
+                                                  artistId: ytArtistIdOf(track),
                                                   theme: widget.theme,
                                                   style: TextStyle(
                                                     color: muted,

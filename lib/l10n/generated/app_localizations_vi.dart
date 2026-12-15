@@ -367,6 +367,39 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mixChill => 'Thư giãn';
 
   @override
+  String get mixSupermixDetail => 'Gu nhạc của bạn trong một luồng';
+
+  @override
+  String get mixWeeklyDetail => 'Hay nhất tuần này';
+
+  @override
+  String get mixThrowbackDetail => 'Hit thập niên 2010';
+
+  @override
+  String get mixEnergyDetail => 'Cho vận động và phòng gym';
+
+  @override
+  String get mixNightDetail => 'Phonk cho đường đêm';
+
+  @override
+  String get mixChillDetail => 'Lo-fi và thư giãn';
+
+  @override
+  String get mixPlay => 'Phát';
+
+  @override
+  String get mixNowPlaying => 'Đang phát';
+
+  @override
+  String get mixLoading => 'Đang chọn bài…';
+
+  @override
+  String get mixFailed => 'Không thể tạo mix. Hãy thử lại.';
+
+  @override
+  String get mixRefresh => 'Tạo lại mix';
+
+  @override
   String get searchUpper => 'TÌM KIẾM';
 
   @override
