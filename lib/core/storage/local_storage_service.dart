@@ -95,6 +95,14 @@ class LocalStorageService {
     _notify('background_prefetch');
   }
 
+  /// Denser track rows on every list. Off by default: the regular rhythm is
+  /// the design default, compact is for people who want more songs on screen.
+  bool getCompactLists() => _prefs.getBool('hook_compact_lists') ?? false;
+  Future<void> saveCompactLists(bool enabled) async {
+    await _prefs.setBool('hook_compact_lists', enabled);
+    _notify('compact_lists');
+  }
+
   // --- ONBOARDING ---
   bool getOnboardingDone() => _prefs.getBool('hook_onboarding_done') ?? false;
   Future<void> saveOnboardingDone() =>
@@ -296,6 +304,14 @@ class LocalStorageService {
 
   Future<void> clearHistory() async {
     await _prefs.remove(_historyKey);
+    _notify('history');
+  }
+
+  Future<void> removeFromHistory(MediaTrack track) async {
+    final history = getHistory()
+      ..removeWhere((t) => t.id == track.id && t.source == track.source);
+    final serialized = history.map((t) => jsonEncode(t.toJson())).toList();
+    await _prefs.setStringList(_historyKey, serialized);
     _notify('history');
   }
 

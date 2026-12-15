@@ -450,6 +450,95 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('swiping the hidden player up brings the controls back', (
+    tester,
+  ) async {
+    await mountApp(
+      tester,
+      FullscreenPlayer(theme: HookTheme.fromJson({})),
+    );
+    final toggle = find.byKey(const ValueKey('player-lyrics-toggle'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await hide(tester);
+    expect(size(tester, 'player-bottom-chrome'), 0);
+    expect(
+      find.byKey(const ValueKey('player-restore-controls')),
+      findsOneWidget,
+    );
+
+    await tester.drag(find.byType(FullscreenPlayer), const Offset(0, -180));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byType(FullscreenPlayer), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('player-restore-controls')),
+      findsNothing,
+    );
+    expect(size(tester, 'player-bottom-chrome'), greaterThan(0));
+    expect(size(tester, 'player-top-chrome'), greaterThan(0));
+
+    // With controls already visible an upward pull changes nothing.
+    await tester.drag(find.byType(FullscreenPlayer), const Offset(0, -180));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byType(FullscreenPlayer), findsOneWidget);
+    expect(size(tester, 'player-bottom-chrome'), greaterThan(0));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(size(tester, 'player-bottom-chrome'), 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('pull-up still restores when short lyrics cannot scroll', (
+    tester,
+  ) async {
+    await mountApp(
+      tester,
+      FullscreenPlayer(theme: HookTheme.fromJson({})),
+      lyrics: const LyricsResult(
+        isRealSync: true,
+        lines: [
+          LyricLine(
+            text: 'Первая строка',
+            startTime: Duration.zero,
+            endTime: Duration(seconds: 30),
+          ),
+          LyricLine(
+            text: 'Вторая строка',
+            startTime: Duration(seconds: 30),
+            endTime: Duration(seconds: 60),
+          ),
+        ],
+      ),
+    );
+    final toggle = find.byKey(const ValueKey('player-lyrics-toggle'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await hide(tester);
+    expect(size(tester, 'player-bottom-chrome'), 0);
+    expect(
+      find.byKey(const ValueKey('player-restore-controls')),
+      findsOneWidget,
+    );
+
+    await tester.drag(find.byType(FullscreenPlayer), const Offset(0, -180));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(
+      find.byKey(const ValueKey('player-restore-controls')),
+      findsNothing,
+    );
+    expect(size(tester, 'player-bottom-chrome'), greaterThan(0));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'home gear opens general settings and switch works at large text',
     (tester) async {

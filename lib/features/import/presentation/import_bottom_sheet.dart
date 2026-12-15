@@ -35,6 +35,7 @@ class ImportBottomSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (context) =>
           ImportBottomSheet(theme: theme, initialCollection: initialCollection),

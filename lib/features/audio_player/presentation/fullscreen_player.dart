@@ -28,6 +28,11 @@ import 'spotify_track_tile.dart';
 import 'swipe_track_transition.dart';
 import 'track_downloads_provider.dart';
 
+/// Shared Hero tag linking the mini-player thumbnail and the fullscreen
+/// artwork card so the cover glides between the two surfaces.
+String playerArtworkHeroTag(MediaTrack track) =>
+    'now-playing-artwork-${track.source.name}:${track.id}';
+
 class FullscreenPlayer extends ConsumerStatefulWidget {
   final HookTheme theme;
   const FullscreenPlayer({
@@ -44,7 +49,8 @@ class FullscreenPlayer extends ConsumerStatefulWidget {
   ConsumerState<FullscreenPlayer> createState() => _FullscreenPlayerState();
 }
 
-class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
+class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer>
+    with SingleTickerProviderStateMixin {
   late bool _showLyrics = widget.initialLyrics;
   bool _lyricsFullscreen = false;
   bool _isChangingTrack = false;
@@ -52,6 +58,129 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
   final Set<String> _recentRandomKeys = <String>{};
   String? _refreshedDownloadKey;
   final _trackTransitionKey = GlobalKey<SwipeTrackTransitionState>();
+  double _sheetDrag = 0;
+  static const double _maxUpDrag = 200;
+  bool _chromeHidden = false;
+  VoidCallback? _restoreChrome;
+  bool _dragRevealed = false;
+  late final AnimationController _sheetSnap = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 230),
+  );
+  Animation<double>? _sheetSnapAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetSnap.addListener(() {
+      final animation = _sheetSnapAnimation;
+      if (animation == null || !mounted) return;
+      setState(() => _sheetDrag = animation.value);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sheetSnap.dispose();
+    super.dispose();
+  }
+
+  void _onSheetDragStart(DragStartDetails _) {
+    _sheetSnap.stop();
+    _dragRevealed = false;
+  }
+
+  void _onSheetDragUpdate(DragUpdateDetails details) {
+    final canReveal =
+        (_chromeHidden && _restoreChrome != null) || _dragRevealed;
+    final minDrag = canReveal ? -_maxUpDrag : 0.0;
+    final next = (_sheetDrag + details.delta.dy)
+        .clamp(minDrag, 640.0)
+        .toDouble();
+    // Pulling up over hidden controls brings the bar back mid-gesture,
+    // even when the lyrics fit on screen and never scroll.
+    if (next < -24 &&
+        !_dragRevealed &&
+        _chromeHidden &&
+        _restoreChrome != null) {
+      _dragRevealed = true;
+      HookHaptics.tap();
+      _restoreChrome!.call();
+    }
+    setState(() => _sheetDrag = next);
+  }
+
+  void _onSheetDragEnd(DragEndDetails details) {
+    final height = MediaQuery.sizeOf(context).height;
+    final velocity = details.primaryVelocity ?? 0;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final revealed = _dragRevealed;
+    _dragRevealed = false;
+    if (_sheetDrag < 0) {
+      if (!revealed &&
+          _chromeHidden &&
+          _restoreChrome != null &&
+          (_sheetDrag < -40 || velocity < -400)) {
+        HookHaptics.tap();
+        _restoreChrome!.call();
+      }
+      _snapSheetBack(reduceMotion);
+      return;
+    }
+    final dismiss = _sheetDrag > height * 0.14 || velocity > 900;
+    if (dismiss) {
+      HookHaptics.tap();
+      if (reduceMotion) setState(() => _sheetDrag = 0);
+      Navigator.of(context).pop();
+      return;
+    }
+    if (_sheetDrag == 0) return;
+    _snapSheetBack(reduceMotion);
+  }
+
+  /// Scrolling the lyrics upward while the controls are hidden counts as
+  /// leaving the immersive mode: the bottom bar slides back in.
+  bool _onLyricsScroll(
+    ScrollNotification notification,
+    bool hidden,
+    VoidCallback restore,
+  ) {
+    if (!hidden) return false;
+    final bool pulledUp;
+    if (notification is ScrollUpdateNotification) {
+      pulledUp =
+          notification.dragDetails != null &&
+          (notification.scrollDelta ?? 0) > 0;
+    } else if (notification is OverscrollNotification) {
+      pulledUp =
+          notification.dragDetails != null && notification.overscroll > 0;
+    } else {
+      return false;
+    }
+    if (pulledUp) {
+      HookHaptics.tap();
+      restore();
+    }
+    return false;
+  }
+
+  void _snapSheetBack(bool reduceMotion) {
+    if (reduceMotion) {
+      setState(() => _sheetDrag = 0);
+      return;
+    }
+    final animation = Tween<double>(begin: _sheetDrag, end: 0).animate(
+      CurvedAnimation(parent: _sheetSnap, curve: Curves.easeOutCubic),
+    );
+    _sheetSnapAnimation = animation;
+    _sheetSnap.reset();
+    _sheetSnap.forward().then((_) {
+      if (!mounted) return;
+      if (identical(_sheetSnapAnimation, animation)) {
+        setState(() => _sheetDrag = 0);
+      }
+    });
+  }
 
   String _trackKey(MediaTrack? track) =>
       track == null ? 'empty' : '${track.source.name}:${track.id}';
@@ -372,34 +501,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
     final isDownloading = dlState?.status == TrackDownloadStatus.downloading;
     final isDownloaded = dlState?.status == TrackDownloadStatus.downloaded;
     final isFailed = dlState?.status == TrackDownloadStatus.failed;
-    // Announce the outcome once per state change, outside the sheet.
-    ref.listen(
-      trackDownloadsProvider.select(
-        (downloads) => track == null
-            ? null
-            : downloads[TrackDownloadsNotifier.keyOf(track)]?.status,
-      ),
-      (previous, next) {
-        if (track == null || !context.mounted) return;
-        if (next == TrackDownloadStatus.downloaded &&
-            previous != TrackDownloadStatus.downloaded) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(strings.downloadSavedOffline),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        } else if (next == TrackDownloadStatus.failed &&
-            previous != TrackDownloadStatus.failed) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(strings.downloadFailed),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      },
-    );
+    final downloadProgress = dlState?.progress ?? 0;
 
     final isFavorite =
         track != null &&
@@ -414,15 +516,13 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
             ? strings.selectingSource
             : track.source.labelFor(strings));
 
-    return PopScope(
-      canPop: !_lyricsFullscreen,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _lyricsFullscreen) {
-          setState(() => _lyricsFullscreen = false);
-        }
-      },
-      child: Scaffold(
-        body: DynamicShaderBackground(
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final sheetProgress = screenHeight <= 0
+        ? 0.0
+        : (_sheetDrag / (screenHeight * 0.35)).clamp(0.0, 1.0);
+    Widget sheet = Scaffold(
+      backgroundColor: Colors.transparent,
+      body: DynamicShaderBackground(
           theme: widget.theme,
           artworkUrl: track?.artworkUrl,
           flowSpeed: isPlaying ? 1.0 : 0.16,
@@ -452,8 +552,14 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                             !lyrics.isEmpty,
                         enabled: autoHide,
                         trackKey: _trackKey(track),
-                        builder: (context, hidden, restore) => Stack(
-                          fit: StackFit.expand,
+                        builder: (context, hidden, restore) {
+                          _chromeHidden = hidden;
+                          _restoreChrome = restore;
+                          return NotificationListener<ScrollNotification>(
+                            onNotification: (notification) =>
+                                _onLyricsScroll(notification, hidden, restore),
+                            child: Stack(
+                            fit: StackFit.expand,
               children: [
                 Center(
                   child: LayoutBuilder(
@@ -519,15 +625,18 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                     scaleDown: 0.98,
                                     enableHaptic: true,
                                     onTap: player.togglePlayPause,
-                                    child: TrackArtwork(
-                                      url: track!.artworkUrl,
-                                      artist: track.artist,
-                                      title: track.title,
-                                      duration: track.duration,
-                                      size: size,
-                                      borderRadius: BorderRadius.circular(22),
-                                      placeholderColor: colors.surface,
-                                      iconColor: colors.textSecondary,
+                                    child: Hero(
+                                      tag: playerArtworkHeroTag(track!),
+                                      child: TrackArtwork(
+                                        url: track.artworkUrl,
+                                        artist: track.artist,
+                                        title: track.title,
+                                        duration: track.duration,
+                                        size: size,
+                                        borderRadius: BorderRadius.circular(22),
+                                        placeholderColor: colors.surface,
+                                        iconColor: colors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -575,8 +684,13 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                     ),
                                   ),
                                   HookGlassCircleButton(
-                                    tooltip: isDownloaded
+                                    tooltip: isDownloading
+                                        ? '${strings.downloading} '
+                                              '${(downloadProgress * 100).round()}%'
+                                        : isDownloaded
                                         ? strings.removeDownload
+                                        : isFailed
+                                        ? strings.retryDownload
                                         : strings.download,
                                     onPressed: track == null || isDownloading
                                         ? null
@@ -602,9 +716,7 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                               notifier.download(track);
                                             }
                                           },
-                                    icon: isDownloading
-                                        ? HookIcons.download
-                                        : isDownloaded
+                                    icon: isDownloaded
                                         ? HookIcons.downloadDone
                                         : HookIcons.download,
                                     color: isDownloaded
@@ -615,6 +727,21 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                                     isLightBackdrop: isLight,
                                     diameter: 40,
                                     iconSize: 19,
+                                    child: isDownloading
+                                        ? SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              value: downloadProgress > 0
+                                                  ? downloadProgress
+                                                  : null,
+                                              strokeWidth: 2.2,
+                                              color: colors.accent,
+                                              backgroundColor: colors.accent
+                                                  .withValues(alpha: 0.22),
+                                            ),
+                                          )
+                                        : null,
                                   ),
                                   PopupMenuButton<String>(
                                     tooltip: strings.moreActions,
@@ -1179,13 +1306,42 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer> {
                   ),
               ],
             ),
-          ),
+                          );
+                        },
+                      ),
         ),
       ),
     ),
   ),
-),
 );
+    if (_sheetDrag > 0) {
+      sheet = Transform.translate(
+        offset: Offset(0, _sheetDrag * 0.18),
+        child: Transform.scale(
+          scale: 1 - 0.22 * sheetProgress,
+          alignment: Alignment.topCenter,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24 * sheetProgress),
+            child: sheet,
+          ),
+        ),
+      );
+    }
+    return PopScope(
+      canPop: !_lyricsFullscreen,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _lyricsFullscreen) {
+          setState(() => _lyricsFullscreen = false);
+        }
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragStart: _lyricsFullscreen ? null : _onSheetDragStart,
+        onVerticalDragUpdate: _lyricsFullscreen ? null : _onSheetDragUpdate,
+        onVerticalDragEnd: _lyricsFullscreen ? null : _onSheetDragEnd,
+        child: sheet,
+      ),
+    );
   }
 }
 

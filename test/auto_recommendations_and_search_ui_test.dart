@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -209,5 +210,79 @@ void main() {
         expect(find.byKey(const ValueKey('home-wave-button')), findsOneWidget);
       },
     );
+  });
+
+  group('HomeScreen personal sections', () {
+    Future<void> settleHome(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    testWidgets('newcomer sees getting-started actions on an empty library', (
+      tester,
+    ) async {
+      await pumpScreen(tester, HomeScreen(theme: theme, onOpenSearch: () {}));
+      await settleHome(tester);
+
+      expect(find.byKey(const ValueKey('home-getting-started')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-start-search')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-start-import')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-start-random')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-artists-strip')), findsNothing);
+      expect(find.byKey(const ValueKey('home-playlists-strip')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('playlists strip replaces getting started once a playlist exists', (
+      tester,
+    ) async {
+      await storage.savePlaylist('Мой микс', [_track('p1')]);
+      await pumpScreen(tester, HomeScreen(theme: theme, onOpenSearch: () {}));
+      await settleHome(tester);
+
+      expect(find.byKey(const ValueKey('home-getting-started')), findsNothing);
+      expect(find.byKey(const ValueKey('home-playlists-strip')), findsOneWidget);
+      expect(find.text('Мой микс'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('artists strip derives entries from favorites and history', (
+      tester,
+    ) async {
+      // Tall viewport so every home section is laid out without scrolling.
+      tester.view.physicalSize = const Size(420, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await storage.toggleFavorite(
+        _track('a1', artist: 'Villian', title: 'Track'),
+      );
+      await pumpScreen(tester, HomeScreen(theme: theme, onOpenSearch: () {}));
+      await settleHome(tester);
+
+      expect(find.byKey(const ValueKey('home-artists-strip')), findsOneWidget);
+      expect(find.text('Ваши артисты'), findsOneWidget);
+      expect(find.text('Villian'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('continue card appears from a fresh local resume snapshot', (
+      tester,
+    ) async {
+      final track = _track('c1', title: 'Continue');
+      await storage.saveResumeState({
+        'track': track.toJson(),
+        'positionMs': 45000,
+        'device': Platform.localHostname,
+        'at': DateTime.now().millisecondsSinceEpoch,
+      });
+      await pumpScreen(tester, HomeScreen(theme: theme, onOpenSearch: () {}));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byKey(const ValueKey('home-continue-card')), findsOneWidget);
+      expect(find.text('Продолжить слушать'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

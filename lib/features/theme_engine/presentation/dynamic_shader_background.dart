@@ -63,7 +63,7 @@ class DynamicShaderBackground extends StatefulWidget {
 }
 
 class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // Subtle ambient drift needs far fewer shader passes on mobile GPUs.
   static Duration get _frameInterval => (Platform.isAndroid || Platform.isIOS)
       ? const Duration(milliseconds: 80)
@@ -77,6 +77,9 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   bool _shaderLoadFailed = false;
   String? _paletteUrl;
   bool _isLightBackground = false;
+  bool _appResumed = true;
+  _MeshShaderPainter? _meshPainter;
+  _AuroraFlowPainter? _auroraPainter;
 
   Color _c1 = const Color(0xFF6C5CE7);
   Color _c2 = const Color(0xFFA29BFE);
@@ -86,9 +89,18 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick);
     _loadShader();
     _updatePalette();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed == _appResumed) return;
+    _appResumed = resumed;
+    _updateMotion();
   }
 
   @override
@@ -98,7 +110,12 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   }
 
   void _updateMotion() {
-    final animate = TickerMode.valuesOf(context).enabled &&
+    // Skip animation entirely while another route covers this screen so the
+    // hidden shader doesn't keep drawing frames behind the fullscreen player.
+    final routeVisible = ModalRoute.of(context)?.isCurrent ?? true;
+    final animate = _appResumed &&
+        routeVisible &&
+        TickerMode.valuesOf(context).enabled &&
         !MediaQuery.disableAnimationsOf(context) &&
         widget.theme.styling.shaderMeshEnabled;
     if (animate && !_ticker.isActive) {
@@ -239,6 +256,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _time.dispose();
     super.dispose();
@@ -248,26 +266,40 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   Widget build(BuildContext context) {
     final Widget background;
     if (_shaderActive) {
-      background = CustomPaint(
-        painter: _MeshShaderPainter(
+      final cached = _meshPainter;
+      if (cached == null ||
+          cached.program != _program ||
+          cached.c1 != _c1 ||
+          cached.c2 != _c2 ||
+          cached.c3 != _c3 ||
+          cached.c4 != _c4) {
+        _meshPainter = _MeshShaderPainter(
           program: _program!,
           time: _time,
           c1: _c1,
           c2: _c2,
           c3: _c3,
           c4: _c4,
-        ),
-      );
+        );
+      }
+      background = CustomPaint(painter: _meshPainter);
     } else {
-      background = CustomPaint(
-        painter: _AuroraFlowPainter(
+      final bg = widget.theme.colors.background;
+      final cached = _auroraPainter;
+      if (cached == null ||
+          cached.c1 != _c1 ||
+          cached.c2 != _c2 ||
+          cached.c3 != _c3 ||
+          cached.bg != bg) {
+        _auroraPainter = _AuroraFlowPainter(
           time: _time,
           c1: _c1,
           c2: _c2,
           c3: _c3,
-          bg: widget.theme.colors.background,
-        ),
-      );
+          bg: bg,
+        );
+      }
+      background = CustomPaint(painter: _auroraPainter);
     }
 
     final isLight = _isLightBackground;
@@ -388,7 +420,10 @@ class _AuroraFlowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AuroraFlowPainter oldDelegate) =>
-      oldDelegate.c1 != c1 || oldDelegate.c2 != c2 || oldDelegate.bg != bg;
+      oldDelegate.c1 != c1 ||
+      oldDelegate.c2 != c2 ||
+      oldDelegate.c3 != c3 ||
+      oldDelegate.bg != bg;
 }
 
 class _MeshShaderPainter extends CustomPainter {

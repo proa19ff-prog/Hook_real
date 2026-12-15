@@ -15,6 +15,8 @@ import 'core/ui/hook_tokens.dart';
 import 'features/audio_player/data/audio_player_service.dart';
 import 'features/audio_player/presentation/mini_player.dart';
 import 'features/audio_player/presentation/player_state_provider.dart';
+import 'features/audio_player/presentation/playlist_downloads_provider.dart';
+import 'features/audio_player/presentation/track_downloads_provider.dart';
 import 'features/artwork/artwork_service.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/onboarding/onboarding_provider.dart';
@@ -43,6 +45,7 @@ class HookApp extends ConsumerWidget {
     // stored value into the statics the code below the widget tree reads.
     ref.watch(hapticsEnabledProvider);
     ref.watch(backgroundPrefetchProvider);
+    ref.watch(compactListsProvider);
     final reduceMotion = ref.watch(reduceMotionProvider);
 
     return MaterialApp(
@@ -156,6 +159,7 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final currentTrack = ref.watch(currentTrackProvider);
+    ref.watch(lyricsPrefetchProvider);
     final strings = AppLocalizations.of(context);
     final youtubeAvailable = ref.watch(youtubeAvailabilityProvider);
     final youtubeLoaded =
@@ -207,6 +211,8 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
             ),
             shape: RoundedRectangleBorder(borderRadius: HookRadius.smAll),
             duration: const Duration(seconds: 5),
+            // An action makes SnackBar persist by default; keep the timeout.
+            persist: false,
             action: SnackBarAction(
               label: strings.retry,
               textColor: theme.colors.onDanger,
@@ -217,6 +223,98 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
         );
     });
 
+    // Download feedback is announced once, from the shell, so every entry
+    // point (row menu, player header, playlist button) gets the same visible
+    // confirmation that saving started and how it ended. A playlist batch
+    // reports its own summary instead of a burst of per-track notices.
+    ref.listen<Map<String, TrackDownloadState>>(trackDownloadsProvider, (
+      previous,
+      next,
+    ) {
+      if (!context.mounted) return;
+      final bulk = ref.read(playlistDownloadsProvider).running;
+      final colors = theme.colors;
+      for (final entry in next.entries) {
+        final state = entry.value;
+        final before =
+            previous?[entry.key]?.status ?? TrackDownloadStatus.notDownloaded;
+        final after = state.status;
+        if (before == after) continue;
+        final title = state.title ?? state.track?.title ?? '';
+        if (after == TrackDownloadStatus.downloading) {
+          if (bulk) continue;
+          _showDownloadNotice(
+            message: strings.downloadStarted(title),
+            leading: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: colors.background,
+              ),
+            ),
+            duration: const Duration(seconds: 3),
+          );
+        } else if (after == TrackDownloadStatus.downloaded) {
+          if (bulk) continue;
+          _showDownloadNotice(
+            message: strings.downloadFinished(title),
+            leading: Icon(
+              HookIcons.downloadDone,
+              color: colors.background,
+              size: 18,
+            ),
+            duration: const Duration(seconds: 3),
+          );
+        } else if (after == TrackDownloadStatus.failed) {
+          if (bulk) continue;
+          final track = state.track;
+          _showDownloadNotice(
+            message: strings.downloadFailedTitle(title),
+            leading: Icon(HookIcons.warning, color: colors.onDanger, size: 18),
+            background: colors.danger,
+            foreground: colors.onDanger,
+            duration: const Duration(seconds: 6),
+            action: track == null
+                ? null
+                : SnackBarAction(
+                    label: strings.downloadRetry,
+                    textColor: colors.onDanger,
+                    onPressed: () => ref
+                        .read(trackDownloadsProvider.notifier)
+                        .download(track),
+                  ),
+          );
+        }
+      }
+    });
+    ref.listen<PlaylistDownloadState>(playlistDownloadsProvider, (
+      previous,
+      next,
+    ) {
+      if (previous?.running != true || next.running) return;
+      if (!context.mounted) return;
+      final colors = theme.colors;
+      if (next.cancelled) {
+        _showDownloadNotice(
+          message: strings.downloadsBatchCancelled,
+          leading: Icon(HookIcons.close, color: colors.background, size: 18),
+        );
+      } else if (next.total > 0) {
+        _showDownloadNotice(
+          message: strings.downloadsBatchDone(next.done, next.failed),
+          leading: Icon(
+            next.failed > 0 ? HookIcons.warning : HookIcons.downloadDone,
+            color: next.failed > 0 ? colors.onDanger : colors.background,
+            size: 18,
+          ),
+          background: next.failed > 0 ? colors.danger : null,
+          foreground: next.failed > 0 ? colors.onDanger : null,
+          duration: const Duration(seconds: 4),
+        );
+      }
+    });
+
     final screens = [
       HomeScreen(theme: theme, onOpenSearch: _openSearch),
       SearchScreen(theme: theme, focusRequestId: _searchFocusRequest),
@@ -225,6 +323,7 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
     ];
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final desktop = HookBreakpoints.isDesktop(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     // A wide window gets a rail and a full width player bar; a phone keeps the
     // bottom navigation it already had. Only the frame changes — the screens
@@ -232,12 +331,18 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
     final content = Stack(
       children: [
         Positioned.fill(
-          child: IndexedStack(
-            index: _currentIndex,
+          child: Stack(
+            key: const ValueKey('shell-tabs'),
+            fit: StackFit.expand,
             children: [
               for (var index = 0; index < screens.length; index++)
-                TickerMode(
-                  enabled: index == _currentIndex,
+                _TabStage(
+                  key: ValueKey('tab-stage-$index'),
+                  active: index == _currentIndex,
+                  hiddenOffset: reduceMotion
+                      ? 0
+                      : (index < _currentIndex ? -0.035 : 0.035),
+                  duration: reduceMotion ? Duration.zero : HookMotion.base,
                   child: screens[index],
                 ),
             ],
@@ -343,6 +448,46 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
     );
   }
 
+  void _showDownloadNotice({
+    required String message,
+    Widget? leading,
+    Color? background,
+    Color? foreground,
+    SnackBarAction? action,
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    if (!mounted) return;
+    final colors = ref.read(themeProvider).colors;
+    final textColor = foreground ?? colors.background;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              if (leading != null) ...[
+                leading,
+                const SizedBox(width: HookSpace.sm),
+              ],
+              Expanded(
+                child: Text(
+                  message,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: textColor),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: background,
+          behavior: SnackBarBehavior.floating,
+          duration: duration,
+          persist: false,
+          action: action,
+        ),
+      );
+  }
+
 
   Widget _buildNavigationBar(HookTheme theme) {
     final strings = AppLocalizations.of(context);
@@ -413,6 +558,117 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
                 label: strings.library,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps every tab mounted (scroll positions, search text and playback state
+/// survive switches) while the incoming tab fades in from the side it lives on
+/// in the navigation bar and the outgoing one drifts away. Inactive stages are
+/// pointer-transparent and, once faded out, offstage so finders and
+/// accessibility only see the tab that is actually on screen.
+class _TabStage extends StatefulWidget {
+  const _TabStage({
+    super.key,
+    required this.active,
+    required this.hiddenOffset,
+    required this.duration,
+    required this.child,
+  });
+
+  final bool active;
+  final double hiddenOffset;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  State<_TabStage> createState() => _TabStageState();
+}
+
+class _TabStageState extends State<_TabStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _curved;
+  late Animation<Offset> _slide;
+  late bool _visible;
+
+  @override
+  void initState() {
+    super.initState();
+    _visible = widget.active;
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+      value: widget.active ? 1 : 0,
+    )..addStatusListener(_handleStatus);
+    _curved = CurvedAnimation(
+      parent: _controller,
+      curve: HookMotion.enter,
+      reverseCurve: HookMotion.exit,
+    );
+    _slide = Tween<Offset>(
+      begin: Offset(widget.hiddenOffset, 0),
+      end: Offset.zero,
+    ).animate(_curved);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TabStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.duration != oldWidget.duration) {
+      _controller.duration = widget.duration;
+    }
+    if (widget.hiddenOffset != oldWidget.hiddenOffset) {
+      _slide = Tween<Offset>(
+        begin: Offset(widget.hiddenOffset, 0),
+        end: Offset.zero,
+      ).animate(_curved);
+    }
+    if (widget.active == oldWidget.active) return;
+    if (widget.active) {
+      _visible = true;
+      _controller.forward();
+    } else if (widget.duration == Duration.zero) {
+      _visible = false;
+      _controller.value = 0;
+    } else {
+      _controller.reverse();
+    }
+  }
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && _visible && mounted) {
+      setState(() => _visible = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Offstage(
+      offstage: !_visible,
+      child: IgnorePointer(
+        ignoring: !widget.active,
+        child: ExcludeSemantics(
+          excluding: !widget.active,
+          child: FadeTransition(
+            opacity: _curved,
+            child: SlideTransition(
+              position: _slide,
+              child: TickerMode(
+                enabled: widget.active,
+                child: widget.child,
+              ),
+            ),
           ),
         ),
       ),

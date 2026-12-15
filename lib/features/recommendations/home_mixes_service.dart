@@ -47,6 +47,13 @@ class HomeMixesService {
     return (date.difference(firstDay).inDays / 7).floor();
   }
 
+  /// Monday of the week containing [date]: the weekly rotation boundary shown
+  /// on the "Mix of the week" card as its refresh date.
+  static DateTime weekStart(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    return day.subtract(Duration(days: day.weekday - DateTime.monday));
+  }
+
   /// Tracks for a mix card. Personal mixes draw from the listener's profile;
   /// themed mixes blend a mood query with the listener's top artists, the way
   /// the wave does, and fall back to the personal pool when the query yields

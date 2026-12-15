@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @lyricsAutoHideDescription.
   ///
   /// In en, this message translates to:
-  /// **'After 10 seconds without interaction, the player panels slide away. Use the restore button to bring them back.'**
+  /// **'After 10 seconds without interaction, the player panels slide away. Swipe the lyrics up or use the restore button to bring them back.'**
   String get lyricsAutoHideDescription;
 
   /// No description provided for @showPlayerControls.
@@ -817,6 +817,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rebuild mixes'**
   String get mixRefresh;
+
+  /// No description provided for @mixTracksTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix tracks'**
+  String get mixTracksTooltip;
 
   /// No description provided for @searchUpper.
   ///
@@ -3301,6 +3307,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change service'**
   String get lyricsSourceChangeButton;
+
+  /// No description provided for @downloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading “{title}”…'**
+  String downloadStarted(String title);
+
+  /// No description provided for @downloadFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline: {title}'**
+  String downloadFinished(String title);
+
+  /// No description provided for @downloadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download: {title}'**
+  String downloadFailedTitle(String title);
+
+  /// No description provided for @downloadRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get downloadRetry;
+
+  /// No description provided for @retryDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry download'**
+  String get retryDownload;
+
+  /// No description provided for @downloadsBatchDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {done}, failed: {failed}'**
+  String downloadsBatchDone(int done, int failed);
+
+  /// No description provided for @downloadsBatchCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Download cancelled'**
+  String get downloadsBatchCancelled;
+
+  /// No description provided for @downloadsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String downloadsProgress(int done, int total);
+
+  /// No description provided for @mixUpdatedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {date}'**
+  String mixUpdatedOn(String date);
+
+  /// No description provided for @mixPlayingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing · {index} of {total}'**
+  String mixPlayingOf(int index, int total);
+
+  /// No description provided for @mixPausedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused · {index} of {total}'**
+  String mixPausedOf(int index, int total);
+
+  /// No description provided for @mixSaveToPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to playlists'**
+  String get mixSaveToPlaylists;
+
+  /// No description provided for @mixSavedToPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix saved to playlists'**
+  String get mixSavedToPlaylists;
+
+  /// No description provided for @mixSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to playlists'**
+  String get mixSaved;
+
+  /// No description provided for @mixSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the mix'**
+  String get mixSaveFailed;
+
+  /// No description provided for @mixDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download mix'**
+  String get mixDownload;
+
+  /// No description provided for @mixRebuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuild mix'**
+  String get mixRebuild;
+
+  /// No description provided for @durationHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h {m} min'**
+  String durationHoursMinutes(int h, int m);
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} min'**
+  String durationMinutes(int m);
+
+  /// No description provided for @continueListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening'**
+  String get continueListening;
+
+  /// No description provided for @homeYourArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your artists'**
+  String get homeYourArtists;
+
+  /// No description provided for @getStartedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get getStartedTitle;
+
+  /// No description provided for @getStartedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Three quick ways to fill Hook with your music'**
+  String get getStartedSubtitle;
+
+  /// No description provided for @getStartedSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your first tracks'**
+  String get getStartedSearch;
+
+  /// No description provided for @getStartedSearchDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'By track, artist or even a line of lyrics'**
+  String get getStartedSearchDetail;
+
+  /// No description provided for @getStartedImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your playlists'**
+  String get getStartedImport;
+
+  /// No description provided for @getStartedImportDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Spotify links, lists or CSV'**
+  String get getStartedImportDetail;
+
+  /// No description provided for @getStartedRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a random wave'**
+  String get getStartedRandom;
+
+  /// No description provided for @getStartedRandomDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap for a track and a wave of similar music'**
+  String get getStartedRandomDetail;
+
+  /// No description provided for @genresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get genresTitle;
+
+  /// No description provided for @genrePop.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop'**
+  String get genrePop;
+
+  /// No description provided for @genreRock.
+  ///
+  /// In en, this message translates to:
+  /// **'Rock'**
+  String get genreRock;
+
+  /// No description provided for @genreHipHop.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip-hop'**
+  String get genreHipHop;
+
+  /// No description provided for @genreElectronic.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronic'**
+  String get genreElectronic;
+
+  /// No description provided for @genrePhonk.
+  ///
+  /// In en, this message translates to:
+  /// **'Phonk'**
+  String get genrePhonk;
+
+  /// No description provided for @genreRnb.
+  ///
+  /// In en, this message translates to:
+  /// **'R&B'**
+  String get genreRnb;
+
+  /// No description provided for @genreJazz.
+  ///
+  /// In en, this message translates to:
+  /// **'Jazz'**
+  String get genreJazz;
+
+  /// No description provided for @genreIndie.
+  ///
+  /// In en, this message translates to:
+  /// **'Indie'**
+  String get genreIndie;
+
+  /// No description provided for @genreClassical.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical'**
+  String get genreClassical;
+
+  /// No description provided for @genreLofi.
+  ///
+  /// In en, this message translates to:
+  /// **'Lo-fi'**
+  String get genreLofi;
+
+  /// No description provided for @genreMetal.
+  ///
+  /// In en, this message translates to:
+  /// **'Metal'**
+  String get genreMetal;
+
+  /// No description provided for @genreReggae.
+  ///
+  /// In en, this message translates to:
+  /// **'Reggae'**
+  String get genreReggae;
+
+  /// No description provided for @librarySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in library'**
+  String get librarySearchHint;
+
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortBy;
+
+  /// No description provided for @sortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent first'**
+  String get sortRecent;
+
+  /// No description provided for @sortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By title'**
+  String get sortTitle;
+
+  /// No description provided for @sortArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'By artist'**
+  String get sortArtist;
+
+  /// No description provided for @sortDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'By duration'**
+  String get sortDuration;
+
+  /// No description provided for @sortSize.
+  ///
+  /// In en, this message translates to:
+  /// **'By track count'**
+  String get sortSize;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedCount(int count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get clearSelection;
+
+  /// No description provided for @downloadSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Download selected'**
+  String get downloadSelected;
+
+  /// No description provided for @removeFromHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from history'**
+  String get removeFromHistory;
+
+  /// No description provided for @addedToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to playlist'**
+  String get addedToPlaylist;
+
+  /// No description provided for @compactLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact lists'**
+  String get compactLists;
+
+  /// No description provided for @compactListsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Denser track rows — more songs fit on screen'**
+  String get compactListsDescription;
+
+  /// No description provided for @libraryNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches your search'**
+  String get libraryNoMatches;
 }
 
 class _AppLocalizationsDelegate

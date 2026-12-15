@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../domain/lrc_parser.dart';
 import '../domain/lyric_line.dart';
 import '../domain/ttml_parser.dart';
 import 'better_lyrics_source.dart';
+import 'community_lyrics_sources.dart';
 import 'lrclib_client.dart';
 import 'lyrics_disk_cache.dart';
 import 'lyrics_result.dart';
@@ -13,11 +15,57 @@ import 'singer_attribution.dart';
 
 export 'lyrics_result.dart';
 
+/// Latency budget for automatic lyrics resolution.
+///
+/// A result is returned once its sync tier is decided — every provider that
+/// could beat it has settled, or a short grace window expired — while slower
+/// providers keep running and upgrade the cache afterwards.
+class LyricsTimeouts {
+  const LyricsTimeouts({
+    this.lyricsPlus = const Duration(seconds: 9),
+    this.betterLyrics = const Duration(seconds: 7),
+    this.netease = const Duration(seconds: 12),
+    this.lrclib = const Duration(seconds: 12),
+    this.qqMusic = const Duration(seconds: 9),
+    this.kugou = const Duration(seconds: 12),
+    this.genius = const Duration(seconds: 9),
+    this.wordSyncGrace = const Duration(milliseconds: 600),
+    this.lineSyncGrace = const Duration(milliseconds: 1200),
+    this.plainTextGrace = const Duration(milliseconds: 2500),
+    this.totalBudget = const Duration(seconds: 6),
+    this.providerCooldown = const Duration(minutes: 2),
+  });
+
+  final Duration lyricsPlus;
+  final Duration betterLyrics;
+  final Duration netease;
+  final Duration lrclib;
+  final Duration qqMusic;
+  final Duration kugou;
+  final Duration genius;
+
+  /// How long a word-synced hit waits for the remaining word-tier providers
+  /// (LyricsPlus, BetterLyrics, NetEase YRC) before it is shown.
+  final Duration wordSyncGrace;
+
+  /// How long a line-synced hit waits for a word-synced provider to land.
+  final Duration lineSyncGrace;
+
+  /// How long a plain-text fallback waits for any synced provider.
+  final Duration plainTextGrace;
+
+  /// Hard cap on the automatic pick when nothing usable has arrived yet.
+  final Duration totalBudget;
+
+  /// How long a provider that timed out or errored is skipped.
+  final Duration providerCooldown;
+}
+
 /// Multi-source lyrics resolver prioritizing syllable- and word-accurate timing:
 /// 1. Syllable / Word sync: LyricsPlus (Apple Music / Musixmatch), NetEase YRC,
 ///    BetterLyrics (Apple Music TTML).
-/// 2. Line sync: LRCLIB, LyricsPlus line fallback, NetEase LRC.
-/// 3. Plain text fallback.
+/// 2. Line sync: LRCLIB, QQ Music, Kugou, LyricsPlus line fallback, NetEase LRC.
+/// 3. Plain text fallback: Genius, Lyrics+, LRCLIB, catalog LRC text.
 ///
 /// Providers are queried in parallel; unreachable sources fail gracefully.
 class LyricsClient {
@@ -26,8 +74,18 @@ class LyricsClient {
   final LyricsPlusSource? _lyricsPlus;
   final BetterLyricsSource? _betterLyrics;
   final LyricsOvhSource? _lyricsOvh;
+  final QqMusicLyricsSource? _qqMusic;
+  final KugouLyricsSource? _kugou;
+  final GeniusLyricsSource? _genius;
   final Map<String, LyricsResult?> _cache = {};
+  final Map<String, Future<LyricsResult?>> _inFlight = {};
+  final Map<String, DateTime> _coolUntil = {};
+  final Map<String, int> _cacheRevision = {};
   final LyricsDiskCache _diskCache;
+  final LyricsTimeouts _timeouts;
+  Future<void> _writeQueue = Future<void>.value();
+  int _revisionCounter = 0;
+  bool _closed = false;
 
   /// When [netease] or [lrclib] fixtures are injected (such as in unit tests),
   /// extra live network sources remain disabled unless explicitly passed.
@@ -37,7 +95,11 @@ class LyricsClient {
     LyricsPlusSource? lyricsPlus,
     BetterLyricsSource? betterLyrics,
     LyricsOvhSource? lyricsOvh,
+    QqMusicLyricsSource? qqMusic,
+    KugouLyricsSource? kugou,
+    GeniusLyricsSource? genius,
     LyricsDiskCache? diskCache,
+    LyricsTimeouts? timeouts,
   }) : _netease = netease ?? NeteaseLyricsSource(),
        _lrclib = lrclib ?? LrclibSource(),
        _lyricsPlus =
@@ -49,7 +111,17 @@ class LyricsClient {
        _lyricsOvh =
            lyricsOvh ??
            (netease == null && lrclib == null ? LyricsOvhSource() : null),
-       _diskCache = diskCache ?? LyricsDiskCache();
+       _qqMusic =
+           qqMusic ??
+           (netease == null && lrclib == null ? QqMusicLyricsSource() : null),
+       _kugou =
+           kugou ??
+           (netease == null && lrclib == null ? KugouLyricsSource() : null),
+       _genius =
+           genius ??
+           (netease == null && lrclib == null ? GeniusLyricsSource() : null),
+       _diskCache = diskCache ?? LyricsDiskCache(),
+       _timeouts = timeouts ?? const LyricsTimeouts();
 
   static final _noise = [
     RegExp(
@@ -193,7 +265,8 @@ class LyricsClient {
       source: source,
     );
     _cache[key] = result;
-    await _diskCache.write(key, result);
+    _cacheRevision[key] = ++_revisionCounter;
+    await _enqueueWrite(key, result);
   }
 
   Future<LyricsResult?> fetchLyrics({
@@ -202,7 +275,7 @@ class LyricsClient {
     Duration? duration,
     String? trackKey,
     LyricsSourcePreference source = LyricsSourcePreference.auto,
-  }) async {
+  }) {
     final key = cacheKey(
       trackName: trackName,
       artistName: artistName,
@@ -210,94 +283,416 @@ class LyricsClient {
       trackKey: trackKey,
       source: source,
     );
+    if (_cache.containsKey(key)) return Future.value(_cache[key]);
+    final running = _inFlight[key];
+    if (running != null) return running;
+    final future = _resolve(
+      key: key,
+      trackName: trackName,
+      artistName: artistName,
+      duration: duration,
+      source: source,
+    ).whenComplete(() {
+      // Block body so the callback returns void: returning the removed future
+      // would make whenComplete wait on itself forever.
+      _inFlight.remove(key);
+    });
+    _inFlight[key] = future;
+    return future;
+  }
+
+  Future<LyricsResult?> _resolve({
+    required String key,
+    required String trackName,
+    required String artistName,
+    required Duration? duration,
+    required LyricsSourcePreference source,
+  }) async {
     if (_cache.containsKey(key)) return _cache[key];
-    if (_cache.length >= 100) _cache.remove(_cache.keys.first);
+    if (_cache.length >= 100) {
+      final oldest = _cache.keys.first;
+      _cache.remove(oldest);
+      _cacheRevision.remove(oldest);
+    }
     final saved = await _diskCache.read(key);
     if (saved != null) return _cache[key] = saved;
+    if (_cache.containsKey(key)) return _cache[key];
 
     final cleaned = cleanTrackTitle(trackName, artistName);
     final title = cleaned.isNotEmpty ? cleaned : trackName;
-    final known = duration != null && duration > Duration.zero
-        ? duration
-        : null;
+    final known = duration != null && duration > Duration.zero ? duration : null;
 
-    Future<LyricsResult> remember(LyricsResult result) async {
-      final enriched = await SingerAttribution.enrich(
-        result: result,
-        title: title,
-        rawTitle: trackName,
-        artistName: artistName,
-        ovhSource: _lyricsOvh,
-      );
-      _cache[key] = enriched;
-      await _diskCache.write(key, enriched);
-      return enriched;
-    }
+    Future<LyricsResult> remember(LyricsResult result) => _remember(
+      key: key,
+      result: result,
+      title: title,
+      rawTitle: trackName,
+      artistName: artistName,
+    );
 
     Future<LyricsResult?> queryLyricsPlus(String sourceFilter) {
-      if (_lyricsPlus == null) return Future<LyricsResult?>.value(null);
-      return _lyricsPlus
-          .fetch(
-            title: title,
-            artist: artistName,
-            duration: known,
-            sourceFilter: sourceFilter,
-          )
-          .timeout(const Duration(seconds: 9), onTimeout: () => null)
-          .catchError((Object _) => null);
+      final source = _lyricsPlus;
+      if (source == null) return Future<LyricsResult?>.value(null);
+      return _querySource(
+        'lyricsPlus',
+        () => source.fetch(
+          title: title,
+          artist: artistName,
+          duration: known,
+          sourceFilter: sourceFilter,
+        ),
+        _timeouts.lyricsPlus,
+      );
     }
 
     Future<LyricsResult?> queryBetterLyrics() {
-      if (_betterLyrics == null) return Future<LyricsResult?>.value(null);
-      return _betterLyrics
-          .fetch(title: title, artist: artistName, duration: known)
-          .timeout(const Duration(seconds: 7), onTimeout: () => null)
-          .catchError((Object _) => null);
+      final source = _betterLyrics;
+      if (source == null) return Future<LyricsResult?>.value(null);
+      return _querySource(
+        'betterLyrics',
+        () => source.fetch(title: title, artist: artistName, duration: known),
+        _timeouts.betterLyrics,
+      );
     }
 
-    Future<NeteaseLyrics?> queryNetease() => _netease
-        .fetch(title: title, artist: artistName, duration: known)
-        .timeout(const Duration(seconds: 12), onTimeout: () => null)
-        .catchError((Object _) => null);
+    Future<NeteaseLyrics?> queryNetease() => _querySource(
+      'netease',
+      () => _netease.fetch(title: title, artist: artistName, duration: known),
+      _timeouts.netease,
+    );
 
-    Future<LrclibLyrics?> queryLrclib() => _lrclib
-        .fetch(title: title, artist: artistName, duration: known)
-        .timeout(const Duration(seconds: 12), onTimeout: () => null)
-        .catchError((Object _) => null);
+    Future<LrclibLyrics?> queryLrclib() => _querySource(
+      'lrclib',
+      () => _lrclib.fetch(title: title, artist: artistName, duration: known),
+      _timeouts.lrclib,
+    );
 
-    final (
-      LyricsResult? effectivePlus,
-      LyricsResult? effectiveBetter,
-      NeteaseLyrics? netease,
-      LrclibLyrics? lrclib,
-    ) = switch (source) {
-      LyricsSourcePreference.auto => await (
-        queryLyricsPlus(LyricsPlusSource.defaultSources),
-        queryBetterLyrics(),
-        queryNetease(),
-        queryLrclib(),
-      ).wait,
-      LyricsSourcePreference.appleMusic => await (
-        queryLyricsPlus('apple'),
-        queryBetterLyrics(),
-        Future<NeteaseLyrics?>.value(null),
-        Future<LrclibLyrics?>.value(null),
-      ).wait,
-      LyricsSourcePreference.musixmatch => (
-        await queryLyricsPlus('musixmatch,musixmatch-word'),
-        null,
-        null,
-        null,
-      ),
-      LyricsSourcePreference.spotify => (
-        await queryLyricsPlus('spotify'),
-        null,
-        null,
-        null,
-      ),
-      LyricsSourcePreference.netease => (null, null, await queryNetease(), null),
-      LyricsSourcePreference.lrclib => (null, null, null, await queryLrclib()),
-    };
+    Future<CommunityLyrics?> queryQq() {
+      final source = _qqMusic;
+      if (source == null) return Future<CommunityLyrics?>.value(null);
+      return _querySource(
+        'qq',
+        () => source.fetch(title: title, artist: artistName, duration: known),
+        _timeouts.qqMusic,
+      );
+    }
+
+    Future<CommunityLyrics?> queryKugou() {
+      final source = _kugou;
+      if (source == null) return Future<CommunityLyrics?>.value(null);
+      return _querySource(
+        'kugou',
+        () => source.fetch(title: title, artist: artistName, duration: known),
+        _timeouts.kugou,
+      );
+    }
+
+    Future<CommunityLyrics?> queryGenius() {
+      final source = _genius;
+      if (source == null) return Future<CommunityLyrics?>.value(null);
+      return _querySource(
+        'genius',
+        () => source.fetch(title: title, artist: artistName, duration: known),
+        _timeouts.genius,
+      );
+    }
+
+    if (source == LyricsSourcePreference.auto) {
+      return _resolveAuto(
+        known: known,
+        remember: remember,
+        queryLyricsPlus: queryLyricsPlus,
+        queryBetterLyrics: queryBetterLyrics,
+        queryNetease: queryNetease,
+        queryLrclib: queryLrclib,
+        queryQq: queryQq,
+        queryKugou: queryKugou,
+        queryGenius: queryGenius,
+      );
+    }
+
+    final results = _SourceResults();
+    switch (source) {
+      case LyricsSourcePreference.auto:
+        break;
+      case LyricsSourcePreference.appleMusic:
+        final plusFuture = queryLyricsPlus('apple');
+        final betterFuture = queryBetterLyrics();
+        results.plus = await plusFuture;
+        results.better = await betterFuture;
+      case LyricsSourcePreference.musixmatch:
+        results.plus = await queryLyricsPlus('musixmatch,musixmatch-word');
+      case LyricsSourcePreference.spotify:
+        results.plus = await queryLyricsPlus('spotify');
+      case LyricsSourcePreference.netease:
+        results.netease = await queryNetease();
+      case LyricsSourcePreference.lrclib:
+        results.lrclib = await queryLrclib();
+      case LyricsSourcePreference.qqMusic:
+        results.qq = await queryQq();
+      case LyricsSourcePreference.kugou:
+        results.kugou = await queryKugou();
+      case LyricsSourcePreference.genius:
+        results.genius = await queryGenius();
+    }
+    final best = _pickBest(results, known);
+    if (best == null) return null;
+    return remember(best.result);
+  }
+
+  Future<T?> _querySource<T>(
+    String id,
+    Future<T?> Function() run,
+    Duration timeout,
+  ) async {
+    final coolingUntil = _coolUntil[id];
+    if (coolingUntil != null) {
+      if (DateTime.now().isBefore(coolingUntil)) return null;
+      _coolUntil.remove(id);
+    }
+    try {
+      return await run().timeout(timeout);
+    } on TimeoutException {
+      _coolDown(id);
+      return null;
+    } catch (_) {
+      _coolDown(id);
+      return null;
+    }
+  }
+
+  void _coolDown(String id) {
+    final cooldown = _timeouts.providerCooldown;
+    if (cooldown > Duration.zero) {
+      _coolUntil[id] = DateTime.now().add(cooldown);
+    }
+  }
+
+  static const _wordTierIds = {'lyricsPlus', 'betterLyrics', 'netease'};
+  static const _lineTierIds = {
+    'lyricsPlus',
+    'betterLyrics',
+    'netease',
+    'lrclib',
+    'qq',
+    'kugou',
+  };
+
+  Future<LyricsResult?> _resolveAuto({
+    required Duration? known,
+    required Future<LyricsResult> Function(LyricsResult) remember,
+    required Future<LyricsResult?> Function(String) queryLyricsPlus,
+    required Future<LyricsResult?> Function() queryBetterLyrics,
+    required Future<NeteaseLyrics?> Function() queryNetease,
+    required Future<LrclibLyrics?> Function() queryLrclib,
+    required Future<CommunityLyrics?> Function() queryQq,
+    required Future<CommunityLyrics?> Function() queryKugou,
+    required Future<CommunityLyrics?> Function() queryGenius,
+  }) {
+    final results = _SourceResults();
+    final pending = <String>{};
+    final completer = Completer<LyricsResult?>();
+    final startedAt = DateTime.now();
+    final firstReached = <_LyricsTier, DateTime>{};
+    Timer? wake;
+    var finalized = false;
+    int? baselineRank;
+
+    void recordReached(_LyricsTier tier, DateTime now) {
+      if (tier == _LyricsTier.none) return;
+      firstReached.putIfAbsent(_LyricsTier.plain, () => now);
+      if (tier.index >= _LyricsTier.lineSync.index) {
+        firstReached.putIfAbsent(_LyricsTier.lineSync, () => now);
+      }
+      if (tier == _LyricsTier.wordSync) {
+        firstReached.putIfAbsent(_LyricsTier.wordSync, () => now);
+      }
+    }
+
+    void upgradeInBackground() {
+      if (_closed) return;
+      final candidate = _pickBest(results, known);
+      if (candidate == null) return;
+      if (baselineRank != null && candidate.rank <= baselineRank!) return;
+      baselineRank = candidate.rank;
+      unawaited(
+        remember(candidate.result).then<void>(
+          (_) {},
+          onError: (Object _) {},
+        ),
+      );
+    }
+
+    void finalize() {
+      if (finalized) return;
+      finalized = true;
+      wake?.cancel();
+      wake = null;
+      final best = _pickBest(results, known);
+      if (best == null) {
+        completer.complete(null);
+        return;
+      }
+      baselineRank = best.rank;
+      remember(best.result).then(
+        (saved) {
+          if (!completer.isCompleted) completer.complete(saved);
+        },
+        onError: (Object _) {
+          if (!completer.isCompleted) completer.complete(best.result);
+        },
+      );
+    }
+
+    void evaluate() {
+      if (finalized) return;
+      if (_closed) {
+        wake?.cancel();
+        wake = null;
+        if (!completer.isCompleted) completer.complete(null);
+        return;
+      }
+      final now = DateTime.now();
+      final tier = _tierOf(_pickBest(results, known)?.result);
+      recordReached(tier, now);
+      wake?.cancel();
+      wake = null;
+      final wakeAt = _autoWakeAt(
+        tier: tier,
+        pending: pending,
+        startedAt: startedAt,
+        firstReached: firstReached,
+        now: now,
+      );
+      if (wakeAt == null) {
+        // Defer to the next event-loop turn so providers answering in the
+        // same turn (bursts of HTTP responses, stubs) are still included.
+        wake = Timer(Duration.zero, () {
+          wake = null;
+          if (finalized || _closed) return;
+          final now2 = DateTime.now();
+          final tier2 = _tierOf(_pickBest(results, known)?.result);
+          recordReached(tier2, now2);
+          final again = _autoWakeAt(
+            tier: tier2,
+            pending: pending,
+            startedAt: startedAt,
+            firstReached: firstReached,
+            now: now2,
+          );
+          if (again == null) {
+            finalize();
+          } else {
+            evaluate();
+          }
+        });
+        return;
+      }
+      final delay = wakeAt.difference(now);
+      wake = Timer(delay.isNegative ? Duration.zero : delay, () {
+        wake = null;
+        evaluate();
+      });
+    }
+
+    void onSettled() {
+      if (_closed) return;
+      if (finalized) {
+        upgradeInBackground();
+        return;
+      }
+      evaluate();
+    }
+
+    void track<T>(
+      String id,
+      Future<T?> future,
+      void Function(T? value) store,
+    ) {
+      pending.add(id);
+      future.then((value) {
+        store(value);
+        pending.remove(id);
+        onSettled();
+      });
+    }
+
+    track<LyricsResult>(
+      'lyricsPlus',
+      queryLyricsPlus(LyricsPlusSource.defaultSources),
+      (v) => results.plus = v,
+    );
+    track<LyricsResult>(
+      'betterLyrics',
+      queryBetterLyrics(),
+      (v) => results.better = v,
+    );
+    track<NeteaseLyrics>('netease', queryNetease(), (v) => results.netease = v);
+    track<LrclibLyrics>('lrclib', queryLrclib(), (v) => results.lrclib = v);
+    track<CommunityLyrics>('qq', queryQq(), (v) => results.qq = v);
+    track<CommunityLyrics>('kugou', queryKugou(), (v) => results.kugou = v);
+    track<CommunityLyrics>('genius', queryGenius(), (v) => results.genius = v);
+    return completer.future;
+  }
+
+  DateTime? _autoWakeAt({
+    required _LyricsTier tier,
+    required Set<String> pending,
+    required DateTime startedAt,
+    required Map<_LyricsTier, DateTime> firstReached,
+    required DateTime now,
+  }) {
+    final budgetEnd = startedAt.add(_timeouts.totalBudget);
+    DateTime capped(DateTime at) => at.isAfter(budgetEnd) ? budgetEnd : at;
+    bool past(DateTime? at, Duration grace) =>
+        at != null && !now.isBefore(capped(at.add(grace)));
+
+    switch (tier) {
+      case _LyricsTier.none:
+        if (pending.isEmpty || !now.isBefore(budgetEnd)) return null;
+        return budgetEnd;
+      case _LyricsTier.plain:
+        final first = firstReached[_LyricsTier.plain];
+        if (pending.isEmpty || first == null ||
+            past(first, _timeouts.plainTextGrace)) {
+          return null;
+        }
+        return capped(first.add(_timeouts.plainTextGrace));
+      case _LyricsTier.lineSync:
+        final first = firstReached[_LyricsTier.lineSync];
+        if (!pending.any(_lineTierIds.contains) || first == null ||
+            past(first, _timeouts.lineSyncGrace)) {
+          return null;
+        }
+        return capped(first.add(_timeouts.lineSyncGrace));
+      case _LyricsTier.wordSync:
+        final first = firstReached[_LyricsTier.wordSync];
+        if (!pending.any(_wordTierIds.contains) || first == null ||
+            past(first, _timeouts.wordSyncGrace)) {
+          return null;
+        }
+        return capped(first.add(_timeouts.wordSyncGrace));
+    }
+  }
+
+  static _LyricsTier _tierOf(LyricsResult? result) {
+    if (result == null) return _LyricsTier.none;
+    if (!result.isRealSync) return _LyricsTier.plain;
+    if (result.hasWordSync) return _LyricsTier.wordSync;
+    return _LyricsTier.lineSync;
+  }
+
+  ({LyricsResult result, int rank})? _pickBest(
+    _SourceResults r,
+    Duration? known,
+  ) {
+    final effectivePlus = r.plus;
+    final effectiveBetter = r.better;
+    final netease = r.netease;
+    final lrclib = r.lrclib;
+    final qq = r.qq;
+    final kugou = r.kugou;
+    final genius = r.genius;
 
     final candidates = <({LyricsResult result, bool verified})>[
       if (effectivePlus != null && effectivePlus.hasWordSync)
@@ -337,6 +732,8 @@ class LyricsClient {
     }
     final lineCandidates = <(String? text, int? dur, String source)>[
       (lrclib?.synced, lrclib?.durationMs, 'LRCLIB'),
+      (qq?.synced, qq?.durationMs, 'QQ Music'),
+      (kugou?.synced, kugou?.durationMs, 'Kugou'),
       (netease?.lrc, netease?.durationMs, 'NetEase'),
     ];
     for (final (synced, durMs, src) in lineCandidates) {
@@ -365,55 +762,123 @@ class LyricsClient {
 
     final filtered = _filterByDuration(candidates, known);
     if (filtered.isNotEmpty) {
-      filtered.sort(
-        (a, b) => _rank(
-          b.result,
-          verified: b.verified,
-          playingDuration: known,
-        ).compareTo(
-          _rank(a.result, verified: a.verified, playingDuration: known),
+      int rankOf(({LyricsResult result, bool verified}) c) =>
+          _rank(c.result, verified: c.verified, playingDuration: known);
+      filtered.sort((a, b) => rankOf(b).compareTo(rankOf(a)));
+      final best = filtered.first;
+      return (
+        result: LyricsResult(
+          plainLyrics: lrclib?.plain ?? best.result.plainLyrics,
+          lines: best.result.lines,
+          isRealSync: best.result.isRealSync,
+          hasWordSync: best.result.hasWordSync,
+          sourceDurationMs: best.result.sourceDurationMs ?? lrclib?.durationMs,
+          sourceName: best.result.sourceName,
+          songWriters: best.result.songWriters,
+          precision: best.result.precision,
         ),
-      );
-      final best = filtered.first.result;
-      return remember(
-        LyricsResult(
-          plainLyrics: lrclib?.plain ?? best.plainLyrics,
-          lines: best.lines,
-          isRealSync: best.isRealSync,
-          hasWordSync: best.hasWordSync,
-          sourceDurationMs: best.sourceDurationMs ?? lrclib?.durationMs,
-          sourceName: best.sourceName,
-          songWriters: best.songWriters,
-          precision: best.precision,
-        ),
+        rank: rankOf(best),
       );
     }
 
-    // 3. Unsynced plain text fallback (including plain LyricsPlus hits).
-    final plain =
-        effectivePlus?.plainLyrics ??
-        effectiveBetter?.plainLyrics ??
-        lrclib?.plain ??
-        _plainFromLrc(netease?.lrc);
-    if (plain != null && plain.trim().isNotEmpty) {
-      return remember(
-        LyricsResult(
-          plainLyrics: plain,
+    // 3. Unsynced plain text fallback (including plain LyricsPlus/Genius hits).
+    final plainCandidates = <(String?, String)>[
+      (
+        effectivePlus?.plainLyrics,
+        effectivePlus?.sourceName ?? 'Lyrics+',
+      ),
+      (
+        effectiveBetter?.plainLyrics,
+        effectiveBetter?.sourceName ?? 'Apple Music',
+      ),
+      (lrclib?.plain, 'LRCLIB'),
+      (genius?.plain, 'Genius'),
+      (_plainFromLrc(qq?.synced), 'QQ Music'),
+      (_plainFromLrc(kugou?.synced), 'Kugou'),
+      (_plainFromLrc(netease?.lrc), 'NetEase'),
+    ];
+    for (final (candidate, sourceLabel) in plainCandidates) {
+      if (candidate == null || candidate.trim().isEmpty) continue;
+      return (
+        result: LyricsResult(
+          plainLyrics: candidate,
           lines: LrcParser.synthesizeFromPlainText(
-            plain,
+            candidate,
             known ?? const Duration(minutes: 3),
           ),
-          sourceName:
-              effectivePlus?.sourceName ??
-              effectiveBetter?.sourceName ??
-              (lrclib?.plain != null ? 'LRCLIB' : 'NetEase'),
+          sourceName: sourceLabel,
           precision: LyricsSyncPrecision.unsynced,
         ),
+        rank: 0,
       );
     }
-
-    // Not cached: a provider may simply have been unreachable this time.
     return null;
+  }
+
+  Future<LyricsResult> _remember({
+    required String key,
+    required LyricsResult result,
+    required String title,
+    required String rawTitle,
+    required String artistName,
+  }) async {
+    // Only local attribution runs before returning; the slow lyrics.ovh
+    // lookup continues in the background and upgrades the cached copy.
+    final enriched = await SingerAttribution.enrich(
+      result: result,
+      title: title,
+      rawTitle: rawTitle,
+      artistName: artistName,
+    );
+    _cache[key] = enriched;
+    final revision = ++_revisionCounter;
+    _cacheRevision[key] = revision;
+    _scheduleExternalEnrichment(
+      key: key,
+      revision: revision,
+      base: enriched,
+      title: title,
+      rawTitle: rawTitle,
+      artistName: artistName,
+    );
+    await _enqueueWrite(key, enriched);
+    return enriched;
+  }
+
+  Future<void> _enqueueWrite(String key, LyricsResult result) {
+    final next = _writeQueue.then((_) => _diskCache.write(key, result));
+    _writeQueue = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  void _scheduleExternalEnrichment({
+    required String key,
+    required int revision,
+    required LyricsResult base,
+    required String title,
+    required String rawTitle,
+    required String artistName,
+  }) {
+    final ovh = _lyricsOvh;
+    if (ovh == null) return;
+    unawaited(() async {
+      try {
+        final enriched = await SingerAttribution.enrich(
+          result: base,
+          title: title,
+          rawTitle: rawTitle,
+          artistName: artistName,
+          ovhSource: ovh,
+        );
+        if (_closed || _cacheRevision[key] != revision) return;
+        if (jsonEncode(enriched.toJson()) == jsonEncode(base.toJson())) return;
+        _cache[key] = enriched;
+        _cacheRevision[key] = ++_revisionCounter;
+        await _enqueueWrite(key, enriched);
+      } catch (_) {
+        // Attribution is best-effort.
+      }
+    }());
   }
 
   static List<({LyricsResult result, bool verified})> _filterByDuration(
@@ -492,10 +957,26 @@ class LyricsClient {
   }
 
   void close() {
+    _closed = true;
     _netease.close();
     _lrclib.close();
     _lyricsPlus?.close();
     _betterLyrics?.close();
     _lyricsOvh?.close();
+    _qqMusic?.close();
+    _kugou?.close();
+    _genius?.close();
   }
+}
+
+enum _LyricsTier { none, plain, lineSync, wordSync }
+
+class _SourceResults {
+  LyricsResult? plus;
+  LyricsResult? better;
+  NeteaseLyrics? netease;
+  LrclibLyrics? lrclib;
+  CommunityLyrics? qq;
+  CommunityLyrics? kugou;
+  CommunityLyrics? genius;
 }

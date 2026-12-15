@@ -25,6 +25,9 @@ String lyricsSourceLabel(
   LyricsSourcePreference.spotify => 'Spotify',
   LyricsSourcePreference.netease => 'NetEase',
   LyricsSourcePreference.lrclib => 'LRCLIB',
+  LyricsSourcePreference.qqMusic => 'QQ Music',
+  LyricsSourcePreference.kugou => 'Kugou',
+  LyricsSourcePreference.genius => 'Genius',
 };
 
 /// Concise sync precision label shared between the lyrics bar and source sheet.
@@ -205,6 +208,9 @@ class _LyricsSourceSheetState extends ConsumerState<_LyricsSourceSheet> {
         LyricsSourcePreference.spotify => 'Lyrics+ (line sync)',
         LyricsSourcePreference.netease => 'NetEase YRC · LRC',
         LyricsSourcePreference.lrclib => 'LRCLIB Community LRC',
+        LyricsSourcePreference.qqMusic => 'QQ Music LRC',
+        LyricsSourcePreference.kugou => 'Kugou LRC',
+        LyricsSourcePreference.genius => 'Genius (plain text)',
         LyricsSourcePreference.auto => '',
       };
     } else if (loading) {

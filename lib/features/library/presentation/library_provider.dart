@@ -87,6 +87,11 @@ class HistoryNotifier extends StateNotifier<List<MediaTrack>> {
     state = _storage.getHistory();
   }
 
+  Future<void> removeTrack(MediaTrack track) async {
+    await _storage.removeFromHistory(track);
+    state = _storage.getHistory();
+  }
+
   Future<void> clear() async {
     await _storage.clearHistory();
     state = [];

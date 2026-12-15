@@ -26,6 +26,7 @@ void showSpeedPitchSheet(
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: theme.colors.surface,
+    showDragHandle: false,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(theme.styling.borderRadius + 4),

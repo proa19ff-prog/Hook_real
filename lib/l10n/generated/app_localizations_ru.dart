@@ -26,7 +26,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get lyricsAutoHideDescription =>
-      'После 10 секунд без касаний панели плеера плавно уезжают. Кнопка возврата снова показывает управление.';
+      'После 10 секунд без касаний панели плеера плавно уезжают. Смахните текст вверх или нажмите кнопку возврата, чтобы показать управление.';
 
   @override
   String get showPlayerControls => 'Вернуть управление';
@@ -408,6 +408,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mixRefresh => 'Собрать заново';
+
+  @override
+  String get mixTracksTooltip => 'Треки микса';
 
   @override
   String get searchUpper => 'ПОИСК';
@@ -1790,4 +1793,204 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get lyricsSourceChangeButton => 'Сменить сервис';
+
+  @override
+  String downloadStarted(String title) {
+    return 'Скачиваем «$title»…';
+  }
+
+  @override
+  String downloadFinished(String title) {
+    return 'Сохранено офлайн: $title';
+  }
+
+  @override
+  String downloadFailedTitle(String title) {
+    return 'Не удалось скачать: $title';
+  }
+
+  @override
+  String get downloadRetry => 'Повторить';
+
+  @override
+  String get retryDownload => 'Повторить скачивание';
+
+  @override
+  String downloadsBatchDone(int done, int failed) {
+    return 'Сохранено: $done, с ошибкой: $failed';
+  }
+
+  @override
+  String get downloadsBatchCancelled => 'Загрузка отменена';
+
+  @override
+  String downloadsProgress(int done, int total) {
+    return '$done из $total';
+  }
+
+  @override
+  String mixUpdatedOn(String date) {
+    return 'Обновлено $date';
+  }
+
+  @override
+  String mixPlayingOf(int index, int total) {
+    return 'Играет · $index из $total';
+  }
+
+  @override
+  String mixPausedOf(int index, int total) {
+    return 'Пауза · $index из $total';
+  }
+
+  @override
+  String get mixSaveToPlaylists => 'Сохранить в плейлисты';
+
+  @override
+  String get mixSavedToPlaylists => 'Микс сохранён в плейлисты';
+
+  @override
+  String get mixSaved => 'Сохранено в плейлисты';
+
+  @override
+  String get mixSaveFailed => 'Не удалось сохранить микс';
+
+  @override
+  String get mixDownload => 'Скачать микс';
+
+  @override
+  String get mixRebuild => 'Пересобрать микс';
+
+  @override
+  String durationHoursMinutes(int h, int m) {
+    return '$h ч $m мин';
+  }
+
+  @override
+  String durationMinutes(int m) {
+    return '$m мин';
+  }
+
+  @override
+  String get continueListening => 'Продолжить слушать';
+
+  @override
+  String get homeYourArtists => 'Ваши артисты';
+
+  @override
+  String get getStartedTitle => 'С чего начать';
+
+  @override
+  String get getStartedSubtitle =>
+      'Три быстрых способа наполнить Hook своей музыкой';
+
+  @override
+  String get getStartedSearch => 'Найдите первые треки';
+
+  @override
+  String get getStartedSearchDetail =>
+      'По треку, артисту или даже строке из текста';
+
+  @override
+  String get getStartedImport => 'Перенесите свои плейлисты';
+
+  @override
+  String get getStartedImportDetail =>
+      'Импорт из ссылок Spotify, списков и CSV';
+
+  @override
+  String get getStartedRandom => 'Включите случайную волну';
+
+  @override
+  String get getStartedRandomDetail => 'Один тап — трек и волна похожей музыки';
+
+  @override
+  String get genresTitle => 'Жанры';
+
+  @override
+  String get genrePop => 'Поп';
+
+  @override
+  String get genreRock => 'Рок';
+
+  @override
+  String get genreHipHop => 'Хип-хоп';
+
+  @override
+  String get genreElectronic => 'Электроника';
+
+  @override
+  String get genrePhonk => 'Фонк';
+
+  @override
+  String get genreRnb => 'R&B';
+
+  @override
+  String get genreJazz => 'Джаз';
+
+  @override
+  String get genreIndie => 'Инди';
+
+  @override
+  String get genreClassical => 'Классика';
+
+  @override
+  String get genreLofi => 'Лоу-фай';
+
+  @override
+  String get genreMetal => 'Метал';
+
+  @override
+  String get genreReggae => 'Регги';
+
+  @override
+  String get librarySearchHint => 'Поиск в медиатеке';
+
+  @override
+  String get sortBy => 'Сортировка';
+
+  @override
+  String get sortRecent => 'Сначала новые';
+
+  @override
+  String get sortTitle => 'По названию';
+
+  @override
+  String get sortArtist => 'По артисту';
+
+  @override
+  String get sortDuration => 'По длительности';
+
+  @override
+  String get sortSize => 'По числу треков';
+
+  @override
+  String selectedCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get selectAll => 'Выбрать всё';
+
+  @override
+  String get clearSelection => 'Снять выделение';
+
+  @override
+  String get downloadSelected => 'Скачать выбранные';
+
+  @override
+  String get removeFromHistory => 'Убрать из истории';
+
+  @override
+  String get addedToPlaylist => 'Добавлено в плейлист';
+
+  @override
+  String get compactLists => 'Компактные списки';
+
+  @override
+  String get compactListsDescription =>
+      'Плотные строки треков — на экране помещается больше песен';
+
+  @override
+  String get libraryNoMatches => 'Ничего не найдено';
 }

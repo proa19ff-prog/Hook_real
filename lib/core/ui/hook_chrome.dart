@@ -176,6 +176,8 @@ Future<void> showHookActionSheet({
     backgroundColor: colors.surface,
     isScrollControlled: true,
     useSafeArea: true,
+    // The sheet body draws its own handle; the theme default would double it.
+    showDragHandle: false,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(HookRadius.lg)),
     ),

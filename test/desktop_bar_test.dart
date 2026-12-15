@@ -49,7 +49,7 @@ class _Audio extends Fake implements AudioPlayerService {
   @override
   Future<void> togglePlayPause() async {}
   @override
-  Future<void> next() async {}
+  Future<void> next({bool auto = false}) async {}
   @override
   Future<void> skipToPrevious() async {}
   @override

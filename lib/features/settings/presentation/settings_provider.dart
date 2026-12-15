@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/ui/hook_haptics.dart';
+import '../../../core/ui/hook_tokens.dart';
 import '../../audio_player/data/audio_player_service.dart';
 import '../../extractor/sources/remote_resolver_source.dart';
 import '../../library/presentation/library_provider.dart';
@@ -132,6 +133,17 @@ final backgroundPrefetchProvider =
         storage.getBackgroundPrefetch(),
         (s, v) => s.saveBackgroundPrefetch(v),
         (v) => AudioPlayerService.prefetchEnabled = v,
+      );
+    });
+
+final compactListsProvider =
+    StateNotifierProvider<_ToggleNotifier, bool>((ref) {
+      final storage = ref.watch(localStorageServiceProvider);
+      return _ToggleNotifier(
+        storage,
+        storage.getCompactLists(),
+        (s, v) => s.saveCompactLists(v),
+        (v) => HookDensity.compactListenable.value = v,
       );
     });
 

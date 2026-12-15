@@ -126,7 +126,8 @@ class HookGlassContainer extends StatelessWidget {
 class HookGlassCircleButton extends StatelessWidget {
   const HookGlassCircleButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.child,
     required this.onPressed,
     this.tooltip,
     this.color,
@@ -135,9 +136,10 @@ class HookGlassCircleButton extends StatelessWidget {
     this.iconSize = 20,
     this.diameter = 42,
     this.isLightBackdrop = false,
-  });
+  }) : assert(icon != null || child != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? child;
   final VoidCallback? onPressed;
   final String? tooltip;
   final Color? color;
@@ -172,12 +174,13 @@ class HookGlassCircleButton extends StatelessWidget {
           child: Container(
             width: diameter,
             height: diameter,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: fill,
               border: Border.all(color: rim, width: 0.75),
             ),
-            child: Icon(icon, size: iconSize, color: fg),
+            child: child ?? Icon(icon, size: iconSize, color: fg),
           ),
         ),
       ),

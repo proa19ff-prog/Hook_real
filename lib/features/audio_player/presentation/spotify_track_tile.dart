@@ -29,6 +29,9 @@ class SpotifyTrackTile extends ConsumerWidget {
   final bool showSource;
   final bool isCurrent;
   final bool artistTappable;
+  final bool selectionMode;
+  final bool selected;
+  final VoidCallback? onLongPress;
   final EdgeInsetsGeometry padding;
 
   const SpotifyTrackTile({
@@ -42,6 +45,9 @@ class SpotifyTrackTile extends ConsumerWidget {
     this.showSource = false,
     this.isCurrent = false,
     this.artistTappable = false,
+    this.selectionMode = false,
+    this.selected = false,
+    this.onLongPress,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
   });
 
@@ -54,6 +60,13 @@ class SpotifyTrackTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: HookDensity.compactListenable,
+      builder: (context, compact, _) => _buildTile(context, ref, compact),
+    );
+  }
+
+  Widget _buildTile(BuildContext context, WidgetRef ref, bool compact) {
     final colors = theme.colors;
     final strings = AppLocalizations.of(context);
     final isPlayingTrack =
@@ -70,14 +83,15 @@ class SpotifyTrackTile extends ConsumerWidget {
         ),
       ),
     );
-    // A quiet "saved offline" hint once the track has been downloaded.
-    final isDownloaded = ref.watch(
+    // Live offline state: saving progress and failures are as visible as the
+    // finished badge, so a download tap never looks like it did nothing.
+    final downloadState = ref.watch(
       trackDownloadsProvider.select(
-        (downloads) =>
-            downloads[TrackDownloadsNotifier.keyOf(track)]?.status ==
-            TrackDownloadStatus.downloaded,
+        (downloads) => downloads[TrackDownloadsNotifier.keyOf(track)],
       ),
     );
+    final downloadStatus =
+        downloadState?.status ?? TrackDownloadStatus.notDownloaded;
     final duration = formatDuration(track.duration);
     final subtitleRest = [
       if (showSource)
@@ -91,32 +105,55 @@ class SpotifyTrackTile extends ConsumerWidget {
     ].where((part) => part.isNotEmpty).join(' • ');
     final subtitleStyle = TextStyle(
       color: colors.textSecondary,
-      fontSize: HookType.bodySmall,
-      height: 1.2,
+      fontSize: compact ? HookType.label : HookType.bodySmall,
+      height: compact ? 1.15 : 1.2,
     );
+    final basePadding = padding.resolve(Directionality.of(context));
+    final verticalPadding = compact
+        ? (basePadding.top * 0.4).clamp(2.0, 6.0)
+        : basePadding.top;
+    final effectivePadding = EdgeInsets.fromLTRB(
+      basePadding.left,
+      verticalPadding,
+      basePadding.right,
+      compact ? (basePadding.bottom * 0.4).clamp(2.0, 6.0) : basePadding.bottom,
+    );
+    final artworkSize = compact ? 40.0 : 48.0;
+    final artworkRadius = compact ? 8.0 : 9.5;
 
     return Semantics(
       button: true,
+      selected: selected,
       label: strings.trackSemantics(track.title, track.artist),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          onLongPress: () => showSpotifyTrackActions(
-            context,
-            ref,
-            theme: theme,
-            track: track,
-            onFindArtist: onFindArtist,
-          ),
+          onLongPress:
+              onLongPress ??
+              () => showSpotifyTrackActions(
+                context,
+                ref,
+                theme: theme,
+                track: track,
+                onFindArtist: onFindArtist,
+              ),
           child: Container(
-            padding: padding,
+            padding: effectivePadding,
             decoration: BoxDecoration(
               color: isPlayingTrack
                   ? colors.primary.withValues(alpha: 0.09)
+                  : selected
+                  ? colors.primary.withValues(alpha: 0.14)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
+              border: selected
+                  ? Border.all(
+                      color: colors.primary.withValues(alpha: 0.55),
+                      width: 1,
+                    )
+                  : null,
             ),
             child: Row(
               children: [
@@ -136,8 +173,8 @@ class SpotifyTrackTile extends ConsumerWidget {
                           artist: track.artist,
                           title: track.title,
                           duration: track.duration,
-                          size: 48,
-                          borderRadius: BorderRadius.circular(9.5),
+                          size: artworkSize,
+                          borderRadius: BorderRadius.circular(artworkRadius),
                           placeholderColor: colors.surface,
                           iconColor: colors.textSecondary,
                         ),
@@ -146,12 +183,14 @@ class SpotifyTrackTile extends ConsumerWidget {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: Colors.black.withValues(alpha: 0.46),
-                                borderRadius: BorderRadius.circular(9.5),
+                                borderRadius: BorderRadius.circular(
+                                  artworkRadius,
+                                ),
                               ),
                               child: Center(
                                 child: Icon(
                                   HookIcons.waveform,
-                                  size: 20,
+                                  size: compact ? 17 : 20,
                                   color: colors.primary,
                                 ),
                               ),
@@ -160,7 +199,7 @@ class SpotifyTrackTile extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: compact ? 10 : 12),
                 ],
                 Expanded(
                   child: Column(
@@ -175,14 +214,14 @@ class SpotifyTrackTile extends ConsumerWidget {
                           color: isPlayingTrack
                               ? colors.primary
                               : colors.textPrimary,
-                          fontSize: HookType.body,
+                          fontSize: compact ? HookType.body - 1 : HookType.body,
                           height: 1.2,
                           fontWeight: isPlayingTrack
                               ? FontWeight.w700
                               : FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      SizedBox(height: compact ? 1 : 3),
                       if (artistTappable)
                         InteractiveArtistText(
                           artist: track.artist,
@@ -204,12 +243,57 @@ class SpotifyTrackTile extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (isDownloaded)
+                if (downloadStatus == TrackDownloadStatus.downloading)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            value: (downloadState?.progress ?? 0) > 0
+                                ? downloadState!.progress
+                                : null,
+                            strokeWidth: 2,
+                            color: colors.primary,
+                            backgroundColor: colors.border,
+                          ),
+                        ),
+                        if ((downloadState?.progress ?? 0) > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text(
+                              '${(downloadState!.progress * 100).round()}%',
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: HookType.caption,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  )
+                else if (downloadStatus == TrackDownloadStatus.downloaded)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: Icon(
                       HookIcons.downloadDone,
                       color: colors.primary,
+                      size: 15,
+                    ),
+                  )
+                else if (downloadStatus == TrackDownloadStatus.failed)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Icon(
+                      HookIcons.warning,
+                      color: colors.danger,
                       size: 15,
                     ),
                   ),
@@ -235,27 +319,54 @@ class SpotifyTrackTile extends ConsumerWidget {
                     ),
                   ),
                 const SizedBox(width: 2),
-                IconButton(
-                  tooltip: strings.trackActions,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
+                if (selectionMode)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: AnimatedContainer(
+                      duration: HookMotion.fast,
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected ? colors.primary : Colors.transparent,
+                        border: Border.all(
+                          color: selected
+                              ? colors.primary
+                              : colors.textSecondary.withValues(alpha: 0.7),
+                          width: 1.4,
+                        ),
+                      ),
+                      child: selected
+                          ? Icon(
+                              HookIcons.check,
+                              size: 14,
+                              color: colors.onPrimary,
+                            )
+                          : null,
+                    ),
+                  )
+                else
+                  IconButton(
+                    tooltip: strings.trackActions,
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: 44,
+                      minHeight: compact ? 34 : 44,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      HookIcons.more,
+                      color: colors.textSecondary,
+                      size: 19,
+                    ),
+                    onPressed: () => showSpotifyTrackActions(
+                      context,
+                      ref,
+                      theme: theme,
+                      track: track,
+                      onFindArtist: onFindArtist,
+                    ),
                   ),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    HookIcons.more,
-                    color: colors.textSecondary,
-                    size: 19,
-                  ),
-                  onPressed: () => showSpotifyTrackActions(
-                    context,
-                    ref,
-                    theme: theme,
-                    track: track,
-                    onFindArtist: onFindArtist,
-                  ),
-                ),
               ],
             ),
           ),
@@ -284,6 +395,7 @@ Future<void> showSpotifyTrackActions(
     backgroundColor: colors.surface,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: false,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(HookRadius.lg)),
     ),

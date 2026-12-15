@@ -300,6 +300,12 @@ class QueueNotifier extends StateNotifier<List<MediaTrack>> {
     state = _service.trackQueue;
   }
 
+  /// Stops playback and clears the queue/track so the dock disappears.
+  Future<void> dismiss() async {
+    await _service.dismissPlayback();
+    if (mounted) state = _service.trackQueue;
+  }
+
   MediaTrack? get currentTrack => _service.currentTrack;
 }
 
@@ -385,6 +391,37 @@ final trackLyricsProvider = FutureProvider<LyricsResult?>((ref) async {
     duration: queryDuration,
     trackKey: trackId,
     source: preferredSource,
+  );
+});
+
+/// Warms the lyrics cache in the background when the playing track (or its
+/// resolved recording duration) changes, so opening the fullscreen player or
+/// the lyrics view shows the text immediately instead of starting a fetch.
+///
+/// Driven by `ref.watch` rather than a `ref.listen` callback: listener
+/// callbacks run synchronously inside the dependency's notification, and
+/// reading providers from there can re-enter a flush that is still iterating
+/// its dependencies (Riverpod 2.6 throws a ConcurrentModificationError).
+final lyricsPrefetchProvider = Provider<void>((ref) {
+  final track = ref.watch(currentTrackProvider);
+  if (track == null) return;
+  final resolved = ref.watch(resolvedTrackDurationProvider);
+  final trackId = lyricsTrackIdOf(track);
+  final trackOverride = ref.read(trackLyricsSourcesProvider)[trackId];
+  final LyricsSourcePreference preferredSource =
+      trackOverride ?? ref.read(lyricsDefaultSourceProvider);
+  final queryDuration = effectiveLyricsDuration(track, resolved);
+  unawaited(
+    ref
+        .read(lyricsClientProvider)
+        .fetchLyrics(
+          trackName: track.title,
+          artistName: track.artist,
+          duration: queryDuration,
+          trackKey: trackId,
+          source: preferredSource,
+        )
+        .then<void>((_) {}, onError: (Object _) {}),
   );
 });
 

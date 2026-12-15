@@ -71,17 +71,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
       _avatarLookedUp.add(key);
       batch.add(clean);
-      if (batch.length >= 6) break;
+      if (batch.length >= 8) break;
     }
     if (batch.isEmpty) return;
-    Future.microtask(() async {
-      var changed = false;
-      for (final name in batch) {
+    // Resolve every name at once: one slow lookup must not hold back all the
+    // other cards, and each avatar repaints as soon as its URL lands.
+    for (final name in batch) {
+      unawaited(() async {
         final url = await YouTubeInnertube.resolveArtistAvatar(name);
-        if (url != null && url.isNotEmpty) changed = true;
-      }
-      if (changed && mounted) setState(() {});
-    });
+        if (url != null && url.isNotEmpty && mounted) setState(() {});
+      }());
+    }
   }
 
   @override
@@ -1113,6 +1113,58 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   labelStyle: TextStyle(
                     color: colors.textPrimary,
                     fontSize: HookType.bodySmall,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        ...[
+          const SizedBox(height: 24),
+          Text(
+            strings.genresTitle,
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: HookType.label,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final genre in <({String label, String query})>[
+                (label: strings.genrePop, query: 'pop hits'),
+                (label: strings.genreRock, query: 'rock classics'),
+                (label: strings.genreHipHop, query: 'hip hop hits'),
+                (label: strings.genreElectronic, query: 'electronic music'),
+                (label: strings.genrePhonk, query: 'phonk'),
+                (label: strings.genreRnb, query: 'r&b hits'),
+                (label: strings.genreJazz, query: 'jazz'),
+                (label: strings.genreIndie, query: 'indie hits'),
+                (label: strings.genreClassical, query: 'classical music'),
+                (label: strings.genreLofi, query: 'lofi chill'),
+                (label: strings.genreMetal, query: 'metal'),
+                (label: strings.genreReggae, query: 'reggae'),
+              ])
+                ActionChip(
+                  key: ValueKey('search-genre-${genre.query}'),
+                  label: Text(genre.label),
+                  onPressed: () => _quickSearch(genre.query),
+                  backgroundColor: colors.surface,
+                  side: BorderSide(
+                    color: colors.border.withValues(alpha: 0.35),
+                  ),
+                  shape: const StadiumBorder(),
+                  labelStyle: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: HookType.bodySmall,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
                   ),
                 ),
             ],

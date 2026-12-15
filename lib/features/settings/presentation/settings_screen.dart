@@ -227,6 +227,17 @@ class SettingsScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        _toggle(
+                          key: 'compact-lists-setting',
+                          title: strings.compactLists,
+                          description: strings.compactListsDescription,
+                          value: ref.watch(compactListsProvider),
+                          colors: colors,
+                          onChanged: (value) => ref
+                              .read(compactListsProvider.notifier)
+                              .setEnabled(value),
+                        ),
+                        _divider(colors),
                         ListTile(
                           key: const ValueKey('appearance-settings-link'),
                           contentPadding: const EdgeInsets.symmetric(

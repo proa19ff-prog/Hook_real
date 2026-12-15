@@ -590,10 +590,11 @@ class StreamResolver {
     Future<void> collect(
       Future<List<MediaTrack>> request,
       int queryIndex,
-      TrackSource source,
-    ) async {
+      TrackSource source, {
+      Duration? timeout,
+    }) async {
       try {
-        final list = await request.timeout(_searchTimeout);
+        final list = await request.timeout(timeout ?? _searchTimeout);
         PlaybackDiagnostics.record(
           'search.completed',
           source: source.name,
@@ -616,7 +617,13 @@ class StreamResolver {
           source: source.name,
           error: error,
         );
-        hadFailure = true;
+        // Supplementary sources (SoundCloud, the self-hosted pool) are dead on
+        // plenty of networks; the answer from the remaining sources is still
+        // complete, so it stays cacheable. A core catalog failure is transient
+        // and must not poison the cache with a half-empty list.
+        if (source != TrackSource.remote && source != TrackSource.soundcloud) {
+          hadFailure = true;
+        }
       }
     }
 
@@ -635,6 +642,7 @@ class StreamResolver {
           _scExtractor.searchTracks(q),
           searchQueries.indexOf(q),
           TrackSource.soundcloud,
+          timeout: const Duration(seconds: 4),
         ),
       for (final source in _additionalSources)
         if (selected.contains(source.source))
@@ -642,6 +650,9 @@ class StreamResolver {
             source.searchTracks(q),
             searchQueries.indexOf(q),
             source.source,
+            timeout: source.source == TrackSource.remote
+                ? const Duration(seconds: 3)
+                : null,
           ),
     ]).then((_) {});
 
@@ -777,7 +788,11 @@ class StreamResolver {
     final explicitBrowseId = (browseId != null && browseId.trim().isNotEmpty)
         ? browseId.trim()
         : null;
-    final profile = await loadArtistProfile(name, browseId: explicitBrowseId);
+    // Profile and catalog are independent network lookups; run them together
+    // so opening an artist page costs one round-trip chain, not two.
+    final profileFuture = loadArtistProfile(name, browseId: explicitBrowseId);
+    final catalogFuture = loadArtistCatalog(name, limit: limit);
+    final profile = await profileFuture;
     if (_disposed) return const [];
 
     final profileBrowseId =
@@ -794,11 +809,17 @@ class StreamResolver {
         ArtistIdentity.titleKey(release.title),
     }..removeWhere((title) => title.isEmpty);
 
-    final catalog = await loadArtistCatalog(
-      name,
-      limit: limit,
-      knownTitles: knownTitles,
-    );
+    var catalog = await catalogFuture;
+    // The fast parallel lookup ran without identity hints. When it could not
+    // settle the artist on its own, retry using the profile's titles to pick
+    // the right performer among same-named namesakes.
+    if (catalog.artistId == null && knownTitles.isNotEmpty && !_disposed) {
+      catalog = await loadArtistCatalog(
+        name,
+        limit: limit,
+        knownTitles: knownTitles,
+      );
+    }
     final searched = await searchFuture;
     if (_disposed) return const [];
     final itunesId = catalog.artistId;
@@ -873,15 +894,26 @@ class StreamResolver {
       }
     }
     if (track.source == TrackSource.soundcloud) {
-      final stream = await _scExtractor.resolveAudioStream(track.id);
-      return stream == null || stream.url.isEmpty
-          ? null
-          : ResolvedStream(
+      if (!_scExtractor.isTemporarilyUnavailable) {
+        try {
+          final stream = await _scExtractor.resolveAudioStream(track.id);
+          if (stream != null && stream.url.isNotEmpty) {
+            return ResolvedStream(
               stream.url,
               source: track.source,
               duration: track.duration,
               bitrateKbps: stream.bitrateKbps,
             );
+          }
+        } catch (error) {
+          PlaybackDiagnostics.record(
+            'soundcloud.resolve.failed',
+            source: track.source.name,
+            error: error,
+          );
+        }
+      }
+      return _resolveSoundCloudViaYouTubeMusic(track);
     }
     for (final source in _additionalSources) {
       if (source.source != track.source) continue;
@@ -948,6 +980,9 @@ class StreamResolver {
       }
     }
     if (track.source == TrackSource.soundcloud) {
+      if (_scExtractor.isTemporarilyUnavailable) {
+        return _resolveSoundCloudViaYouTubeMusic(track);
+      }
       // A single saveable file only: skip HLS playlists that stream fine but
       // cannot be stored as one audio file.
       try {
@@ -964,9 +999,8 @@ class StreamResolver {
           );
         }
       } catch (error) {
-        // Stale client_id or CDN errors must not kill the download: below,
-        // the HLS fallback re-fetches a fresh id and the stream_url permalink
-        // still works for tracks without any progressive transcoding.
+        // Stale client_id or CDN errors must not kill the download: retry
+        // with a fresh id, then fall back to the same recording elsewhere.
         PlaybackDiagnostics.record(
           'download.resolve.failed',
           source: track.source.name,
@@ -997,17 +1031,55 @@ class StreamResolver {
           );
         }
       }
-      final permalink = track.streamUrl;
-      if (permalink != null &&
-          permalink.isNotEmpty &&
-          !permalink.endsWith('.m3u8')) {
-        return ResolvedStream(permalink, source: track.source);
-      }
-      return null;
+      // The track permalink is an HTML page, not audio: never hand it to the
+      // downloader. Try the identical recording on YouTube Music instead.
+      return _resolveSoundCloudViaYouTubeMusic(track);
     }
     // A catalog entry still goes through the strict recording matcher. Direct
     // uploads must never silently become another provider's upload.
     return resolveStream(track);
+  }
+
+  /// SoundCloud's API is blocked on some networks (TLS reset on carrier
+  /// routes). The same recording usually exists on YouTube Music, where the
+  /// strict catalog matcher requires identical title, artists and duration —
+  /// never another upload that merely shares the name. Without that evidence
+  /// the track stays unplayable instead of quietly turning into a different
+  /// song.
+  Future<ResolvedStream?> _resolveSoundCloudViaYouTubeMusic(
+    MediaTrack track,
+  ) async {
+    final hasYouTube = _additionalSources.any(
+      (source) => source.source == TrackSource.youtubeMusic,
+    );
+    if (!hasYouTube || _disposed) return null;
+    final key = _matchKey(track);
+    final generation = _matchGeneration[key] ?? 0;
+    bool active() => !_disposed && (_matchGeneration[key] ?? 0) == generation;
+    try {
+      final match = await _resolveCatalogAtSource(
+        track,
+        TrackSource.youtubeMusic,
+        active,
+      ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
+      if (match == null || !active()) return null;
+      if (_matchCache.length >= 200) {
+        _matchCache.remove(_matchCache.keys.first);
+      }
+      _matchCache[key] = match.track;
+      PlaybackDiagnostics.record(
+        'playback.youtube.fallback',
+        source: track.source.name,
+      );
+      return match.stream;
+    } catch (error) {
+      PlaybackDiagnostics.record(
+        'playback.youtube.fallback.failed',
+        source: track.source.name,
+        error: error,
+      );
+      return null;
+    }
   }
 
   Future<String?> resolveStreamUrl(MediaTrack track) async =>

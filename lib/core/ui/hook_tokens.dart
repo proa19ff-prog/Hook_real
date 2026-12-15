@@ -193,3 +193,14 @@ abstract final class HookBreakpoints {
   static bool isExpanded(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= expanded;
 }
+
+/// List density mirrored from the settings toggle (and the shell reads the
+/// provider on start so the stored value applies before the first row builds).
+/// Rows listen to [compactListenable] directly, so a deeply nested tile does
+/// not need a provider lookup to stay in sync with the switch.
+abstract final class HookDensity {
+  static final ValueNotifier<bool> compactListenable =
+      ValueNotifier<bool>(false);
+
+  static bool get compact => compactListenable.value;
+}

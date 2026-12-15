@@ -25,6 +25,21 @@ class SoundCloudExtractor {
   /// Play count seen in the last search response (0 when unknown).
   int playbackCount(String trackId) => _playCounts[trackId] ?? 0;
 
+  static const _blockCooldown = Duration(minutes: 2);
+  DateTime? _blockedUntil;
+
+  /// True while SoundCloud's API is known to be unreachable from this network
+  /// (TLS reset, timeouts): callers skip it instead of paying the timeout on
+  /// every search and playback tap.
+  bool get isTemporarilyUnavailable {
+    final until = _blockedUntil;
+    return until != null && DateTime.now().isBefore(until);
+  }
+
+  void _blockForCooldown() {
+    _blockedUntil = DateTime.now().add(_blockCooldown);
+  }
+
   SoundCloudExtractor({Dio? dio, String? clientId})
     : _dio =
           dio ??
@@ -110,6 +125,7 @@ class SoundCloudExtractor {
     int limit = 25,
     bool isRetry = false,
   }) async {
+    if (!isRetry && isTemporarilyUnavailable) return [];
     try {
       final response = await _dio
           .get(
@@ -206,6 +222,7 @@ class SoundCloudExtractor {
           return searchTracks(query, limit: limit, isRetry: true);
         }
       }
+      if (dioErr.response == null) _blockForCooldown();
       PlaybackDiagnostics.record(
         'soundcloud.search.failed',
         source: TrackSource.soundcloud.name,
@@ -213,6 +230,7 @@ class SoundCloudExtractor {
       );
       return [];
     } catch (error) {
+      _blockForCooldown();
       PlaybackDiagnostics.record(
         'soundcloud.search.failed',
         source: TrackSource.soundcloud.name,
@@ -230,6 +248,7 @@ class SoundCloudExtractor {
     int limit = 20,
     bool isRetry = false,
   }) async {
+    if (!isRetry && isTemporarilyUnavailable) return const [];
     try {
       final response = await _dio
           .get(
@@ -296,8 +315,10 @@ class SoundCloudExtractor {
           return relatedTracks(trackId, limit: limit, isRetry: true);
         }
       }
+      if (error.response == null) _blockForCooldown();
       return const [];
     } catch (_) {
+      _blockForCooldown();
       return const [];
     }
   }
@@ -352,9 +373,14 @@ class SoundCloudExtractor {
       if (!isRetry && dioErr.response?.statusCode == 401) {
         final newKey = await refreshClientId();
         if (newKey != null && newKey.isNotEmpty) {
-          return resolveAudioStream(trackId, isRetry: true);
+          return resolveAudioStream(
+            trackId,
+            isRetry: true,
+            fullFileOnly: fullFileOnly,
+          );
         }
       }
+      if (dioErr.response == null) _blockForCooldown();
       Error.throwWithStackTrace(
         StateError('SoundCloud stream resolve failed for $trackId: $dioErr'),
         StackTrace.current,

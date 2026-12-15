@@ -26,17 +26,41 @@ const _mixTrack = MediaTrack(
   source: TrackSource.soundcloud,
 );
 
+const _secondMixTrack = MediaTrack(
+  id: 'mix-track-2',
+  title: 'Second Track',
+  artist: 'Artist B',
+  duration: Duration(minutes: 4, seconds: 5),
+  artworkUrl: '',
+  source: TrackSource.youtubeMusic,
+);
+
 class _FakeAudio extends Fake implements AudioPlayerService {
   List<MediaTrack> started = const [];
   String? lastContext;
+  int? lastStartIndex;
+  int? playedAtIndex;
+  int toggleCount = 0;
 
   @override
   Future<void> startMix(
     List<MediaTrack> tracks, {
     required String contextLabel,
+    int startIndex = 0,
   }) async {
     started = tracks;
     lastContext = contextLabel;
+    lastStartIndex = startIndex;
+  }
+
+  @override
+  Future<void> playAt(int index) async {
+    playedAtIndex = index;
+  }
+
+  @override
+  Future<void> togglePlayPause() async {
+    toggleCount++;
   }
 
   @override
@@ -272,6 +296,118 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(requested, ['supermix', 'supermix']);
     expect(audio.started.map((t) => t.id), ['mix-track-1']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mix preview lists the mix tracks on demand without playing', (
+    tester,
+  ) async {
+    final audio = _FakeAudio();
+    final completer = Completer<List<MediaTrack>>();
+    final requested = <String>[];
+    await tester.pumpWidget(
+      await harness(
+        audio: audio,
+        loader: (mix) {
+          requested.add(mix.id);
+          return completer.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('mix-preview-supermix')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mix-preview-weekly')), findsOneWidget);
+    expect(requested, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('mix-preview-supermix')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(requested, ['supermix']);
+    expect(find.byKey(const ValueKey('mix-tracks-sheet')), findsOneWidget);
+    expect(find.text('Подбираем треки…'), findsOneWidget);
+    expect(audio.started, isEmpty);
+
+    completer.complete(const [_mixTrack, _secondMixTrack]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Mix Track'), findsOneWidget);
+    expect(find.text('Artist A'), findsOneWidget);
+    expect(find.text('3:00'), findsOneWidget);
+    expect(find.text('Second Track'), findsOneWidget);
+    expect(find.text('Artist B'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('mix-tracks-sheet')),
+        matching: find.text('2 трека · 7 мин'),
+      ),
+      findsOneWidget,
+    );
+    expect(audio.started, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a preview row starts the mix from that track', (
+    tester,
+  ) async {
+    final audio = _FakeAudio();
+    await tester.pumpWidget(
+      await harness(
+        audio: audio,
+        loader: (mix) async => const [_mixTrack, _secondMixTrack],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('mix-preview-supermix')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.byKey(const ValueKey('mix-track-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(audio.started.map((t) => t.id), ['mix-track-1', 'mix-track-2']);
+    expect(audio.lastStartIndex, 1);
+    expect(audio.lastContext, 'Супермикс');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mix preview offers a retry when the mix comes back empty', (
+    tester,
+  ) async {
+    final audio = _FakeAudio();
+    var calls = 0;
+    await tester.pumpWidget(
+      await harness(
+        audio: audio,
+        loader: (mix) async {
+          calls++;
+          return calls == 1 ? const [] : const [_mixTrack];
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('mix-preview-supermix')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(
+      find.text('Не удалось собрать микс. Попробуйте ещё раз.'),
+      findsOneWidget,
+    );
+    expect(audio.started, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('mix-tracks-retry')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Mix Track'), findsOneWidget);
+    expect(audio.started, isEmpty);
     expect(tester.takeException(), isNull);
   });
 

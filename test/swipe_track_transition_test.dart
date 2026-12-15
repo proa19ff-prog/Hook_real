@@ -40,7 +40,7 @@ class _DeckHarnessState extends State<_DeckHarness> {
   int nextCalls = 0;
   int previousCalls = 0;
 
-  Future<void> next() {
+  Future<void> next({bool auto = false}) {
     nextCalls++;
     if (index < 2 || widget.wrap) setState(() => index = (index + 1) % 3);
     if (!widget.delayedPlayback) return Future.value();
@@ -125,7 +125,7 @@ class _Audio extends Fake implements AudioPlayerService {
   @override
   PlayerLoopMode get loopMode => PlayerLoopMode.off;
   @override
-  Future<void> next() async {
+  Future<void> next({bool auto = false}) async {
     index = 1;
     select(_tracks[1]);
   }

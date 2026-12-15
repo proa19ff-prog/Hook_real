@@ -59,12 +59,140 @@ class PlaybackDock extends ConsumerWidget {
 }
 
 /// BitChord-inspired floating liquid glass mini-player pill.
-class MiniPlayer extends ConsumerWidget {
+///
+/// Gestures: swipe up to open the fullscreen player, swipe down to stop and
+/// dismiss playback back to the home shell, swipe sideways for next/previous.
+class MiniPlayer extends ConsumerStatefulWidget {
   final HookTheme theme;
   const MiniPlayer({super.key, required this.theme});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends ConsumerState<MiniPlayer>
+    with SingleTickerProviderStateMixin {
+  static const double _maxUp = 140;
+  static const double _maxDown = 220;
+
+  double _dragY = 0;
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 190),
+  );
+  Animation<double>? _settleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _settle.addListener(() {
+      final animation = _settleAnimation;
+      if (animation == null || !mounted) return;
+      setState(() => _dragY = animation.value);
+    });
+  }
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
+
+  void _settleTo(double target, {required bool animate, VoidCallback? onDone}) {
+    _settle.stop();
+    if (!animate || _dragY == target) {
+      if (_dragY != target) setState(() => _dragY = target);
+      onDone?.call();
+      return;
+    }
+    final animation = Tween<double>(begin: _dragY, end: target).animate(
+      CurvedAnimation(
+        parent: _settle,
+        curve: target == 0 ? Curves.easeOutCubic : Curves.easeInCubic,
+      ),
+    );
+    _settleAnimation = animation;
+    _settle.reset();
+    _settle.forward().then((_) {
+      if (!mounted) return;
+      if (identical(_settleAnimation, animation)) {
+        setState(() => _dragY = target);
+      }
+      onDone?.call();
+    });
+  }
+
+  Future<void> _openFullscreen() async {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (_dragY != 0) _settleTo(0, animate: !disableAnimations);
+    await Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.transparent,
+        barrierDismissible: false,
+        pageBuilder: (_, __, ___) => FullscreenPlayer(theme: widget.theme),
+        transitionDuration: disableAnimations ? Duration.zero : HookMotion.slow,
+        reverseTransitionDuration:
+            disableAnimations ? Duration.zero : HookMotion.slow,
+        transitionsBuilder: (_, animation, __, child) => SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(
+            CurvedAnimation(
+              parent: animation,
+              curve: HookMotion.enter,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (_dragY != 0) setState(() => _dragY = 0);
+  }
+
+  void _dismiss() {
+    HookHaptics.tap();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations) {
+      ref.read(queueProvider.notifier).dismiss();
+      return;
+    }
+    _settleTo(_maxDown, animate: true, onDone: () {
+      if (!mounted) return;
+      ref.read(queueProvider.notifier).dismiss();
+    });
+  }
+
+  void _onVerticalDragStart(DragStartDetails _) {
+    _settle.stop();
+  }
+
+  void _onVerticalDragUpdate(DragUpdateDetails details) {
+    setState(() {
+      _dragY = (_dragY + details.delta.dy).clamp(-_maxUp, _maxDown);
+    });
+  }
+
+  void _onVerticalDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (_dragY < -36 || velocity < -400) {
+      HookHaptics.tap();
+      _openFullscreen();
+      return;
+    }
+    if (_dragY > 44 || velocity > 500) {
+      _dismiss();
+      return;
+    }
+    if (_dragY != 0) _settleTo(0, animate: !disableAnimations);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = widget.theme;
     final track = ref.watch(currentTrackProvider);
     if (track == null) return const SizedBox.shrink();
     final service = ref.watch(audioPlayerServiceProvider);
@@ -74,30 +202,7 @@ class MiniPlayer extends ConsumerWidget {
     final colors = theme.colors;
     final isLight = !theme.isDark;
 
-    void openFullscreen() {
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          pageBuilder: (_, __, ___) => FullscreenPlayer(theme: theme),
-          transitionDuration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : HookMotion.slow,
-          transitionsBuilder: (_, animation, __, child) => SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(
-                parent: animation,
-                curve: HookMotion.enter,
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      );
-    }
-
-    return Padding(
+    final pill = Padding(
       padding: const EdgeInsets.fromLTRB(
         HookSpace.md + 2,
         0,
@@ -105,6 +210,7 @@ class MiniPlayer extends ConsumerWidget {
         HookSpace.sm,
       ),
       child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
         onHorizontalDragEnd: (details) {
           final velocity = details.primaryVelocity;
           if (velocity == null) return;
@@ -116,9 +222,12 @@ class MiniPlayer extends ConsumerWidget {
             service.previous();
           }
         },
+        onVerticalDragStart: _onVerticalDragStart,
+        onVerticalDragUpdate: _onVerticalDragUpdate,
+        onVerticalDragEnd: _onVerticalDragEnd,
         child: HookTapScale(
           scaleDown: 0.985,
-          onTap: openFullscreen,
+          onTap: _openFullscreen,
           child: HookGlassContainer(
             theme: theme,
             borderRadius: HookRadius.lgAll,
@@ -146,15 +255,18 @@ class MiniPlayer extends ConsumerWidget {
                             width: 0.6,
                           ),
                         ),
-                        child: TrackArtwork(
-                          url: track.artworkUrl,
-                          artist: track.artist,
-                          title: track.title,
-                          duration: track.duration,
-                          size: 40,
-                          borderRadius: BorderRadius.circular(10),
-                          placeholderColor: colors.surface,
-                          iconColor: colors.textSecondary,
+                        child: Hero(
+                          tag: playerArtworkHeroTag(track),
+                          child: TrackArtwork(
+                            url: track.artworkUrl,
+                            artist: track.artist,
+                            title: track.title,
+                            duration: track.duration,
+                            size: 40,
+                            borderRadius: BorderRadius.circular(10),
+                            placeholderColor: colors.surface,
+                            iconColor: colors.textSecondary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: HookSpace.md),
@@ -259,6 +371,21 @@ class MiniPlayer extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+
+    if (_dragY == 0) return pill;
+    final liftProgress = (-_dragY / _maxUp).clamp(0.0, 1.0);
+    final dismissProgress = (_dragY / _maxDown).clamp(0.0, 1.0);
+    return Opacity(
+      opacity: 1 - dismissProgress * 0.55,
+      child: Transform.translate(
+        offset: Offset(0, _dragY),
+        child: Transform.scale(
+          scale: 1 + liftProgress * 0.035,
+          alignment: Alignment.bottomCenter,
+          child: pill,
         ),
       ),
     );

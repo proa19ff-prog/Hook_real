@@ -25,7 +25,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsAutoHide => '阅读歌词时隐藏控件';
 
   @override
-  String get lyricsAutoHideDescription => '10 秒无操作后，播放器面板会滑出屏幕。使用还原按钮可将其找回。';
+  String get lyricsAutoHideDescription =>
+      '10 秒无操作后，播放器面板会滑出屏幕。上滑歌词或使用还原按钮可将其找回。';
 
   @override
   String get showPlayerControls => '显示播放器控件';
@@ -378,6 +379,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mixRefresh => '重新生成精选';
+
+  @override
+  String get mixTracksTooltip => '混音曲目';
 
   @override
   String get searchUpper => '搜索';
@@ -1702,4 +1706,205 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lyricsSourceChangeButton => '切换来源';
+
+  @override
+  String downloadStarted(String title) {
+    return 'Downloading “$title”…';
+  }
+
+  @override
+  String downloadFinished(String title) {
+    return 'Saved offline: $title';
+  }
+
+  @override
+  String downloadFailedTitle(String title) {
+    return 'Couldn\'t download: $title';
+  }
+
+  @override
+  String get downloadRetry => 'Retry';
+
+  @override
+  String get retryDownload => 'Retry download';
+
+  @override
+  String downloadsBatchDone(int done, int failed) {
+    return 'Saved: $done, failed: $failed';
+  }
+
+  @override
+  String get downloadsBatchCancelled => 'Download cancelled';
+
+  @override
+  String downloadsProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String mixUpdatedOn(String date) {
+    return 'Updated $date';
+  }
+
+  @override
+  String mixPlayingOf(int index, int total) {
+    return 'Playing · $index of $total';
+  }
+
+  @override
+  String mixPausedOf(int index, int total) {
+    return 'Paused · $index of $total';
+  }
+
+  @override
+  String get mixSaveToPlaylists => 'Save to playlists';
+
+  @override
+  String get mixSavedToPlaylists => 'Mix saved to playlists';
+
+  @override
+  String get mixSaved => 'Saved to playlists';
+
+  @override
+  String get mixSaveFailed => 'Couldn\'t save the mix';
+
+  @override
+  String get mixDownload => 'Download mix';
+
+  @override
+  String get mixRebuild => 'Rebuild mix';
+
+  @override
+  String durationHoursMinutes(int h, int m) {
+    return '$h h $m min';
+  }
+
+  @override
+  String durationMinutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String get continueListening => 'Continue listening';
+
+  @override
+  String get homeYourArtists => 'Your artists';
+
+  @override
+  String get getStartedTitle => 'Getting started';
+
+  @override
+  String get getStartedSubtitle =>
+      'Three quick ways to fill Hook with your music';
+
+  @override
+  String get getStartedSearch => 'Find your first tracks';
+
+  @override
+  String get getStartedSearchDetail =>
+      'By track, artist or even a line of lyrics';
+
+  @override
+  String get getStartedImport => 'Bring your playlists';
+
+  @override
+  String get getStartedImportDetail =>
+      'Import from Spotify links, lists or CSV';
+
+  @override
+  String get getStartedRandom => 'Start a random wave';
+
+  @override
+  String get getStartedRandomDetail =>
+      'One tap for a track and a wave of similar music';
+
+  @override
+  String get genresTitle => 'Genres';
+
+  @override
+  String get genrePop => 'Pop';
+
+  @override
+  String get genreRock => 'Rock';
+
+  @override
+  String get genreHipHop => 'Hip-hop';
+
+  @override
+  String get genreElectronic => 'Electronic';
+
+  @override
+  String get genrePhonk => 'Phonk';
+
+  @override
+  String get genreRnb => 'R&B';
+
+  @override
+  String get genreJazz => 'Jazz';
+
+  @override
+  String get genreIndie => 'Indie';
+
+  @override
+  String get genreClassical => 'Classical';
+
+  @override
+  String get genreLofi => 'Lo-fi';
+
+  @override
+  String get genreMetal => 'Metal';
+
+  @override
+  String get genreReggae => 'Reggae';
+
+  @override
+  String get librarySearchHint => 'Search in library';
+
+  @override
+  String get sortBy => 'Sort';
+
+  @override
+  String get sortRecent => 'Recent first';
+
+  @override
+  String get sortTitle => 'By title';
+
+  @override
+  String get sortArtist => 'By artist';
+
+  @override
+  String get sortDuration => 'By duration';
+
+  @override
+  String get sortSize => 'By track count';
+
+  @override
+  String selectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String get downloadSelected => 'Download selected';
+
+  @override
+  String get removeFromHistory => 'Remove from history';
+
+  @override
+  String get addedToPlaylist => 'Added to playlist';
+
+  @override
+  String get compactLists => 'Compact lists';
+
+  @override
+  String get compactListsDescription =>
+      'Denser track rows — more songs fit on screen';
+
+  @override
+  String get libraryNoMatches => 'Nothing matches your search';
 }

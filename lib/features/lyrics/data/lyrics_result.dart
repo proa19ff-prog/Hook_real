@@ -7,7 +7,10 @@ enum LyricsSourcePreference {
   musixmatch,
   spotify,
   netease,
-  lrclib;
+  lrclib,
+  qqMusic,
+  kugou,
+  genius;
 
   static LyricsSourcePreference fromName(String? raw) {
     for (final value in LyricsSourcePreference.values) {
@@ -24,6 +27,9 @@ enum LyricsSourcePreference {
     spotify,
     netease,
     lrclib,
+    qqMusic,
+    kugou,
+    genius,
   ];
 }
 

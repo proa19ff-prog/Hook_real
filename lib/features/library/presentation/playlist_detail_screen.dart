@@ -153,7 +153,9 @@ class PlaylistDetailScreen extends ConsumerWidget {
                                 },
                         ),
                         IconButton(
-                          tooltip: strings.downloadAll,
+                          tooltip: playlistDownloads.running
+                              ? strings.cancel
+                              : strings.downloadAll,
                           icon: playlistDownloads.progress == null
                               ? Icon(
                                   HookIcons.download,
@@ -198,6 +200,51 @@ class PlaylistDetailScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    if (playlistDownloads.total > 0) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              playlistDownloads.running
+                                  ? strings.downloadsProgress(
+                                      playlistDownloads.processed,
+                                      playlistDownloads.total,
+                                    )
+                                  : strings.downloadsBatchDone(
+                                      playlistDownloads.done,
+                                      playlistDownloads.failed,
+                                    ),
+                              style: TextStyle(
+                                color: playlistDownloads.failed > 0
+                                    ? colors.danger
+                                    : colors.textSecondary,
+                                fontSize: HookType.label,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (!playlistDownloads.running)
+                            IconButton(
+                              tooltip: strings.dismiss,
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 36,
+                              ),
+                              icon: Icon(
+                                HookIcons.close,
+                                size: 17,
+                                color: colors.textSecondary,
+                              ),
+                              onPressed: () => ref
+                                  .read(playlistDownloadsProvider.notifier)
+                                  .reset(),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

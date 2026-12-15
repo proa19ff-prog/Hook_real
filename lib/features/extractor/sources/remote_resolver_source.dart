@@ -193,7 +193,14 @@ class RemoteResolverSource implements MusicSource {
       if (i == _activeIndex) continue;
       ordered.add(defaultEndpoints[i]);
     }
-    return ordered;
+    // Cooling entries go last: while anything is alive a request must not
+    // pay the timeout of an endpoint already known to be dead.
+    final healthy = ordered.where((e) => !_cooling(e)).toList(growable: false);
+    if (healthy.isEmpty || healthy.length == ordered.length) return ordered;
+    return [
+      ...healthy,
+      ...ordered.where(_cooling),
+    ];
   }
 
   /// Endpoint currently in effect (see the class docs for the precedence).
@@ -288,7 +295,19 @@ class RemoteResolverSource implements MusicSource {
     bool throwOnRefusal = false,
   }) async {
     Object? lastError;
-    for (final base in _candidates) {
+    final candidates = _candidates;
+    // The whole pool is known to be dead right now: fail instantly instead
+    // of stalling every search and playback tap on its timeout again.
+    if (endpoint?.trim() == null &&
+        candidates.isNotEmpty &&
+        candidates.every(_cooling)) {
+      PlaybackDiagnostics.record(
+        'remote.pool.cooling',
+        source: source.name,
+      );
+      return null;
+    }
+    for (final base in candidates) {
       try {
         var response = await _get(_buildFor(base, path, query), timeout);
         // 503 + Retry-After means "capacity, not a dead track": every
@@ -383,18 +402,26 @@ class RemoteResolverSource implements MusicSource {
     }
   }
 
-  /// A server-side packaged download for a track we only know by its page
-  /// URL (SoundCloud permalinks live in [MediaTrack.streamUrl]). The server
-  /// runs yt-dlp and returns one audio file with a real content-length, so
-  /// the explicit download button works where the device's own network
-  /// cannot fetch or cannot save the stream (HLS-only uploads).
+  /// A server-side packaged download for a track we know by its page URL:
+  /// SoundCloud permalinks live in [MediaTrack.streamUrl], YouTube Music
+  /// tracks carry their video id. The server runs yt-dlp and returns one
+  /// audio file with a real content-length, so the explicit download button
+  /// works where the device's own network cannot fetch or cannot save the
+  /// stream (HLS-only uploads, 403-bound googlevideo URLs).
   ResolvedStream? serverDownloadFor(MediaTrack track) {
     if (!enabled) return null;
-    final page = track.streamUrl?.trim();
-    if (page == null ||
-        page.isEmpty ||
-        !page.startsWith('https://soundcloud.com/')) {
-      return null;
+    final String page;
+    if (track.source == TrackSource.youtubeMusic &&
+        RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(track.id)) {
+      page = 'https://music.youtube.com/watch?v=${track.id}';
+    } else {
+      final permalink = track.streamUrl?.trim();
+      if (permalink == null ||
+          permalink.isEmpty ||
+          !permalink.startsWith('https://soundcloud.com/')) {
+        return null;
+      }
+      page = permalink;
     }
     return ResolvedStream(
       _build('/download', {'url': page}).toString(),

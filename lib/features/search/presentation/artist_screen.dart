@@ -99,6 +99,7 @@ Future<void> showArtistPickerOrOpen(
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: colors.surface,
+    showDragHandle: false,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
     ),
@@ -828,6 +829,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (sheetCtx) => _ReleaseTracksSheet(
         release: release,
         artistName: _profile?.name ?? widget.artistName,

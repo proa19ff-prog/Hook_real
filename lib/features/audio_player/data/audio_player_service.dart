@@ -126,6 +126,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   final LyricsClient _offlineLyrics = LyricsClient();
   bool _wantsPlayback = false;
   Duration? _pendingFallbackPosition;
+  static const _maxAutoSkips = 3;
+  int _autoSkipCount = 0;
 
   PlayerLoopMode _loopMode = PlayerLoopMode.off;
   bool _isShuffle = false;
@@ -516,8 +518,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   /// Plays a specific track, checking local cache first, then resolving stream URL.
   /// On failure refreshes the same recording's signed URL first. Only catalog
   /// records may then try another matching public source.
-  Future<void> playTrack(MediaTrack track) async {
+  Future<void> playTrack(MediaTrack track, {bool autoAdvance = false}) async {
     final requestId = ++_playRequestId;
+    if (!autoAdvance) _autoSkipCount = 0;
     _fallbackDownloadToken?.cancel('Track changed');
     _fallbackDownloadToken = null;
     _runtimeErrorHandler = null;
@@ -539,6 +542,33 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
 
     void reportError(Object? cause) {
       if (requestId != _playRequestId) return;
+      // Auto-advance: a recording that cannot be played right now (blocked
+      // source, region lock) must not silence the rest of the queue. Skip to
+      // the next track a few times in a row before surfacing an error.
+      if (autoAdvance &&
+          _autoSkipCount < _maxAutoSkips &&
+          _queue.isNotEmpty &&
+          _currentIndex + 1 < _queue.length) {
+        _autoSkipCount++;
+        _urlCache.remove(_cacheKey(track));
+        _runtimeErrorHandler = null;
+        if (attemptedPlayback) _resolver.forgetMatch(track);
+        _player.stop().ignore();
+        PlaybackDiagnostics.record(
+          'playback.auto_skip',
+          source: track.source.name,
+          error: cause,
+        );
+        _currentIndex++;
+        final nextTrack = _queue[_currentIndex];
+        unawaited(
+          Future<void>.microtask(
+            () => playTrack(nextTrack, autoAdvance: true),
+          ),
+        );
+        return;
+      }
+      _autoSkipCount = 0;
       _urlCache.remove(_cacheKey(track));
       _runtimeErrorHandler = null;
       if (attemptedPlayback) _resolver.forgetMatch(track);
@@ -662,6 +692,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         url: playUrl,
         durationMs: actualDuration?.inMilliseconds,
       );
+      _autoSkipCount = 0;
       _playbackSource =
           stream?.source ?? (track.source.isCatalog ? null : track.source);
       if (!_sourceController.isClosed) _sourceController.add(_playbackSource);
@@ -900,17 +931,19 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   Future<void> startMix(
     List<MediaTrack> tracks, {
     required String contextLabel,
+    int startIndex = 0,
   }) async {
     if (tracks.isEmpty) return;
+    final index = startIndex.clamp(0, tracks.length - 1);
     _waveActive = false;
     _waveSeed = null;
     _playbackContext = contextLabel;
     _queue
       ..clear()
       ..addAll(tracks);
-    _currentIndex = 0;
+    _currentIndex = index;
     _notifyQueue();
-    await playTrack(tracks.first);
+    await playTrack(tracks[index]);
     _prefetchNext();
   }
 
@@ -1007,41 +1040,69 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       final local = await _cacheManager.getLocalCachedUrl(_cacheKey(track));
       if (local != null) return File(Uri.parse(local).toFilePath());
 
-      // Candidates in trust order: the source's own full-file stream first,
-      // then the server proxy for the same recording id, then the playback
-      // matcher (probe-verified, includes the server), and finally a
-      // server-side yt-dlp package for permalinks the device's network
-      // cannot fetch or cannot save as one file. First success wins.
+      // Candidates: the source's own full-file stream, the server proxy for
+      // the same recording id, the playback matcher, and finally a server
+      // package (no lookup needed, built from the track page URL). Resolvers
+      // run in parallel so one slow lookup never holds the download hostage;
+      // results are tried in trust order, and the first file that passes
+      // cache validation wins.
+      PlaybackDiagnostics.record('download.start', source: track.source.name);
       final remote = _resolver.remoteSource;
-      final candidates = <ResolvedStream>[];
-      Future<void> add(Future<ResolvedStream?> Function() resolve) async {
-        if (candidates.length >= 4) return;
-        try {
-          final stream = await resolve().timeout(const Duration(seconds: 25));
-          if (stream == null || stream.isEmpty) return;
-          if (!candidates.any((c) => c.url == stream.url)) {
-            candidates.add(stream);
-          }
-        } catch (_) {
-          // A failed resolver just leaves fewer candidates behind.
-        }
-      }
-
-      await add(() => _resolver.resolveDownloadStream(track));
+      final resolvers = <Future<ResolvedStream?> Function()>[
+        () => _resolver.resolveDownloadStream(track),
+      ];
       if (track.source == TrackSource.youtubeMusic && remote != null) {
         // The server proxies this very video id; direct YouTube GETs are
         // commonly 403 on carrier networks while the server plays fine.
-        await add(() => remote.resolveTrack(track));
+        resolvers.add(() => remote.resolveTrack(track));
       }
-      await add(() => _resolver.resolveStream(track));
-      final serverPackage = remote?.serverDownloadFor(track);
-      if (serverPackage != null) candidates.add(serverPackage);
+      if (track.source != TrackSource.soundcloud) {
+        resolvers.add(() => _resolver.resolveStream(track));
+      }
 
-      for (final stream in candidates) {
+      final slots = <_DownloadSlot>[];
+      for (final resolve in resolvers) {
+        final slot = _DownloadSlot(slots.length);
+        slots.add(slot);
+        (() async {
+          try {
+            final stream = await resolve().timeout(
+              const Duration(seconds: 22),
+            );
+            return stream == null || stream.isEmpty ? null : stream;
+          } catch (error) {
+            PlaybackDiagnostics.record(
+              'download.resolver.failed',
+              source: track.source.name,
+              error: error,
+            );
+            return null;
+          }
+        }()).then(slot.fill);
+      }
+      final package = remote?.serverDownloadFor(track);
+      if (package != null && !package.isEmpty) {
+        final slot = _DownloadSlot(slots.length);
+        slots.add(slot);
+        slot.fill(package);
+      }
+
+      final tried = <String>{};
+      while (slots.isNotEmpty) {
+        final candidate = await _nextDownloadCandidate(slots);
+        if (candidate == null) break;
+        final stream = candidate.stream;
+        if (!tried.add(stream.url)) continue;
         if (stream.url.startsWith('file:')) {
           return File(Uri.parse(stream.url).toFilePath());
         }
         onResolved?.call(stream.bitrateKbps);
+        PlaybackDiagnostics.record(
+          'download.candidate',
+          source: track.source.name,
+          url: stream.url,
+          detail: 'priority=${candidate.priority}',
+        );
         final file = await _cacheManager.downloadTrack(
           track,
           stream.url,
@@ -1050,12 +1111,72 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
           fileExtension: stream.fileExtension,
           onProgress: onProgress,
         );
-        if (file != null) return file;
+        if (file != null) {
+          PlaybackDiagnostics.record(
+            'download.complete',
+            source: track.source.name,
+          );
+          return file;
+        }
       }
+      PlaybackDiagnostics.record(
+        'download.exhausted',
+        source: track.source.name,
+      );
       return null;
-    } catch (_) {
+    } catch (error) {
+      PlaybackDiagnostics.record(
+        'download.failed',
+        source: track.source.name,
+        error: error,
+      );
       return null;
     }
+  }
+
+  /// Picks the next stream to try from the parallel resolvers: the most
+  /// trusted candidate that has already answered wins, and a still-pending
+  /// trusted candidate gets a short head start before a ready fallback is
+  /// used instead.
+  Future<({int priority, ResolvedStream stream})?>
+  _nextDownloadCandidate(List<_DownloadSlot> slots) async {
+    const headStart = Duration(seconds: 4);
+    while (slots.isNotEmpty) {
+      slots.removeWhere((slot) => slot.settled && slot.stream == null);
+      if (slots.isEmpty) return null;
+      slots.sort((a, b) => a.priority.compareTo(b.priority));
+      final top = slots.first;
+      if (top.settled) {
+        slots.removeAt(0);
+        return (priority: top.priority, stream: top.stream!);
+      }
+      final ready = slots
+          .skip(1)
+          .where((slot) => slot.settled && slot.stream != null)
+          .toList();
+      if (ready.isNotEmpty) {
+        final winner = await Future.any<Object?>([
+          top.future,
+          Future<void>.delayed(headStart, () => _downloadGraceExpired),
+        ]);
+        if (identical(winner, _downloadGraceExpired)) {
+          slots.sort((a, b) => a.priority.compareTo(b.priority));
+          final fallback = slots.firstWhere(
+            (slot) =>
+                slot.priority != top.priority &&
+                slot.settled &&
+                slot.stream != null,
+          );
+          slots.remove(fallback);
+          return (priority: fallback.priority, stream: fallback.stream!);
+        }
+        continue;
+      }
+      await Future.any<ResolvedStream?>([
+        for (final slot in slots) slot.future,
+      ]);
+    }
+    return null;
   }
 
   Future<void> _cacheOfflineLyrics(MediaTrack track) async {
@@ -1093,6 +1214,29 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _fallbackDownloadToken = null;
     _pendingFallbackPosition = null;
     await _player.stop();
+  }
+
+  /// Ends the listening session completely: stops audio, drops the queue and
+  /// clears the now-playing track, so the mini player and dock disappear.
+  Future<void> dismissPlayback() async {
+    _playRequestId++;
+    _wantsPlayback = false;
+    _runtimeErrorHandler = null;
+    _fallbackDownloadToken?.cancel('Playback dismissed');
+    _fallbackDownloadToken = null;
+    _pendingFallbackPosition = null;
+    _waveGeneration++;
+    _waveActive = false;
+    _waveSeed = null;
+    _waveSeen.clear();
+    _playbackContext = null;
+    _queue.clear();
+    _currentIndex = -1;
+    _resumeTimer?.cancel();
+    _resumeTimer = null;
+    await _player.stop();
+    _setCurrentTrack(null);
+    _notifyQueue();
   }
 
   @override
@@ -1191,7 +1335,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     }
   }
 
-  Future<void> next() async {
+  Future<void> next({bool auto = false}) async {
     if (_queue.isEmpty) return;
 
     if (_currentIndex + 1 >= _queue.length) {
@@ -1218,13 +1362,13 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         ..remove(_currentIndex);
       candidates.shuffle();
       _currentIndex = candidates.first;
-      await playTrack(_queue[_currentIndex]);
+      await playTrack(_queue[_currentIndex], autoAdvance: auto);
     } else if (_currentIndex + 1 < _queue.length) {
       _currentIndex++;
-      await playTrack(_queue[_currentIndex]);
+      await playTrack(_queue[_currentIndex], autoAdvance: auto);
     } else if (_loopMode == PlayerLoopMode.all) {
       _currentIndex = 0;
-      await playTrack(_queue[_currentIndex]);
+      await playTrack(_queue[_currentIndex], autoAdvance: auto);
     }
   }
 
@@ -1276,7 +1420,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       seek(Duration.zero);
       play();
     } else {
-      next();
+      next(auto: true);
     }
   }
 
@@ -1297,5 +1441,23 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     equalizer.dispose();
     await _player.dispose();
     _resolver.dispose();
+  }
+}
+
+const Object _downloadGraceExpired = Object();
+
+class _DownloadSlot {
+  _DownloadSlot(this.priority);
+  final int priority;
+  final Completer<ResolvedStream?> _completer = Completer<ResolvedStream?>();
+  ResolvedStream? stream;
+
+  bool get settled => _completer.isCompleted;
+
+  Future<ResolvedStream?> get future => _completer.future;
+
+  void fill(ResolvedStream? value) {
+    stream = value;
+    if (!_completer.isCompleted) _completer.complete(value);
   }
 }

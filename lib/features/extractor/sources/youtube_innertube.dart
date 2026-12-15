@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../models/media_track.dart';
 
 /// One InnerTube client identity: what the `/player` request says it is, and
@@ -325,6 +327,26 @@ class InnertubeAlbumDetails {
   final List<MediaTrack> tracks;
 }
 
+/// One shared deadline for a multi-leg request, so stacked network legs can
+/// never add up past the caller's timeout.
+class _Deadline {
+  _Deadline(Duration budget) : _end = DateTime.now().add(budget);
+
+  final DateTime _end;
+
+  Duration get remaining {
+    final left = _end.difference(DateTime.now());
+    return left < const Duration(milliseconds: 250)
+        ? const Duration(milliseconds: 250)
+        : left;
+  }
+
+  Duration capped(Duration cap) {
+    final left = remaining;
+    return left < cap ? left : cap;
+  }
+}
+
 /// Direct, server-less YouTube stream extraction in the BitChord manner:
 /// ask InnerTube's `/player` as a native app client that is handed plain
 /// (unciphered) googlevideo URLs, then dress the media fetch as that client.
@@ -338,9 +360,11 @@ class YouTubeInnertube {
       'https://www.youtube.com/youtubei/v1/player?prettyPrint=false';
   static const _visitorUrl = 'https://www.youtube.com/sw.js_data';
   static const _visitorTtl = Duration(hours: 6);
+  static const _visitorRetryAfter = Duration(minutes: 2);
 
   static String? _visitorData;
   static DateTime? _visitorAt;
+  static DateTime? _visitorFailedAt;
   static Future<String?>? _visitorInFlight;
 
   /// Forget the visitor identity, e.g. after a run of bot checks: the next
@@ -348,6 +372,7 @@ class YouTubeInnertube {
   static void resetVisitor() {
     _visitorData = null;
     _visitorAt = null;
+    _visitorFailedAt = null;
   }
 
   /// The anonymous visitor id InnerTube expects alongside native clients.
@@ -361,9 +386,19 @@ class YouTubeInnertube {
         DateTime.now().difference(at) < _visitorTtl) {
       return Future.value(cached);
     }
-    return _visitorInFlight ??= _fetchVisitor(http).whenComplete(
-      () => _visitorInFlight = null,
-    );
+    final failedAt = _visitorFailedAt;
+    if (failedAt != null &&
+        DateTime.now().difference(failedAt) < _visitorRetryAfter) {
+      return Future.value(null);
+    }
+    final inFlight = _visitorInFlight;
+    if (inFlight != null) return inFlight;
+    final future = _fetchVisitor(http);
+    _visitorInFlight = future;
+    future.whenComplete(() {
+      if (identical(_visitorInFlight, future)) _visitorInFlight = null;
+    });
+    return future;
   }
 
   static final _visitorPattern = RegExp(r'^Cg[A-Za-z0-9_%-]{40,}$');
@@ -382,33 +417,39 @@ class YouTubeInnertube {
   }
 
   static Future<String?> _fetchVisitor(HttpClient http) async {
+    final deadline = _Deadline(const Duration(seconds: 4));
     try {
       final request = await http
           .getUrl(Uri.parse(_visitorUrl))
-          .timeout(const Duration(seconds: 5));
+          .timeout(deadline.remaining);
       request.headers.set(
         HttpHeaders.userAgentHeader,
         InnertubeClient.visionOs01.userAgent,
       );
-      final response = await request.close().timeout(
-        const Duration(seconds: 5),
-      );
+      final response = await request.close().timeout(deadline.remaining);
       var body = await response
           .transform(utf8.decoder)
           .join()
-          .timeout(const Duration(seconds: 5));
-      if (response.statusCode != 200) return null;
+          .timeout(deadline.remaining);
+      if (response.statusCode != 200) {
+        _visitorFailedAt = DateTime.now();
+        return null;
+      }
       if (body.startsWith(")]}'")) body = body.substring(4);
       final data = jsonDecode(body);
       final value = _findVisitorData(data);
       if (value != null && value.isNotEmpty) {
         _visitorData = value;
         _visitorAt = DateTime.now();
+        _visitorFailedAt = null;
         return value;
       }
     } catch (_) {
       // A missing visitor id only makes a bot check likelier; carry on.
     }
+    // Remember the miss briefly: without it every search and player call
+    // pays the full visitor timeout again.
+    _visitorFailedAt = DateTime.now();
     return null;
   }
 
@@ -419,7 +460,11 @@ class YouTubeInnertube {
     String videoId, {
     Duration timeout = const Duration(seconds: 6),
   }) async {
-    final visitor = await visitorData(http);
+    final deadline = _Deadline(timeout);
+    final visitor = await visitorData(http).timeout(
+      deadline.capped(const Duration(milliseconds: 1500)),
+      onTimeout: () => null,
+    );
     final body = jsonEncode({
       'context': {
         'client': {
@@ -438,7 +483,9 @@ class YouTubeInnertube {
       'contentCheckOk': true,
       'racyCheckOk': true,
     });
-    final request = await http.postUrl(Uri.parse(_playerUrl)).timeout(timeout);
+    final request = await http
+        .postUrl(Uri.parse(_playerUrl))
+        .timeout(deadline.remaining);
     request.headers
       ..set(HttpHeaders.contentTypeHeader, 'application/json')
       ..set(HttpHeaders.userAgentHeader, client.userAgent)
@@ -447,11 +494,11 @@ class YouTubeInnertube {
     if (visitor != null) request.headers.set('X-Goog-Visitor-Id', visitor);
     if (client.origin != null) request.headers.set('Origin', client.origin!);
     request.add(utf8.encode(body));
-    final response = await request.close().timeout(timeout);
+    final response = await request.close().timeout(deadline.remaining);
     final text = await response
         .transform(utf8.decoder)
         .join()
-        .timeout(timeout);
+        .timeout(deadline.remaining);
     if (response.statusCode != 200) {
       throw HttpException('player HTTP ${response.statusCode}');
     }
@@ -475,6 +522,20 @@ class YouTubeInnertube {
   static final Map<String, InnertubeAlbumDetails> _albumCache = {};
   static final Map<String, Future<String?>> _avatarInFlight = {};
 
+  /// Test seam: when set, replaces the network profile request.
+  @visibleForTesting
+  static Future<InnertubeArtistProfile?> Function(
+    String artistName, {
+    String? browseId,
+    String hl,
+    String gl,
+    Duration timeout,
+  })? profileFetcherOverride;
+
+  /// Test seam: when set, replaces the network avatar request.
+  @visibleForTesting
+  static Future<String?> Function(String artistName)? avatarFetcherOverride;
+
   static String? cachedArtistAvatar(String artistName) {
     final key = artistName.trim().toLowerCase();
     if (key.isEmpty) return null;
@@ -497,7 +558,11 @@ class YouTubeInnertube {
     String gl = 'US',
     Duration timeout = const Duration(seconds: 7),
   }) async {
-    final visitor = await visitorData(http);
+    final deadline = _Deadline(timeout);
+    final visitor = await visitorData(http).timeout(
+      deadline.capped(const Duration(milliseconds: 1500)),
+      onTimeout: () => null,
+    );
     final body = jsonEncode({
       'context': {
         'client': {
@@ -512,7 +577,7 @@ class YouTubeInnertube {
     });
     final request = await http
         .postUrl(Uri.parse('$_musicBaseUrl/$endpoint?prettyPrint=false'))
-        .timeout(timeout);
+        .timeout(deadline.remaining);
     request.headers
       ..set(HttpHeaders.contentTypeHeader, 'application/json')
       ..set(HttpHeaders.userAgentHeader, _webRemixUserAgent)
@@ -522,11 +587,11 @@ class YouTubeInnertube {
       ..set('X-YouTube-Client-Version', _webRemixVersion);
     if (visitor != null) request.headers.set('X-Goog-Visitor-Id', visitor);
     request.add(utf8.encode(body));
-    final response = await request.close().timeout(timeout);
+    final response = await request.close().timeout(deadline.remaining);
     final text = await response
         .transform(utf8.decoder)
         .join()
-        .timeout(timeout);
+        .timeout(deadline.remaining);
     if (response.statusCode != 200) {
       throw HttpException('ytmusic $endpoint HTTP ${response.statusCode}');
     }
@@ -617,7 +682,14 @@ class YouTubeInnertube {
       hl: hl,
       gl: gl,
       timeout: timeout,
-    ).whenComplete(() => _profileInFlight.remove(cacheKey));
+    ).timeout(
+      timeout * 2 + const Duration(seconds: 1),
+      onTimeout: () => null,
+    ).whenComplete(() {
+      // Must stay void: returning Map.remove's result would hand back this
+      // very future and whenComplete would wait on itself forever.
+      _profileInFlight.remove(cacheKey);
+    });
     _profileInFlight[cacheKey] = future;
     return future;
   }
@@ -629,6 +701,16 @@ class YouTubeInnertube {
     String gl = 'RU',
     Duration timeout = const Duration(seconds: 8),
   }) async {
+    final override = profileFetcherOverride;
+    if (override != null) {
+      return override(
+        trimmed,
+        browseId: browseId,
+        hl: hl,
+        gl: gl,
+        timeout: timeout,
+      );
+    }
     final cacheKey = (browseId != null && browseId.isNotEmpty)
         ? 'id:${browseId.trim()}|$hl'
         : 'name:${trimmed.toLowerCase()}|$hl';
@@ -751,11 +833,21 @@ class YouTubeInnertube {
     final cached = cachedArtistAvatar(trimmed);
     if (cached != null && cached.isNotEmpty) return Future.value(cached);
     final key = trimmed.toLowerCase();
-    return _avatarInFlight[key] ??= _resolveArtistAvatarUncached(trimmed)
-        .whenComplete(() => _avatarInFlight.remove(key));
+    final existing = _avatarInFlight[key];
+    if (existing != null) return existing;
+    final future = _resolveArtistAvatarUncached(trimmed)
+        .timeout(const Duration(seconds: 9), onTimeout: () => null)
+        .whenComplete(() {
+      // Void callback on purpose: returning the removed future deadlocks.
+      _avatarInFlight.remove(key);
+    });
+    _avatarInFlight[key] = future;
+    return future;
   }
 
   static Future<String?> _resolveArtistAvatarUncached(String artistName) async {
+    final override = avatarFetcherOverride;
+    if (override != null) return override(artistName);
     final http = HttpClient()
       ..connectionTimeout = const Duration(seconds: 5)
       ..idleTimeout = const Duration(seconds: 5)
@@ -1386,6 +1478,18 @@ class YouTubeInnertube {
         ? fallbackAlbum
         : null;
 
+    // Columns after the subtitle can carry the global popularity counter
+    // ("30 млн прослушиваний"), which ranks popular uploads above covers.
+    var playbackCount = 0;
+    for (var i = 2; i < cols.length; i++) {
+      final runs = _at(
+        _at(_at(cols[i], 'musicResponsiveListItemFlexColumnRenderer'), 'text'),
+        'runs',
+      );
+      playbackCount = _parsePlayCount(runs);
+      if (playbackCount > 0) break;
+    }
+
     var artworkUrl = _extractBestThumbnailUrl(
       _at(renderer, 'thumbnail'),
       preferSquare: true,
@@ -1403,7 +1507,60 @@ class YouTubeInnertube {
       artworkUrl: artworkUrl,
       source: TrackSource.youtubeMusic,
       artistId: (artistId != null && artistId.isNotEmpty) ? artistId : null,
+      playbackCount: playbackCount,
     );
+  }
+
+  static final _playCountLabel = RegExp(
+    r'прослушиван|слушател|play|view|listen',
+    caseSensitive: false,
+  );
+
+  // The trailing lookahead keeps a bare unit letter ("30M", "5k") from
+  // matching the start of an unrelated word.
+  static final _playCountValue = RegExp(
+    r'(\d+(?:[.,]\d+)?)\s*(миллиард\w*|млрд|миллион\w*|млн|тысяч\w*|тыс|billion|million|thousand|bn|[kmb])(?![a-zа-яё])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Parses a YouTube Music counter like "30 млн прослушиваний" into an
+  /// integer; returns 0 when [runs] hold no play count.
+  static int _parsePlayCount(Object? runs) {
+    final text = _joinRuns(runs).replaceAll('\u00a0', ' ').trim();
+    if (text.isEmpty || !_playCountLabel.hasMatch(text)) return 0;
+    final match = _playCountValue.firstMatch(text);
+    double? value;
+    if (match != null) {
+      final base = double.tryParse(match.group(1)!.replaceAll(',', '.'));
+      final unit = match.group(2)!.toLowerCase();
+      final multiplier = unit.startsWith('миллиард') ||
+              unit.startsWith('млрд') ||
+              unit.startsWith('billion') ||
+              unit == 'bn' ||
+              unit == 'b'
+          ? 1000000000.0
+          : unit.startsWith('миллион') ||
+                  unit.startsWith('млн') ||
+                  unit.startsWith('million') ||
+                  unit == 'm'
+              ? 1000000.0
+              : unit.startsWith('тысяч') ||
+                      unit.startsWith('тыс') ||
+                      unit.startsWith('thousand') ||
+                      unit == 'k'
+                  ? 1000.0
+                  : 1.0;
+      value = base == null ? null : base * multiplier;
+    } else {
+      value = double.tryParse(
+        RegExp(r'\d+').firstMatch(text)?.group(0) ?? '',
+      );
+    }
+    if (value == null || value.isNaN || value.isInfinite || value <= 0) {
+      return 0;
+    }
+    return value.round();
   }
 
   static String _joinRuns(Object? runs) {

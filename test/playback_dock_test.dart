@@ -53,7 +53,7 @@ class _Audio extends Fake implements AudioPlayerService {
   }
 
   @override
-  Future<void> next() async {
+  Future<void> next({bool auto = false}) async {
     select(_second);
   }
 
@@ -139,7 +139,7 @@ void main() {
     final navigation = tester.getRect(find.byType(NavigationBar));
     expect(player.bottom, lessThanOrEqualTo(navigation.top));
     expect(navigation.bottom, closeTo(800 - 34, 0.1));
-    final body = tester.getRect(find.byType(IndexedStack));
+    final body = tester.getRect(find.byKey(const ValueKey('shell-tabs')));
     expect(body.bottom, lessThanOrEqualTo(player.top));
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Медиатека').last);

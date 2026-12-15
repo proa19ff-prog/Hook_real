@@ -3,13 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/audio_cache_manager.dart';
+import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_skeleton.dart';
 import '../../../core/ui/hook_tap_scale.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../audio_player/presentation/playlist_downloads_provider.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
 import '../../audio_player/presentation/spotify_track_tile.dart';
+import '../../audio_player/presentation/track_downloads_provider.dart';
 import '../../extractor/models/media_track.dart';
 import '../../import/presentation/import_bottom_sheet.dart';
 import '../../stats/stats_screen.dart';
@@ -18,6 +21,10 @@ import '../../theme_engine/presentation/playlist_artwork.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
 import 'library_provider.dart';
 import 'playlist_detail_screen.dart';
+
+enum _TrackSort { recent, title, artist, duration }
+
+enum _PlaylistSort { libraryOrder, name, size }
 
 class LibraryScreen extends ConsumerStatefulWidget {
   final HookTheme theme;
@@ -31,21 +38,262 @@ class LibraryScreen extends ConsumerStatefulWidget {
 class _LibraryScreenState extends ConsumerState<LibraryScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  int _tabIndex = 0;
+  _TrackSort _trackSort = _TrackSort.recent;
+  _PlaylistSort _playlistSort = _PlaylistSort.libraryOrder;
+  final Set<String> _selected = <String>{};
+  List<CachedTrack> _cachedTracks = const [];
 
   /// Resolved once per screen: the directory does not move while the app runs,
   /// and asking the filesystem on every rebuild would make the tab flicker.
   Future<String>? _cachePathFuture;
+  Future<List<CachedTrack>>? _cacheTracksFuture;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    _tabController.addListener(_onTabChanged);
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _onTabChanged() {
+    final index = _tabController.index;
+    if (index == _tabIndex) return;
+    setState(() {
+      _tabIndex = index;
+      _selected.clear();
+      if (index == 3) _cacheTracksFuture = null;
+    });
+  }
+
+  static String _keyOf(MediaTrack track) => '${track.source.name}:${track.id}';
+
+  bool _matchesQuery(MediaTrack track) {
+    if (_query.isEmpty) return true;
+    return track.title.toLowerCase().contains(_query) ||
+        track.artist.toLowerCase().contains(_query) ||
+        (track.album?.toLowerCase().contains(_query) ?? false);
+  }
+
+  int _compareTracks(MediaTrack a, MediaTrack b, _TrackSort sort) {
+    switch (sort) {
+      case _TrackSort.title:
+        return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      case _TrackSort.artist:
+        return a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
+      case _TrackSort.duration:
+        return a.duration.compareTo(b.duration);
+      case _TrackSort.recent:
+        return 0;
+    }
+  }
+
+  List<MediaTrack> _visibleTracks(List<MediaTrack> tracks) {
+    final filtered = tracks.where(_matchesQuery).toList();
+    if (_trackSort == _TrackSort.recent || filtered.length < 2) {
+      return filtered;
+    }
+    filtered.sort((a, b) => _compareTracks(a, b, _trackSort));
+    return filtered;
+  }
+
+  List<CachedTrack> _visibleCached(List<CachedTrack> cached) {
+    final filtered = cached.where((c) => _matchesQuery(c.track)).toList();
+    if (_trackSort == _TrackSort.recent || filtered.length < 2) {
+      return filtered;
+    }
+    filtered.sort((a, b) => _compareTracks(a.track, b.track, _trackSort));
+    return filtered;
+  }
+
+  void _toggleTrackSelection(MediaTrack track) {
+    HookHaptics.tap();
+    final key = _keyOf(track);
+    setState(() {
+      if (!_selected.remove(key)) _selected.add(key);
+    });
+  }
+
+  void _toggleSelectAll(List<MediaTrack> visible) {
+    final keys = visible.map(_keyOf).toSet();
+    setState(() {
+      if (keys.isNotEmpty && keys.every(_selected.contains)) {
+        _selected.removeAll(keys);
+      } else {
+        _selected.addAll(keys);
+      }
+    });
+  }
+
+  void _downloadSelection(List<MediaTrack> tracks) {
+    HookHaptics.tap();
+    ref.read(playlistDownloadsProvider.notifier).downloadAll(tracks);
+    setState(_selected.clear);
+  }
+
+  Future<void> _removeSelection(List<MediaTrack> tracks) async {
+    final tab = _tabIndex;
+    if (tab == 0) {
+      final notifier = ref.read(favoritesProvider.notifier);
+      for (final track in tracks) {
+        await notifier.toggleFavorite(track);
+      }
+    } else if (tab == 2) {
+      final notifier = ref.read(historyProvider.notifier);
+      for (final track in tracks) {
+        await notifier.removeTrack(track);
+      }
+    } else if (tab == 3) {
+      final notifier = ref.read(trackDownloadsProvider.notifier);
+      for (final track in tracks) {
+        await notifier.remove(track);
+      }
+      ref.invalidate(cacheSizeProvider);
+      _cacheTracksFuture = null;
+    }
+    if (!mounted) return;
+    setState(_selected.clear);
+    if (tab == 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).trackRemovedFromCache),
+        ),
+      );
+    }
+  }
+
+  String _removeLabel(AppLocalizations strings) {
+    switch (_tabIndex) {
+      case 0:
+        return strings.removeFavorite;
+      case 2:
+        return strings.removeFromHistory;
+      default:
+        return strings.delete;
+    }
+  }
+
+  IconData _removeIcon() {
+    switch (_tabIndex) {
+      case 0:
+        return HookIcons.heart;
+      case 2:
+        return HookIcons.history;
+      default:
+        return HookIcons.delete;
+    }
+  }
+
+  static List<MediaTrack> _mergeTracks(
+    List<MediaTrack> base,
+    List<MediaTrack> extra,
+  ) {
+    final merged = List<MediaTrack>.from(base);
+    final seen = merged.map(_keyOf).toSet();
+    for (final track in extra) {
+      if (seen.add(_keyOf(track))) merged.add(track);
+    }
+    return merged;
+  }
+
+  Future<void> _addSelectionToPlaylist(List<MediaTrack> tracks) async {
+    final playlists = ref.read(playlistsProvider);
+    if (playlists.isEmpty) {
+      await _createPlaylistWith(tracks);
+      return;
+    }
+    final colors = widget.theme.colors;
+    final strings = AppLocalizations.of(context);
+    final target = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: colors.surface,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text(
+                strings.addToPlaylist,
+                style: TextStyle(
+                  color: colors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            for (final entry in playlists.entries)
+              ListTile(
+                leading: Icon(HookIcons.playlist, color: colors.primary),
+                title: Text(
+                  entry.key,
+                  style: TextStyle(color: colors.textPrimary),
+                ),
+                subtitle: Text(
+                  strings.tracksCount(entry.value.length),
+                  style: TextStyle(color: colors.textSecondary),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(entry.key),
+              ),
+            Divider(color: colors.border.withValues(alpha: 0.25), height: 1),
+            ListTile(
+              leading: Icon(HookIcons.add, color: colors.textPrimary),
+              title: Text(
+                strings.newPlaylist,
+                style: TextStyle(color: colors.textPrimary),
+              ),
+              onTap: () => Navigator.of(sheetContext).pop(''),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || target == null) return;
+    if (target.isEmpty) {
+      await _createPlaylistWith(tracks);
+      return;
+    }
+    final existing = ref.read(playlistsProvider)[target] ?? const <MediaTrack>[];
+    final merged = _mergeTracks(existing, tracks);
+    await ref.read(playlistsProvider.notifier).savePlaylist(target, merged);
+    if (!mounted) return;
+    setState(_selected.clear);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(strings.addedToPlaylist)));
+  }
+
+  Future<void> _createPlaylistWith(List<MediaTrack> tracks) async {
+    final colors = widget.theme.colors;
+    final strings = AppLocalizations.of(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _NewPlaylistDialog(
+        colors: colors,
+        initialName: strings.myPlaylist,
+        title: strings.newPlaylist,
+        hint: strings.name,
+        cancelLabel: strings.cancel,
+        createLabel: strings.create,
+      ),
+    );
+    if (name == null || name.trim().isEmpty) return;
+    await ref.read(playlistsProvider.notifier).savePlaylist(name.trim(), tracks);
+    if (!mounted) return;
+    setState(_selected.clear);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).addedToPlaylist)),
+    );
   }
 
   String _formatBytes(int bytes) {
@@ -62,6 +310,36 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final currentTrack = ref.watch(currentTrackProvider);
     final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
+    final visibleFavorites = _visibleTracks(favorites);
+    final visibleHistory = _visibleTracks(history);
+    final offlineTracks = _cachedTracks.map((cached) => cached.track).toList();
+    final visibleOffline = _visibleTracks(offlineTracks);
+    final visibleForTab = _tabIndex == 0
+        ? visibleFavorites
+        : _tabIndex == 2
+        ? visibleHistory
+        : _tabIndex == 3
+        ? visibleOffline
+        : const <MediaTrack>[];
+    final byKey = <String, MediaTrack>{
+      for (final track in [...favorites, ...history, ...offlineTracks])
+        _keyOf(track): track,
+    };
+    final selectedTracks = _selected
+        .map((key) => byKey[key])
+        .whereType<MediaTrack>()
+        .toList();
+
+    // A finished batch download may have added files to the offline cache;
+    // drop the memoized listing so the tab picks them up.
+    ref.listen<PlaylistDownloadState>(playlistDownloadsProvider, (
+      previous,
+      next,
+    ) {
+      if (previous?.running == true && !next.running && mounted) {
+        setState(() => _cacheTracksFuture = null);
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -69,6 +347,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_selected.isNotEmpty)
+              _buildSelectionHeader(visibleForTab, colors, strings)
+            else
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
               child: Row(
@@ -162,6 +443,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 ],
               ),
             ),
+            _buildSearchAndSortRow(colors, strings),
 
             // Tab contents
             Expanded(
@@ -170,16 +452,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 children: [
                   // 1. Favorites Tab
                   _buildTrackList(
-                    tracks: favorites,
-                    emptyMessage: strings.favoritesEmpty,
-                    emptyIcon: HookIcons.heart,
-                    onPlayAll: favorites.isNotEmpty
-                        ? () => queueNotifier.playQueue(favorites)
+                    tracks: visibleFavorites,
+                    emptyMessage: favorites.isEmpty
+                        ? strings.favoritesEmpty
+                        : strings.libraryNoMatches,
+                    emptyIcon: favorites.isEmpty
+                        ? HookIcons.heart
+                        : HookIcons.noResults,
+                    onPlayAll: visibleFavorites.isNotEmpty
+                        ? () => queueNotifier.playQueue(visibleFavorites)
                         : null,
-                    onShuffle: favorites.isNotEmpty
+                    onShuffle: visibleFavorites.isNotEmpty
                         ? () {
-                            final shuffled = List<MediaTrack>.from(favorites)
-                              ..shuffle();
+                            final shuffled = List<MediaTrack>.from(
+                              visibleFavorites,
+                            )..shuffle();
                             queueNotifier.playQueue(shuffled);
                           }
                         : null,
@@ -192,11 +479,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
                   // 3. History Tab
                   _buildTrackList(
-                    tracks: history,
-                    emptyMessage: strings.historyEmpty,
-                    emptyIcon: HookIcons.history,
-                    onPlayAll: history.isNotEmpty
-                        ? () => queueNotifier.playQueue(history)
+                    tracks: visibleHistory,
+                    emptyMessage: history.isEmpty
+                        ? strings.historyEmpty
+                        : strings.libraryNoMatches,
+                    emptyIcon: history.isEmpty
+                        ? HookIcons.history
+                        : HookIcons.noResults,
+                    onPlayAll: visibleHistory.isNotEmpty
+                        ? () => queueNotifier.playQueue(visibleHistory)
                         : null,
                     trailingHeaderAction: history.isNotEmpty
                         ? TextButton.icon(
@@ -222,7 +513,254 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 ],
               ),
             ),
+            if (_selected.isNotEmpty) _buildSelectionBar(selectedTracks),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectionHeader(
+    List<MediaTrack> visible,
+    HookColors colors,
+    AppLocalizations strings,
+  ) {
+    final allSelected =
+        visible.isNotEmpty &&
+        visible.every((track) => _selected.contains(_keyOf(track)));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
+      child: Row(
+        children: [
+          IconButton(
+            key: const ValueKey('library-selection-close'),
+            tooltip: strings.close,
+            icon: Icon(HookIcons.close, color: colors.textPrimary),
+            onPressed: () => setState(_selected.clear),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              strings.selectedCount(_selected.length),
+              style: TextStyle(
+                color: colors.textPrimary,
+                fontSize: HookType.heading,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('library-select-all'),
+            onPressed: visible.isEmpty
+                ? null
+                : () => _toggleSelectAll(visible),
+            style: TextButton.styleFrom(
+              foregroundColor: colors.textPrimary,
+              minimumSize: const Size(48, 44),
+            ),
+            child: Text(allSelected ? strings.clearSelection : strings.selectAll),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchAndSortRow(HookColors colors, AppLocalizations strings) {
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: HookRadius.pillAll,
+      borderSide: BorderSide(color: colors.border.withValues(alpha: 0.35)),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 40,
+              child: TextField(
+                key: const ValueKey('library-search-field'),
+                controller: _searchController,
+                onChanged: (value) => setState(() {
+                  _query = value.trim().toLowerCase();
+                }),
+                textInputAction: TextInputAction.search,
+                style: TextStyle(color: colors.textPrimary, fontSize: 14),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: colors.surface,
+                  hintText: strings.librarySearchHint,
+                  hintStyle: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: 14,
+                  ),
+                  prefixIcon: Icon(
+                    HookIcons.search,
+                    size: 18,
+                    color: colors.textSecondary,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 38,
+                    minHeight: 40,
+                  ),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: strings.clear,
+                          padding: EdgeInsets.zero,
+                          iconSize: 16,
+                          icon: Icon(
+                            HookIcons.close,
+                            color: colors.textSecondary,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  border: fieldBorder,
+                  enabledBorder: fieldBorder,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: HookRadius.pillAll,
+                    borderSide: BorderSide(
+                      color: colors.textPrimary.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildSortButton(colors, strings),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSortButton(HookColors colors, AppLocalizations strings) {
+    final playlistTab = _tabIndex == 1;
+    final selectedIndex = playlistTab
+        ? (_playlistSort == _PlaylistSort.name ? 0 : 1)
+        : _trackSort.index;
+    final labels = playlistTab
+        ? [strings.sortTitle, strings.sortSize]
+        : [
+            strings.sortRecent,
+            strings.sortTitle,
+            strings.sortArtist,
+            strings.sortDuration,
+          ];
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: PopupMenuButton<int>(
+        key: const ValueKey('library-sort-button'),
+        tooltip: strings.sortBy,
+        icon: Icon(HookIcons.sort, color: colors.textSecondary, size: 20),
+        color: colors.surface,
+        shape: RoundedRectangleBorder(borderRadius: HookRadius.mdAll),
+        onSelected: (value) {
+          setState(() {
+            if (playlistTab) {
+              _playlistSort = value == 0
+                  ? _PlaylistSort.name
+                  : _PlaylistSort.size;
+            } else {
+              _trackSort = _TrackSort.values[value];
+            }
+          });
+        },
+        itemBuilder: (context) => [
+          for (var i = 0; i < labels.length; i++)
+            _sortItem(i, labels[i], i == selectedIndex, colors),
+        ],
+      ),
+    );
+  }
+
+  PopupMenuItem<int> _sortItem(
+    int value,
+    String label,
+    bool selected,
+    HookColors colors,
+  ) {
+    return PopupMenuItem<int>(
+      value: value,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? colors.primary : colors.textPrimary,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          if (selected)
+            Icon(HookIcons.check, size: 16, color: colors.primary),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectionBar(List<MediaTrack> selectedTracks) {
+    final colors = widget.theme.colors;
+    final strings = AppLocalizations.of(context);
+    final batchRunning = ref.watch(playlistDownloadsProvider).running;
+    return Material(
+      key: const ValueKey('library-selection-bar'),
+      color: colors.surface,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: _SelectionAction(
+                  actionKey: 'library-bulk-download',
+                  icon: HookIcons.download,
+                  label: strings.download,
+                  tooltip: strings.downloadSelected,
+                  colors: colors,
+                  onTap: batchRunning || selectedTracks.isEmpty
+                      ? null
+                      : () => _downloadSelection(selectedTracks),
+                ),
+              ),
+              Expanded(
+                child: _SelectionAction(
+                  actionKey: 'library-bulk-playlist',
+                  icon: HookIcons.playlistAdd,
+                  label: strings.addToPlaylist,
+                  tooltip: strings.addToPlaylist,
+                  colors: colors,
+                  onTap: selectedTracks.isEmpty
+                      ? null
+                      : () => _addSelectionToPlaylist(selectedTracks),
+                ),
+              ),
+              Expanded(
+                child: _SelectionAction(
+                  actionKey: 'library-bulk-remove',
+                  icon: _removeIcon(),
+                  label: _removeLabel(strings),
+                  tooltip: _removeLabel(strings),
+                  colors: colors,
+                  onTap: selectedTracks.isEmpty
+                      ? null
+                      : () => _removeSelection(selectedTracks),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -302,7 +840,40 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       );
     }
 
-    final entries = playlists.entries.toList();
+    final entries =
+        playlists.entries
+            .where(
+              (entry) =>
+                  _query.isEmpty || entry.key.toLowerCase().contains(_query),
+            )
+            .toList();
+    if (_playlistSort == _PlaylistSort.name) {
+      entries.sort(
+        (a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()),
+      );
+    } else if (_playlistSort == _PlaylistSort.size) {
+      entries.sort((a, b) => b.value.length.compareTo(a.value.length));
+    }
+    if (entries.isEmpty) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+        child: Column(
+          children: [
+            Icon(HookIcons.noResults, size: 40, color: colors.textSecondary),
+            const SizedBox(height: 20),
+            Text(
+              strings.libraryNoMatches,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.textSecondary,
+                fontSize: HookType.body,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       itemCount: entries.length,
@@ -489,12 +1060,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
               final isCurrent =
                   track.id == currentTrackId &&
                   track.source == currentTrackSource;
+              final key = _keyOf(track);
+              final selecting = _selected.isNotEmpty;
+              final selected = _selected.contains(key);
 
               return SpotifyTrackTile(
                 theme: widget.theme,
                 track: track,
                 isCurrent: isCurrent,
+                selectionMode: selecting,
+                selected: selected,
+                onLongPress: () => _toggleTrackSelection(track),
                 onTap: () {
+                  if (_selected.isNotEmpty) {
+                    _toggleTrackSelection(track);
+                    return;
+                  }
                   ref
                       .read(queueProvider.notifier)
                       .playQueue(tracks, startIndex: index);
@@ -513,10 +1094,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final danger = colors.danger;
     final strings = AppLocalizations.of(context);
 
+    final future = _cacheTracksFuture ??= cacheManager.getCachedTracks();
     return FutureBuilder<List<CachedTrack>>(
-      future: cacheManager.getCachedTracks(),
+      future: future,
       builder: (context, snapshot) {
         final cachedTracks = snapshot.data ?? const <CachedTrack>[];
+        _cachedTracks = cachedTracks;
+        final visibleCached = _visibleCached(cachedTracks);
         final bytes = cachedTracks.fold<int>(
           0,
           (total, cachedTrack) => total + cachedTrack.sizeBytes,
@@ -623,8 +1207,33 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 SkeletonTrackList(count: 3, label: strings.loading)
               else if (cachedTracks.isEmpty)
                 _buildEmptyCacheList()
+              else if (visibleCached.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 24,
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        HookIcons.noResults,
+                        size: 36,
+                        color: colors.textSecondary,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        strings.libraryNoMatches,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: HookType.body,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               else
-                ...cachedTracks.map(
+                ...visibleCached.map(
                   (cachedTrack) =>
                       _buildCachedTrackTile(cachedTrack, cacheManager),
                 ),
@@ -810,12 +1419,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final track = cachedTrack.track;
     final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
+    final selecting = _selected.isNotEmpty;
+    final selected = _selected.contains(_keyOf(track));
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: selected
+            ? colors.primary.withValues(alpha: 0.14)
+            : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: selected
+              ? BorderSide(color: colors.primary.withValues(alpha: 0.55))
+              : BorderSide.none,
+        ),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -844,14 +1462,45 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: colors.textSecondary, fontSize: HookType.label),
           ),
-          trailing: IconButton(
-            tooltip: strings.removeFromCache,
-            icon: const Icon(HookIcons.delete),
-            color: widget.theme.colors.danger.withValues(alpha: 0.8),
-            onPressed: () =>
-                _confirmRemoveCachedTrack(cacheManager, cachedTrack),
-          ),
+          trailing: selecting
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: AnimatedContainer(
+                    duration: HookMotion.fast,
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? colors.primary : Colors.transparent,
+                      border: Border.all(
+                        color: selected
+                            ? colors.primary
+                            : colors.textSecondary.withValues(alpha: 0.7),
+                        width: 1.4,
+                      ),
+                    ),
+                    child: selected
+                        ? Icon(
+                            HookIcons.check,
+                            size: 14,
+                            color: colors.onPrimary,
+                          )
+                        : null,
+                  ),
+                )
+              : IconButton(
+                  tooltip: strings.removeFromCache,
+                  icon: const Icon(HookIcons.delete),
+                  color: widget.theme.colors.danger.withValues(alpha: 0.8),
+                  onPressed: () =>
+                      _confirmRemoveCachedTrack(cacheManager, cachedTrack),
+                ),
+          onLongPress: () => _toggleTrackSelection(track),
           onTap: () {
+            if (_selected.isNotEmpty) {
+              _toggleTrackSelection(track);
+              return;
+            }
             ref.read(queueProvider.notifier).playTrack(track);
           },
         ),
@@ -893,7 +1542,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     await cacheManager.removeCachedTrack(cachedTrack.cacheKey);
     if (!mounted) return;
     ref.invalidate(cacheSizeProvider);
-    setState(() {});
+    setState(() {
+      _cacheTracksFuture = null;
+    });
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(strings.trackRemovedFromCache)));
   }
@@ -929,7 +1580,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     await cacheManager.clearAllCache();
     if (!mounted) return;
     ref.invalidate(cacheSizeProvider);
-    setState(() {});
+    setState(() {
+      _cacheTracksFuture = null;
+      _selected.clear();
+    });
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(strings.cacheCleared)));
   }
@@ -971,6 +1625,126 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _NewPlaylistDialog extends StatefulWidget {
+  final HookColors colors;
+  final String initialName;
+  final String title;
+  final String hint;
+  final String cancelLabel;
+  final String createLabel;
+
+  const _NewPlaylistDialog({
+    required this.colors,
+    required this.initialName,
+    required this.title,
+    required this.hint,
+    required this.cancelLabel,
+    required this.createLabel,
+  });
+
+  @override
+  State<_NewPlaylistDialog> createState() => _NewPlaylistDialogState();
+}
+
+class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      title: Text(
+        widget.title,
+        style: TextStyle(color: colors.textPrimary),
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        style: TextStyle(color: colors.textPrimary),
+        decoration: InputDecoration(hintText: widget.hint),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(widget.createLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _SelectionAction extends StatelessWidget {
+  final String actionKey;
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final HookColors colors;
+  final VoidCallback? onTap;
+
+  const _SelectionAction({
+    required this.actionKey,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.colors,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final color = colors.textPrimary.withValues(alpha: enabled ? 1 : 0.4);
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: ValueKey(actionKey),
+        borderRadius: HookRadius.smAll,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: color,
+                  fontSize: HookType.caption,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

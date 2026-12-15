@@ -5,16 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ui/hook_glass.dart';
+import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_icons.dart';
 import '../../../core/ui/hook_tap_scale.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../artwork/artwork_service.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
 import '../../audio_player/presentation/spotify_track_tile.dart';
+import '../../extractor/artist_identity.dart';
 import '../../extractor/models/media_track.dart';
+import '../../import/presentation/import_bottom_sheet.dart';
 import '../../library/presentation/library_provider.dart';
+import '../../library/presentation/playlist_detail_screen.dart';
+import '../../search/presentation/artist_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../theme_engine/domain/hook_theme.dart';
+import '../../theme_engine/presentation/playlist_artwork.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -33,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
     final strings = AppLocalizations.of(context);
     final favorites = ref.watch(favoritesProvider);
     final history = ref.watch(historyProvider);
+    final playlists = ref.watch(playlistsProvider);
     final currentTrack = ref.watch(currentTrackProvider);
     final seen = <String>{};
     final recent =
@@ -40,6 +48,15 @@ class HomeScreen extends ConsumerWidget {
             .where((track) => seen.add('${track.source.name}:${track.id}'))
             .take(8)
             .toList();
+    final totalPlaylistTracks = playlists.values.fold<int>(
+      0,
+      (sum, tracks) => sum + tracks.length,
+    );
+    final isNewcomer =
+        favorites.isEmpty &&
+        history.isEmpty &&
+        playlists.isEmpty &&
+        currentTrack == null;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -120,6 +137,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                SliverToBoxAdapter(child: _ContinueListeningCard(theme: theme)),
                 const SliverToBoxAdapter(child: _ResumeCard()),
                 SliverToBoxAdapter(
                   child: Padding(
@@ -279,59 +297,84 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-                SliverToBoxAdapter(
-                  child: _SectionHeading(
-                    title: favorites.isEmpty
-                        ? strings.collectionWaiting
-                        : strings.saved,
-                    detail: favorites.isEmpty
-                        ? strings.collectionEmptyDetail
-                        : strings.tracksCount(favorites.length),
-                    theme: theme,
-                  ),
-                ),
-                if (favorites.isEmpty)
+                SliverToBoxAdapter(child: _YourArtistsStrip(theme: theme)),
+                if (playlists.isNotEmpty) ...[
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: HookSpace.xl,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            strings.favoriteWaveHint,
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: HookType.body,
-                              height: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: HookSpace.lg),
-                          OutlinedButton.icon(
-                            onPressed: onOpenSearch,
-                            icon: const Icon(HookIcons.search, size: 20),
-                            label: Text(strings.openSearch),
-                          ),
-                        ],
-                      ),
+                    child: _SectionHeading(
+                      title: strings.playlists,
+                      detail: strings.tracksCount(totalPlaylistTracks),
+                      theme: theme,
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: _HomePlaylistsStrip(
+                      theme: theme,
+                      playlists: playlists,
+                    ),
+                  ),
+                ],
+                if (isNewcomer)
+                  SliverToBoxAdapter(
+                    child: _GettingStartedSection(
+                      theme: theme,
+                      onOpenSearch: onOpenSearch,
                     ),
                   )
-                else
-                  SliverList.builder(
-                    itemCount: math.min(favorites.length, 6),
-                    itemBuilder: (context, index) => SpotifyTrackTile(
+                else ...[
+                  SliverToBoxAdapter(
+                    child: _SectionHeading(
+                      title: favorites.isEmpty
+                          ? strings.collectionWaiting
+                          : strings.saved,
+                      detail: favorites.isEmpty
+                          ? strings.collectionEmptyDetail
+                          : strings.tracksCount(favorites.length),
                       theme: theme,
-                      track: favorites[index],
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: HookSpace.xl,
-                        vertical: HookSpace.sm,
-                      ),
-                      onTap: () => ref
-                          .read(queueProvider.notifier)
-                          .playQueue(favorites, startIndex: index),
                     ),
                   ),
+                  if (favorites.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: HookSpace.xl,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.favoriteWaveHint,
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: HookType.body,
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: HookSpace.lg),
+                            OutlinedButton.icon(
+                              onPressed: onOpenSearch,
+                              icon: const Icon(HookIcons.search, size: 20),
+                              label: Text(strings.openSearch),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList.builder(
+                      itemCount: math.min(favorites.length, 6),
+                      itemBuilder: (context, index) => SpotifyTrackTile(
+                        theme: theme,
+                        track: favorites[index],
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: HookSpace.xl,
+                          vertical: HookSpace.sm,
+                        ),
+                        onTap: () => ref
+                            .read(queueProvider.notifier)
+                            .playQueue(favorites, startIndex: index),
+                      ),
+                    ),
+                ],
                 const SliverToBoxAdapter(
                   child: SizedBox(height: HookSpace.xxl),
                 ),
@@ -616,7 +659,7 @@ class _SectionHeading extends StatelessWidget {
     required this.theme,
   });
   final String title;
-  final String detail;
+  final String? detail;
   final HookTheme theme;
 
   @override
@@ -639,17 +682,619 @@ class _SectionHeading extends StatelessWidget {
             letterSpacing: -0.5,
           ),
         ),
-        const SizedBox(height: HookSpace.xs),
-        Text(
-          detail,
-          style: TextStyle(
-            color: theme.colors.textSecondary,
-            fontSize: HookType.bodySmall,
+        if (detail != null && detail!.isNotEmpty) ...[
+          const SizedBox(height: HookSpace.xs),
+          Text(
+            detail!,
+            style: TextStyle(
+              color: theme.colors.textSecondary,
+              fontSize: HookType.bodySmall,
+            ),
           ),
-        ),
+        ],
       ],
     ),
   );
+}
+
+String _clockLabel(Duration duration) {
+  final total = duration.inSeconds < 0 ? 0 : duration.inSeconds;
+  final hours = total ~/ 3600;
+  final minutes = (total % 3600) ~/ 60;
+  final seconds = (total % 60).toString().padLeft(2, '0');
+  if (hours > 0) {
+    return '$hours:${minutes.toString().padLeft(2, '0')}:$seconds';
+  }
+  return '$minutes:$seconds';
+}
+
+/// One-tap way back into whatever was playing on this device before the app
+/// was closed. Unlike [_ResumeCard] (which mirrors another device), it reads
+/// the local snapshot written while a track plays.
+class _ContinueListeningCard extends ConsumerWidget {
+  final HookTheme theme;
+  const _ContinueListeningCard({required this.theme});
+
+  static const _maxAge = Duration(days: 30);
+  static const _minPosition = Duration(seconds: 3);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(currentTrackProvider) != null) {
+      return const SizedBox.shrink();
+    }
+    final state = ref.watch(resumeStateProvider).valueOrNull;
+    if (state == null) return const SizedBox.shrink();
+    final device = state['device'];
+    final at = state['at'];
+    final positionMs = state['positionMs'];
+    final trackJson = state['track'];
+    if (device is! String ||
+        at is! num ||
+        positionMs is! num ||
+        trackJson is! Map) {
+      return const SizedBox.shrink();
+    }
+    if (device != Platform.localHostname) return const SizedBox.shrink();
+    final age = DateTime.now().millisecondsSinceEpoch - at;
+    if (age < 0 || age > _maxAge.inMilliseconds) {
+      return const SizedBox.shrink();
+    }
+    if (positionMs < _minPosition.inMilliseconds) {
+      return const SizedBox.shrink();
+    }
+    final MediaTrack track;
+    try {
+      track = MediaTrack.fromJson(Map<String, dynamic>.from(trackJson));
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+    final durationMs = track.duration.inMilliseconds;
+    if (durationMs <= 0 || positionMs >= durationMs * 0.95) {
+      return const SizedBox.shrink();
+    }
+
+    final strings = AppLocalizations.of(context);
+    final colors = theme.colors;
+    final position = Duration(milliseconds: positionMs.round());
+    final remaining = Duration(milliseconds: (durationMs - positionMs).round());
+    final progress = (positionMs / durationMs).clamp(0.0, 1.0);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        HookSpace.xl,
+        0,
+        HookSpace.xl,
+        HookSpace.lg,
+      ),
+      child: HookTapScale(
+        scaleDown: 0.985,
+        child: Material(
+          color: colors.raised,
+          borderRadius: HookRadius.lgAll,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('home-continue-card'),
+            onTap: () async {
+              HookHaptics.tap();
+              await ref.read(queueProvider.notifier).playTrack(track);
+              await ref.read(audioPlayerServiceProvider).seek(position);
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(HookSpace.md),
+              child: Row(
+                children: [
+                  TrackArtwork(
+                    url: track.artworkUrl,
+                    artist: track.artist,
+                    title: track.title,
+                    duration: track.duration,
+                    size: 56,
+                    borderRadius: HookRadius.smAll,
+                    placeholderColor: colors.surface,
+                    iconColor: colors.textSecondary,
+                  ),
+                  const SizedBox(width: HookSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.continueListening,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontSize: HookType.label,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontSize: HookType.body,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          track.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: HookType.label,
+                          ),
+                        ),
+                        const SizedBox(height: HookSpace.sm),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 3,
+                            color: colors.accent,
+                            backgroundColor: colors.border.withValues(
+                              alpha: 0.35,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            Text(
+                              _clockLabel(position),
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: HookType.caption,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              '-${_clockLabel(remaining)}',
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: HookType.caption,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: HookSpace.md),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.textPrimary.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      HookIcons.play,
+                      size: 22,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArtistEntry {
+  _ArtistEntry(this.name, this.track);
+  final String name;
+  final MediaTrack track;
+  int count = 0;
+  String artworkUrl = '';
+}
+
+/// Horizontal row of the performers the listener actually plays, built from
+/// favorites and history (no network call on build). Tapping opens the artist
+/// page, or the collaborator picker when a credit line lists several people.
+class _YourArtistsStrip extends ConsumerWidget {
+  final HookTheme theme;
+  const _YourArtistsStrip({required this.theme});
+
+  List<_ArtistEntry> _collect(
+    List<MediaTrack> favorites,
+    List<MediaTrack> history,
+  ) {
+    final entries = <String, _ArtistEntry>{};
+    void addTracks(List<MediaTrack> tracks, int weight) {
+      for (final track in tracks) {
+        final credits = ArtistIdentity.credits(track.artist);
+        final names = credits.isEmpty ? [track.artist.trim()] : credits;
+        final art =
+            ArtworkService.instance.displayUrl(
+              track.artworkUrl,
+              artist: track.artist,
+              title: track.title,
+            ) ??
+            track.artworkUrl;
+        for (final name in names) {
+          final clean = name.trim();
+          if (clean.isEmpty) continue;
+          final key = ArtistIdentity.artistKey(clean);
+          if (key.isEmpty) continue;
+          final entry = entries.putIfAbsent(
+            key,
+            () => _ArtistEntry(clean, track),
+          );
+          entry.count += weight;
+          if (entry.artworkUrl.isEmpty && art.isNotEmpty) {
+            entry.artworkUrl = art;
+          }
+        }
+      }
+    }
+
+    addTracks(favorites, 2);
+    addTracks(history, 1);
+    final list = entries.values.toList()
+      ..sort((a, b) {
+        final byCount = b.count.compareTo(a.count);
+        if (byCount != 0) return byCount;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return list.take(10).toList();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favorites = ref.watch(favoritesProvider);
+    final history = ref.watch(historyProvider);
+    if (favorites.isEmpty && history.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final artists = _collect(favorites, history);
+    if (artists.isEmpty) return const SizedBox.shrink();
+    final strings = AppLocalizations.of(context);
+    final colors = theme.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeading(
+          title: strings.homeYourArtists,
+          detail: null,
+          theme: theme,
+        ),
+        SizedBox(
+          height: 98 + MediaQuery.textScalerOf(context).scale(14),
+          child: ListView.separated(
+            key: const ValueKey('home-artists-strip'),
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: HookSpace.xl),
+            itemCount: artists.length,
+            separatorBuilder: (_, __) => const SizedBox(width: HookSpace.md),
+            itemBuilder: (context, index) {
+              final artist = artists[index];
+              return SizedBox(
+                width: 82,
+                child: HookTapScale(
+                  scaleDown: 0.95,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        HookHaptics.tap();
+                        if (ArtworkService.splitArtists(artist.name).length >
+                            1) {
+                          showArtistPickerOrOpen(
+                            context,
+                            theme,
+                            artist.name,
+                            artistId: ytArtistIdOf(artist.track),
+                          );
+                        } else {
+                          openArtistScreen(
+                            context,
+                            theme,
+                            artist.name,
+                            browseId: ytPrimaryArtistIdFor(
+                              artist.track,
+                              artist.name,
+                            ),
+                            initialArtworkUrl: artist.artworkUrl,
+                          );
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: colors.border.withValues(alpha: 0.55),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: TrackArtwork(
+                                url: artist.artworkUrl,
+                                artist: artist.name,
+                                title: artist.name,
+                                duration: Duration.zero,
+                                size: 68,
+                                borderRadius: BorderRadius.circular(34),
+                                placeholderColor: colors.surface,
+                                iconColor: colors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: HookSpace.xs + 2),
+                            Text(
+                              artist.name,
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontSize: HookType.label,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomePlaylistsStrip extends StatelessWidget {
+  final HookTheme theme;
+  final Map<String, List<MediaTrack>> playlists;
+  const _HomePlaylistsStrip({required this.theme, required this.playlists});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = theme.colors;
+    final strings = AppLocalizations.of(context);
+    final entries = playlists.entries.take(8).toList();
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 158 + MediaQuery.textScalerOf(context).scale(28),
+      child: ListView.separated(
+        key: const ValueKey('home-playlists-strip'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: HookSpace.xl),
+        itemCount: entries.length,
+        separatorBuilder: (_, __) => const SizedBox(width: HookSpace.lg),
+        itemBuilder: (context, index) {
+          final name = entries[index].key;
+          final tracks = entries[index].value;
+          return SizedBox(
+            width: 128,
+            child: HookTapScale(
+              scaleDown: 0.96,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: HookRadius.mdAll,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PlaylistDetailScreen(
+                        theme: theme,
+                        name: name,
+                        tracks: tracks,
+                      ),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PlaylistArtwork(
+                        urls: tracks.map((track) => track.artworkUrl),
+                        tracks: tracks,
+                        size: 128,
+                        borderRadius: HookRadius.mdAll,
+                        placeholderColor: colors.surface,
+                        iconColor: colors.textSecondary,
+                      ),
+                      const SizedBox(height: HookSpace.sm),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: HookType.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: HookSpace.hair),
+                      Text(
+                        strings.tracksCount(tracks.length),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: HookType.label,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// First-run home state: instead of an empty shelf, three concrete ways to
+/// get music into Hook — search, import, or a single random wave.
+class _GettingStartedSection extends ConsumerWidget {
+  final HookTheme theme;
+  final VoidCallback onOpenSearch;
+  const _GettingStartedSection({
+    required this.theme,
+    required this.onOpenSearch,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppLocalizations.of(context);
+    final colors = theme.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeading(
+          title: strings.getStartedTitle,
+          detail: strings.getStartedSubtitle,
+          theme: theme,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: HookSpace.xl),
+          child: Material(
+            key: const ValueKey('home-getting-started'),
+            color: colors.raised,
+            borderRadius: HookRadius.lgAll,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _StartAction(
+                  key: const ValueKey('home-start-search'),
+                  icon: HookIcons.search,
+                  title: strings.getStartedSearch,
+                  subtitle: strings.getStartedSearchDetail,
+                  theme: theme,
+                  onTap: onOpenSearch,
+                ),
+                Divider(
+                  height: 1,
+                  color: colors.border.withValues(alpha: 0.25),
+                ),
+                _StartAction(
+                  key: const ValueKey('home-start-import'),
+                  icon: HookIcons.importFile,
+                  title: strings.getStartedImport,
+                  subtitle: strings.getStartedImportDetail,
+                  theme: theme,
+                  onTap: () => ImportBottomSheet.show(context, theme),
+                ),
+                Divider(
+                  height: 1,
+                  color: colors.border.withValues(alpha: 0.25),
+                ),
+                _StartAction(
+                  key: const ValueKey('home-start-random'),
+                  icon: HookIcons.shuffle,
+                  title: strings.getStartedRandom,
+                  subtitle: strings.getStartedRandomDetail,
+                  theme: theme,
+                  onTap: () {
+                    HookHaptics.tap();
+                    ref.read(queueProvider.notifier).playRandom();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StartAction extends StatelessWidget {
+  const _StartAction({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.theme,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final HookTheme theme;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = theme.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: HookSpace.lg,
+          vertical: HookSpace.md,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.accent.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 20, color: colors.accent),
+            ),
+            const SizedBox(width: HookSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: HookType.body,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: HookType.label,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: HookSpace.sm),
+            Icon(HookIcons.forward, size: 16, color: colors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// "Continue listening" hint from another device: the account sync delivers

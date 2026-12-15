@@ -144,44 +144,67 @@ class AudioCacheManager {
         fetchUrl = await GoogleVideoChunkProxy.wrap(streamUrl, headers ?? {});
         headers = null;
       }
-      final response = await _dio
-          .download(
-            fetchUrl,
-            temporaryFile.path,
-            cancelToken: token,
-            options: Options(
-              headers: {
-                // Ask for the whole file via Range: several CDNs (SoundCloud's
-                // among them) reject or mishandle a plain range-less GET even
-                // though the same URL streams fine with Range in the player.
-                'Range': 'bytes=0-',
-                for (final entry in (headers ?? <String, String>{}).entries)
-                  if (entry.key.toLowerCase() != 'range')
-                    entry.key: entry.value,
-              },
-              // 200 is a whole-file GET; 206 is the same for a bytes=0- ask.
-              validateStatus: (status) => status == 200 || status == 206,
-              receiveTimeout: const Duration(seconds: 20),
-              sendTimeout: const Duration(seconds: 10),
-            ),
-            onReceiveProgress: (received, total) {
-              if (received > _maxDownloadBytes || total > _maxDownloadBytes) {
-                token.cancel('Audio download exceeds cache limit');
-                return;
-              }
-              if (total > 0) {
-                onProgress?.call((received / total).clamp(0.0, 1.0));
-              }
-            },
-          )
-          .timeout(
-            const Duration(minutes: 15),
-            onTimeout: () {
-              token.cancel('Audio download timed out');
-              throw const HttpException('Audio download timed out');
-            },
-          );
-      if (token.isCancelled || !await temporaryFile.exists()) return null;
+      Response<dynamic>? response;
+      for (var attempt = 0; attempt < 2 && response == null; attempt++) {
+        try {
+          if (attempt > 0 && await temporaryFile.exists()) {
+            await temporaryFile.delete();
+          }
+          response = await _dio
+              .download(
+                fetchUrl,
+                temporaryFile.path,
+                cancelToken: token,
+                options: Options(
+                  headers: {
+                    // Ask for the whole file via Range: several CDNs
+                    // (SoundCloud's among them) reject or mishandle a plain
+                    // range-less GET even though the same URL streams fine
+                    // with Range in the player.
+                    'Range': 'bytes=0-',
+                    for (final entry in (headers ?? <String, String>{}).entries)
+                      if (entry.key.toLowerCase() != 'range')
+                        entry.key: entry.value,
+                  },
+                  // 200 is a whole-file GET; 206 is the same for a bytes=0- ask.
+                  validateStatus: (status) => status == 200 || status == 206,
+                  connectTimeout: const Duration(seconds: 12),
+                  receiveTimeout: const Duration(seconds: 20),
+                  sendTimeout: const Duration(seconds: 10),
+                ),
+                onReceiveProgress: (received, total) {
+                  if (received > _maxDownloadBytes ||
+                      total > _maxDownloadBytes) {
+                    token.cancel('Audio download exceeds cache limit');
+                    return;
+                  }
+                  if (total > 0) {
+                    onProgress?.call((received / total).clamp(0.0, 1.0));
+                  }
+                },
+              )
+              .timeout(
+                const Duration(minutes: 15),
+                onTimeout: () {
+                  token.cancel('Audio download timed out');
+                  throw const HttpException('Audio download timed out');
+                },
+              );
+        } catch (error, stack) {
+          // One retry for dropped connections / stalled CDN reads; a bad
+          // HTTP status or a cancelled token is final.
+          if (token.isCancelled ||
+              attempt > 0 ||
+              !_isTransientTransferError(error)) {
+            Error.throwWithStackTrace(error, stack);
+          }
+        }
+      }
+      if (token.isCancelled ||
+          response == null ||
+          !await temporaryFile.exists()) {
+        return null;
+      }
       // 206 must answer our bytes=0- ask: a response starting mid-file is a
       // partial body, never a whole recording.
       if (response.statusCode == 206) {
@@ -282,6 +305,24 @@ class AudioCacheManager {
         if (file != null && await file.exists()) await file.delete();
       }
     }
+  }
+
+  static bool _isTransientTransferError(Object error) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+          return true;
+        case DioExceptionType.unknown:
+          return error.error is SocketException ||
+              error.error is HandshakeException;
+        default:
+          return false;
+      }
+    }
+    return error is SocketException || error is HandshakeException;
   }
 
   static String? _audioExtension(List<int> bytes, String? hint, String mime) {
