@@ -27,6 +27,7 @@ class StreamResolver {
   final SpotifyCatalogService _spotifyCatalog;
   final List<MusicSource> _additionalSources;
   final ArtistProfileLoader _artistProfileLoader;
+  final Duration _catalogHeadStart;
   final Duration _searchTimeout;
   final Duration _resolveTimeout;
   final Map<String, List<MediaTrack>> _searchCache = {};
@@ -37,6 +38,7 @@ class StreamResolver {
     SpotifyCatalogService? spotifyCatalog,
     List<MusicSource>? additionalSources,
     ArtistProfileLoader? artistProfileLoader,
+    this._catalogHeadStart = const Duration(seconds: 4),
     this._searchTimeout = const Duration(seconds: 9),
     // Room for the YouTube client chain (7s cap per client) to try several
     // Innertube clients before the source is declared unavailable.
@@ -921,42 +923,55 @@ class StreamResolver {
       Object? directFailure;
       StackTrace? directStack;
       Object? ageFailure;
+      // Keep direct playback first, but leave the server time to return the
+      // very same video before the player's 25 s resolution budget expires.
+      Future<ResolvedStream?> serverAttempt() async {
+        if (remote == null || remote == source || _disposed) return null;
+        try {
+          final result = await remote.resolveTrack(track);
+          if (result != null && !result.isEmpty) return result;
+        } on AgeRestrictedStreamException catch (error) {
+          ageFailure = error;
+        } catch (_) {
+          // Keep the original error if both paths fail.
+        }
+        return null;
+      }
+
+      Future<ResolvedStream?>? server;
+      Timer? timer;
       try {
-        // YouTube is resolved on the device itself, BitChord-style (InnerTube
-        // client catalog, mid-file check, youtube_explode failsafe). The
-        // resolver server is no longer raced against it; it is only the last
-        // resort below, after the device has had its full attempt.
         final attempt = source.resolveTrack(track);
-        final direct = source is YouTubeMusicSource
-            ? await attempt.timeout(directYouTubeTimeout)
-            : await attempt;
+        final local = source is YouTubeMusicSource
+            ? attempt.timeout(directYouTubeTimeout)
+            : attempt;
+        final early = Completer<ResolvedStream?>();
+        if (track.source == TrackSource.youtubeMusic &&
+            remote != null && RemoteResolverSource.enabled) {
+          timer = Timer(_catalogHeadStart, () {
+            server = serverAttempt();
+            server!.then((stream) {
+              if (stream != null) early.complete(stream);
+            });
+          });
+        }
+        final direct = timer == null
+            ? await local
+            : await Future.any([local, early.future]);
         if (direct != null && !direct.isEmpty) return direct;
       } catch (error, stack) {
         directFailure = error;
         directStack = stack;
+      } finally {
+        timer?.cancel();
       }
-      // A direct source answered 403/region-locked (everyday reality on
-      // carrier networks): the server can still proxy the very same
-      // recording, so a YouTube search result stays playable everywhere.
-      if (remote != null && remote != source) {
-        try {
-          final viaServer = await remote.resolveTrack(track);
-          if (viaServer != null && !viaServer.isEmpty) {
-            PlaybackDiagnostics.record(
-              'playback.server.fallback',
-              source: source.source.name,
-            );
-            return viaServer;
-          }
-        } on AgeRestrictedStreamException catch (error) {
-          // Keep the honest reason: the direct source failed too, and "needs
-          // signed-in cookies" is far more useful than "no stream".
-          ageFailure = error;
-        } catch (_) {
-          // Fall through to the original failure below.
-        }
+      final viaServer = await (server ?? serverAttempt());
+      if (viaServer != null) {
+        PlaybackDiagnostics.record('playback.server.fallback', source: source.source.name);
+        return viaServer;
       }
-      if (ageFailure != null) throw ageFailure;
+      final refusal = ageFailure;
+      if (refusal != null) throw refusal;
       if (directFailure != null) {
         Error.throwWithStackTrace(directFailure, directStack!);
       }
@@ -1154,11 +1169,8 @@ class StreamResolver {
   /// provider has its own search + resolve path; a blocked one cannot hold up
   /// a usable match from another. The winner alone is remembered.
   ///
-  /// YouTube Music goes first, alone: it is the licensed recording, so a
-  /// SoundCloud upload that merely outranks it (a remix filed under the
-  /// original title, a sped-up edit with a closer duration) must never win by
-  /// finishing earlier. SoundCloud and the rest race only when YouTube Music
-  /// has produced nothing playable.
+  /// Prefer YouTube Music, but let strictly matched alternatives compete
+  /// after a short head start. Its full timeout exceeds the player's budget.
   Future<ResolvedStream?> resolveSpotifyTrack(
     MediaTrack track, {
     Set<TrackSource> excludedSources = const {},
@@ -1176,58 +1188,43 @@ class StreamResolver {
     bool active() =>
         !_disposed && (_matchGeneration[key] ?? 0) == generation;
 
-    Future<ResolvedStream?> race(Set<TrackSource> batch) {
-      if (batch.isEmpty) return Future.value(null);
-      final completion = Completer<ResolvedStream?>();
-      var remaining = batch.length;
-      for (final source in batch) {
-        var finished = false;
-        bool sourceActive() => !finished && active() && !completion.isCompleted;
-        unawaited(() async {
-          try {
-            final match = await _resolveCatalogAtSource(
-              track,
-              source,
-              sourceActive,
-            ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
-            if (match != null && sourceActive()) {
-              if (_matchCache.length >= 200) {
-                _matchCache.remove(_matchCache.keys.first);
-              }
-              _matchCache[key] = match.track;
-              completion.complete(match.stream);
-            }
-          } catch (error) {
-            PlaybackDiagnostics.record(
-              'catalog.failed',
-              source: source.name,
-              error: error,
-            );
-            // Continue with another independent provider.
-          } finally {
-            finished = true;
-            remaining--;
-            if (remaining == 0 && !completion.isCompleted) {
-              completion.complete(null);
-            }
-          }
-        }());
+    final winner = Completer<ResolvedStream?>();
+    final releaseFallbacks = Completer<void>();
+    final delayed = sources.contains(preferred) && sources.length > 1;
+    final timer = delayed
+        ? Timer(_catalogHeadStart, releaseFallbacks.complete)
+        : null;
+    var remaining = sources.length;
+    Future<void> run(TrackSource source) async {
+      var finished = false;
+      bool pending() => !finished && active() && !winner.isCompleted;
+      try {
+        if (delayed && source != preferred) await releaseFallbacks.future;
+        if (!pending()) return;
+        final match = await _resolveCatalogAtSource(track, source, pending)
+            .timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
+        if (match == null || !pending()) return;
+        if (_matchCache.length >= 200) {
+          _matchCache.remove(_matchCache.keys.first);
+        }
+        _matchCache[key] = match.track;
+        winner.complete(match.stream);
+      } catch (error) {
+        PlaybackDiagnostics.record('catalog.failed', source: source.name, error: error);
+      } finally {
+        finished = true;
+        if (source == preferred && !releaseFallbacks.isCompleted) {
+          timer?.cancel();
+          releaseFallbacks.complete();
+        }
+        if (--remaining == 0 && !winner.isCompleted) winner.complete(null);
       }
-      return completion.future;
     }
 
-    final primary = sources.contains(preferred)
-        ? await race({preferred})
-        : null;
-    if (primary != null || !active()) return primary;
-    if (primary == null && sources.contains(preferred)) {
-      PlaybackDiagnostics.record(
-        'catalog.youtube.music.empty',
-        source: preferred.name,
-        detail: '${track.artist} — ${track.title}',
-      );
+    for (final source in sources) {
+      unawaited(run(source));
     }
-    return race(sources.difference({preferred}));
+    return winner.future;
   }
 
   Future<({MediaTrack track, ResolvedStream stream})?> _resolveCatalogAtSource(

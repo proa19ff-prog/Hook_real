@@ -10,6 +10,44 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Nhận diện bài hát';
+
+  @override
+  String get recognitionHint =>
+      'Chạm vào micrô. Hook sẽ gửi 7 giây âm thanh đến AudD và phát bài hát từ đoạn đã nhận diện.';
+
+  @override
+  String get recognitionRecording => 'Đang nghe…';
+
+  @override
+  String get recognitionLooking => 'Đang tìm bài hát…';
+
+  @override
+  String get recognitionMissing =>
+      'Không nhận diện được. Hãy đưa điện thoại đến gần nguồn nhạc hơn.';
+
+  @override
+  String get recognitionMic =>
+      'Không dùng được micrô. Hãy kiểm tra quyền Android.';
+
+  @override
+  String get recognitionError =>
+      'AudD không khả dụng hoặc đã hết lượt. Hãy thử lại sau.';
+
+  @override
+  String get recognitionNoStream =>
+      'Đã nhận diện bài hát nhưng không có bản thu phù hợp.';
+
+  @override
+  String get recognitionSuccess => 'Đã nhận diện bài hát';
+
+  @override
+  String get settingsLyrics => 'Lời bài hát';
+
+  @override
+  String get waveName => 'Làn sóng của bạn';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

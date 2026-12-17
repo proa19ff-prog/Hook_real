@@ -10,6 +10,40 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get recognizeMusic => '음악 찾기';
+
+  @override
+  String get recognitionHint =>
+      '마이크를 누르면 Hook이 7초 분량의 소리를 AudD로 전송하고 인식된 지점부터 곡을 재생합니다.';
+
+  @override
+  String get recognitionRecording => '듣는 중…';
+
+  @override
+  String get recognitionLooking => '곡을 찾는 중…';
+
+  @override
+  String get recognitionMissing => '곡을 찾지 못했어요. 휴대전화를 음악 가까이 가져가세요.';
+
+  @override
+  String get recognitionMic => '마이크를 사용할 수 없습니다. Android 권한을 확인하세요.';
+
+  @override
+  String get recognitionError => 'AudD를 사용할 수 없거나 요청 한도에 도달했습니다. 나중에 다시 시도하세요.';
+
+  @override
+  String get recognitionNoStream => '곡을 찾았지만 일치하는 음원이 없습니다.';
+
+  @override
+  String get recognitionSuccess => '곡을 찾았어요';
+
+  @override
+  String get settingsLyrics => '가사';
+
+  @override
+  String get waveName => '나의 웨이브';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

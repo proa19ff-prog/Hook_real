@@ -134,6 +134,72 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @recognizeMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Identify music'**
+  String get recognizeMusic;
+
+  /// No description provided for @recognitionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the microphone. Hook will send 7 seconds of audio to AudD and play the match from the identified position.'**
+  String get recognitionHint;
+
+  /// No description provided for @recognitionRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get recognitionRecording;
+
+  /// No description provided for @recognitionLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding a match…'**
+  String get recognitionLooking;
+
+  /// No description provided for @recognitionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No match. Try moving closer to the music.'**
+  String get recognitionMissing;
+
+  /// No description provided for @recognitionMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone unavailable. Check your Android permissions.'**
+  String get recognitionMic;
+
+  /// No description provided for @recognitionError.
+  ///
+  /// In en, this message translates to:
+  /// **'AudD is unavailable or the request limit was reached. Try again later.'**
+  String get recognitionError;
+
+  /// No description provided for @recognitionNoStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Track identified, but a matching recording is unavailable.'**
+  String get recognitionNoStream;
+
+  /// No description provided for @recognitionSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Track identified'**
+  String get recognitionSuccess;
+
+  /// No description provided for @settingsLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get settingsLyrics;
+
+  /// No description provided for @waveName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wave'**
+  String get waveName;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

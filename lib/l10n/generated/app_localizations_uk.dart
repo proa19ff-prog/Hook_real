@@ -10,6 +10,44 @@ class AppLocalizationsUk extends AppLocalizations {
   AppLocalizationsUk([String locale = 'uk']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Розпізнати трек';
+
+  @override
+  String get recognitionHint =>
+      'Натисніть на мікрофон. Hook надішле 7 секунд звуку в AudD і ввімкне трек із розпізнаного моменту.';
+
+  @override
+  String get recognitionRecording => 'Слухаю музику…';
+
+  @override
+  String get recognitionLooking => 'Шукаю збіг…';
+
+  @override
+  String get recognitionMissing =>
+      'Не вдалося розпізнати трек. Піднесіть телефон ближче до музики.';
+
+  @override
+  String get recognitionMic =>
+      'Мікрофон недоступний. Перевірте дозволи Android.';
+
+  @override
+  String get recognitionError =>
+      'AudD недоступний або вичерпано ліміт. Спробуйте пізніше.';
+
+  @override
+  String get recognitionNoStream =>
+      'Трек знайдено, але відповідний запис недоступний.';
+
+  @override
+  String get recognitionSuccess => 'Трек знайдено';
+
+  @override
+  String get settingsLyrics => 'Тексти пісень';
+
+  @override
+  String get waveName => 'Ваша хвиля';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

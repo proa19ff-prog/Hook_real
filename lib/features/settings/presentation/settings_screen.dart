@@ -39,7 +39,10 @@ class SettingsScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: colors.background,
         appBar: AppBar(
-          title: Text(strings.settings),
+          title: Text(
+            strings.settings,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
           backgroundColor: colors.background,
           foregroundColor: colors.textPrimary,
           surfaceTintColor: Colors.transparent,
@@ -59,20 +62,12 @@ class SettingsScreen extends ConsumerWidget {
                   HookSpace.xxxl,
                 ),
                 children: [
-                  Text(
-                    strings.settingsCaption,
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontSize: HookType.body,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: HookSpace.xxl),
-                  _heading(strings.playerSettings, colors),
+                  _heading(strings.settingsLyrics, colors, HookIcons.lyrics),
                   const SizedBox(height: HookSpace.sm),
                   Material(
                     color: colors.surface,
-                    borderRadius: HookRadius.smAll,
+                    borderRadius: HookRadius.lgAll,
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -151,11 +146,16 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: HookSpace.xxl),
-                  _heading(strings.playbackSettings, colors),
+                  _heading(
+                    strings.playbackSettings,
+                    colors,
+                    HookIcons.waveform,
+                  ),
                   const SizedBox(height: HookSpace.sm),
                   Material(
                     color: colors.surface,
-                    borderRadius: HookRadius.smAll,
+                    borderRadius: HookRadius.lgAll,
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -192,7 +192,8 @@ class SettingsScreen extends ConsumerWidget {
                               .setEnabled(value),
                         ),
                         if (!kIsWeb &&
-                            defaultTargetPlatform == TargetPlatform.windows) ...[
+                            defaultTargetPlatform ==
+                                TargetPlatform.windows) ...[
                           _divider(colors),
                           SwitchListTile.adaptive(
                             secondary: Icon(
@@ -219,11 +220,16 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: HookSpace.xxl),
-                  _heading(strings.settingsGroupAppearance, colors),
+                  _heading(
+                    strings.settingsGroupAppearance,
+                    colors,
+                    HookIcons.palette,
+                  ),
                   const SizedBox(height: HookSpace.sm),
                   Material(
                     color: colors.surface,
-                    borderRadius: HookRadius.smAll,
+                    borderRadius: HookRadius.lgAll,
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -258,84 +264,74 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                         ),
                         _divider(colors),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            HookSpace.lg,
-                            HookSpace.md,
-                            HookSpace.lg,
-                            HookSpace.lg,
+                        ListTile(
+                          key: const ValueKey('language-setting'),
+                          leading: const Icon(HookIcons.language),
+                          title: Text(strings.language),
+                          subtitle: Text(
+                            supportedLanguages
+                                    .where(
+                                      (item) => item.$1 == locale?.languageCode,
+                                    )
+                                    .firstOrNull
+                                    ?.$2 ??
+                                strings.systemLanguage,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.language,
-                                style: TextStyle(
-                                  color: colors.textPrimary,
-                                  fontSize: HookType.heading,
-                                  fontWeight: FontWeight.w600,
+                          trailing: const Icon(HookIcons.chevron),
+                          onTap: () async {
+                            final choice = await showModalBottomSheet<String>(
+                              context: context,
+                              useSafeArea: true,
+                              isScrollControlled: true,
+                              showDragHandle: true,
+                              builder: (context) => SafeArea(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        MediaQuery.sizeOf(context).height * 0.7,
+                                  ),
+                                  child: ListView(
+                                    shrinkWrap: true,
+                                    children: [
+                                      for (final (code, name) in [
+                                        ('system', strings.systemLanguage),
+                                        ...supportedLanguages,
+                                      ])
+                                        ListTile(
+                                          title: Text(name),
+                                          trailing:
+                                              code ==
+                                                  (locale?.languageCode ??
+                                                      'system')
+                                              ? const Icon(HookIcons.check)
+                                              : null,
+                                          onTap: () =>
+                                              Navigator.pop(context, code),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: HookSpace.xs),
-                              Text(
-                                strings.languageCaption,
-                                style: TextStyle(
-                                  color: colors.textSecondary,
-                                  fontSize: HookType.bodySmall,
-                                  height: 1.45,
-                                ),
-                              ),
-                              const SizedBox(height: HookSpace.md),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final (code, label) in [
-                                    ('system', strings.systemLanguage),
-                                    ...supportedLanguages,
-                                  ])
-                                    ChoiceChip(
-                                      label: Text(label),
-                                      selected: code == 'system'
-                                          ? locale == null
-                                          : locale?.languageCode == code,
-                                      showCheckmark: false,
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.padded,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
-                                      onSelected: (_) => ref
-                                          .read(localeProvider.notifier)
-                                          .select(code),
-                                      selectedColor: colors.textPrimary,
-                                      backgroundColor: colors.raised,
-                                      side: BorderSide.none,
-                                      labelStyle: TextStyle(
-                                        color:
-                                            (code == 'system'
-                                                ? locale == null
-                                                : locale?.languageCode == code)
-                                            ? colors.background
-                                            : colors.textPrimary,
-                                        fontSize: HookType.bodySmall,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
+                            );
+                            if (choice != null && context.mounted) {
+                              ref.read(localeProvider.notifier).select(choice);
+                            }
+                          },
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: HookSpace.xxl),
-                  _heading(strings.settingsGroupConnections, colors),
+                  _heading(
+                    strings.settingsGroupConnections,
+                    colors,
+                    HookIcons.link,
+                  ),
                   const SizedBox(height: HookSpace.sm),
                   Material(
                     color: colors.surface,
-                    borderRadius: HookRadius.smAll,
+                    borderRadius: HookRadius.lgAll,
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -391,7 +387,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: HookSpace.xxl),
-                  _heading(strings.keyboardShortcuts, colors),
+                  _heading(strings.keyboardShortcuts, colors, HookIcons.window),
                   const SizedBox(height: HookSpace.sm),
                   Text(
                     strings.shortcutsCaption,
@@ -416,21 +412,35 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _heading(String title, HookColors colors) => Text(
-    title,
-    style: TextStyle(
-      color: colors.textPrimary,
-      fontSize: HookType.heading,
-      fontWeight: FontWeight.w600,
+  Widget _heading(String title, HookColors colors, IconData icon) => Padding(
+    padding: const EdgeInsets.only(bottom: HookSpace.xs),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: colors.textSecondary),
+        const SizedBox(width: HookSpace.sm),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: HookType.heading,
+              letterSpacing: -0.3,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
-  Widget _divider(HookColors colors) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: HookSpace.lg),
-    child: Container(height: 1, color: colors.textSecondary.withValues(alpha: 0.12)),
+  Widget _divider(HookColors colors) => Divider(
+    height: 1,
+    thickness: 0.7,
+    indent: HookSpace.lg,
+    endIndent: HookSpace.lg,
+    color: colors.border.withValues(alpha: 0.65),
   );
 
-  /// One switch plus its explanation, in the card the player section uses.
   Widget _toggle({
     required String key,
     required String title,
@@ -438,46 +448,35 @@ class SettingsScreen extends ConsumerWidget {
     required bool value,
     required HookColors colors,
     required ValueChanged<bool> onChanged,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SwitchListTile.adaptive(
-        key: ValueKey(key),
-        contentPadding: const EdgeInsets.fromLTRB(
-          HookSpace.lg,
-          HookSpace.sm,
-          HookSpace.lg,
-          0,
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: HookType.heading,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        activeTrackColor: colors.textPrimary,
-        value: value,
-        onChanged: onChanged,
+  }) => SwitchListTile.adaptive(
+    key: ValueKey(key),
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: HookSpace.lg,
+      vertical: HookSpace.xs,
+    ),
+    title: Text(
+      title,
+      style: TextStyle(
+        color: colors.textPrimary,
+        fontSize: HookType.body,
+        fontWeight: FontWeight.w600,
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          HookSpace.lg,
-          HookSpace.sm,
-          HookSpace.lg,
-          HookSpace.md,
-        ),
-        child: Text(
-          description,
-          style: TextStyle(
-            color: colors.textSecondary,
-            fontSize: HookType.body,
-            height: 1.5,
-          ),
+    ),
+    subtitle: Padding(
+      padding: const EdgeInsets.only(top: HookSpace.xs),
+      child: Text(
+        description,
+        style: TextStyle(
+          color: colors.textSecondary,
+          fontSize: HookType.bodySmall,
+          height: 1.32,
         ),
       ),
-    ],
+    ),
+    activeTrackColor: colors.primary,
+    activeThumbColor: colors.onPrimary,
+    value: value,
+    onChanged: onChanged,
   );
 
   String _resolverSubtitle(WidgetRef ref, AppLocalizations strings) {
@@ -624,9 +623,8 @@ class _CookieStatusRowState extends ConsumerState<_CookieStatusRow> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _uploadMessage = AppLocalizations.of(
-          context,
-        ).cookieUploadRejected('file picker is unavailable');
+        _uploadMessage = AppLocalizations.of(context)
+            .cookieUploadRejected('file picker is unavailable');
         _uploadMessageIsError = true;
       });
       return;

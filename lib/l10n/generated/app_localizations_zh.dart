@@ -10,6 +10,39 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get recognizeMusic => '识别歌曲';
+
+  @override
+  String get recognitionHint => '点击麦克风。Hook 会将 7 秒音频发送至 AudD，并从识别到的位置开始播放。';
+
+  @override
+  String get recognitionRecording => '正在聆听…';
+
+  @override
+  String get recognitionLooking => '正在查找歌曲…';
+
+  @override
+  String get recognitionMissing => '未找到匹配歌曲。请将手机靠近音源。';
+
+  @override
+  String get recognitionMic => '麦克风不可用。请检查 Android 权限。';
+
+  @override
+  String get recognitionError => 'AudD 不可用或已达请求上限。请稍后重试。';
+
+  @override
+  String get recognitionNoStream => '已识别歌曲，但没有可播放的匹配录音。';
+
+  @override
+  String get recognitionSuccess => '已识别歌曲';
+
+  @override
+  String get settingsLyrics => '歌词';
+
+  @override
+  String get waveName => '你的电台';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

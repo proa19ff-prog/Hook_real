@@ -10,6 +10,44 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Узнать трек';
+
+  @override
+  String get recognitionHint =>
+      'Нажмите на микрофон. Hook отправит 7 секунд звука в AudD и включит найденный трек с распознанного момента.';
+
+  @override
+  String get recognitionRecording => 'Слушаю музыку…';
+
+  @override
+  String get recognitionLooking => 'Ищу совпадение…';
+
+  @override
+  String get recognitionMissing =>
+      'Не удалось узнать трек. Поднесите телефон ближе к музыке.';
+
+  @override
+  String get recognitionMic =>
+      'Микрофон недоступен. Проверьте разрешение в настройках Android.';
+
+  @override
+  String get recognitionError =>
+      'AudD недоступен или исчерпан лимит запросов. Попробуйте позже.';
+
+  @override
+  String get recognitionNoStream =>
+      'Трек найден, но подходящая запись недоступна.';
+
+  @override
+  String get recognitionSuccess => 'Трек найден';
+
+  @override
+  String get settingsLyrics => 'Тексты песен';
+
+  @override
+  String get waveName => 'Ваша волна';
+
+  @override
   String get appTitle => 'Hook';
 
   @override
@@ -22,11 +60,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get playerSettings => 'Плеер';
 
   @override
-  String get lyricsAutoHide => 'Скрывать панели при просмотре текста';
+  String get lyricsAutoHide => 'Скрывать управление';
 
   @override
   String get lyricsAutoHideDescription =>
-      'После 10 секунд без касаний панели плеера плавно уезжают. Смахните текст вверх или нажмите кнопку возврата, чтобы показать управление.';
+      'Через 10 секунд без касаний. Смахните вверх, чтобы вернуть.';
 
   @override
   String get showPlayerControls => 'Вернуть управление';
@@ -570,7 +608,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themesAndShaders => 'Темы и эффекты';
 
   @override
-  String get themesSubtitle => 'Оформление, язык и движение фона';
+  String get themesSubtitle => 'Цвета, шрифты и фон';
 
   @override
   String get invalidThemeJson =>
@@ -1525,22 +1563,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get haptics => 'Вибрация';
 
   @override
-  String get hapticsDescription =>
-      'Короткая вибрация, когда нажатие что-то меняет. Только Android и iOS.';
+  String get hapticsDescription => 'Короткий отклик при нажатии.';
 
   @override
   String get reduceMotion => 'Меньше анимации';
 
   @override
-  String get reduceMotionDescription =>
-      'Отключает переходы и анимированные фоны. Помогает на слабых устройствах и при чувствительности к движению.';
+  String get reduceMotionDescription => 'Отключить переходы и движение фона.';
 
   @override
   String get backgroundPrefetch => 'Предзагрузка треков';
 
   @override
   String get backgroundPrefetchDescription =>
-      'Готовит следующие треки заранее, чтобы переключение начиналось мгновенно. Тратит немного больше трафика.';
+      'Быстрее запускать следующий трек. Расходует больше трафика.';
 
   @override
   String get playbackSettings => 'Воспроизведение';
@@ -1742,25 +1778,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get artistLess => 'Свернуть';
 
   @override
-  String get lyricsShowPerformers => 'Показывать, кто поёт';
+  String get lyricsShowPerformers => 'Кто поёт';
 
   @override
   String get lyricsShowPerformersDescription =>
-      'Плашка с именем исполнителя в дуэтах, фитах и при смене куплетов.';
+      'Имена исполнителей в дуэтах и фитах.';
 
   @override
-  String get lyricsShowSections => 'Секции и навигация по тексту';
+  String get lyricsShowSections => 'Куплеты и припевы';
 
   @override
   String get lyricsShowSectionsDescription =>
-      'Заголовки «Куплет / Припев» и панель быстрого перехода к нужной части.';
+      'Быстрый переход к нужной части песни.';
 
   @override
-  String get lyricsAutoIntro => 'Авто-компенсация интро';
+  String get lyricsAutoIntro => 'Синхронизация вступления';
 
   @override
   String get lyricsAutoIntroDescription =>
-      'Автоматически сдвигает текст, если у записи или клипа более длинное вступление.';
+      'Сдвигать текст, если вступление длиннее.';
 
   @override
   String get settingsGroupAppearance => 'Внешний вид и язык';
@@ -1988,8 +2024,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get compactLists => 'Компактные списки';
 
   @override
-  String get compactListsDescription =>
-      'Плотные строки треков — на экране помещается больше песен';
+  String get compactListsDescription => 'Больше треков на одном экране.';
 
   @override
   String get libraryNoMatches => 'Ничего не найдено';

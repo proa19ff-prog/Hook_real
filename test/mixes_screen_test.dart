@@ -125,9 +125,13 @@ void main() {
     required HomeMixTracksLoader loader,
     required _FakeAudio audio,
     void Function()? onRecommendation,
+    LocalStorageService? storage,
+    double textScale = 1,
   }) async {
     return ProviderScope(
       overrides: [
+        if (storage != null)
+          localStorageServiceProvider.overrideWithValue(storage),
         audioPlayerServiceProvider.overrideWithValue(audio),
         recommendationServiceProvider.overrideWithValue(
           _FakeRecommendation(onRecommendation),
@@ -141,6 +145,11 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: theme.toThemeData(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(body: MixesScreen(theme: theme)),
       ),
     );
@@ -170,6 +179,96 @@ void main() {
     expect(find.text('Микс недели'), findsOneWidget);
     expect(find.text('Слушать'), findsOneWidget);
     expect(find.byKey(const ValueKey('mixes-refresh-button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preview and save are distinct actions on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
+    final audio = _FakeAudio();
+    final requests = <String>[];
+    await tester.pumpWidget(
+      await harness(
+        audio: audio,
+        storage: storage,
+        loader: (mix) async {
+          requests.add(mix.id);
+          return const [_mixTrack, _secondMixTrack];
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final preview = find.byKey(const ValueKey('mix-preview-weekly'));
+    final more = find.byKey(const ValueKey('mix-more-weekly'));
+    expect(
+      find.descendant(of: preview, matching: find.text('Треки')),
+      findsOneWidget,
+    );
+    expect(find.text('Треки микса'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mix-save-weekly')), findsNothing);
+    expect(tester.getRect(preview).overlaps(tester.getRect(more)), isFalse);
+    await tester.tap(preview);
+    await tester.pumpAndSettle();
+    expect(find.text('Mix Track'), findsOneWidget);
+    expect(storage.getPlaylists(), isEmpty);
+    expect(audio.started, isEmpty);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: preview, matching: find.text('2 трека')),
+      findsOneWidget,
+    );
+
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Скачать микс'), findsOneWidget);
+    expect(find.text('Пересобрать микс'), findsOneWidget);
+    await tester.tap(find.text('Сохранить в плейлисты'));
+    await tester.pumpAndSettle();
+    expect(storage.getPlaylists()['Микс недели']?.map((t) => t.id), [
+      'mix-track-1',
+      'mix-track-2',
+    ]);
+    expect(requests, ['weekly']);
+    expect(audio.started, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('large text keeps preview and actions reachable', (tester) async {
+    tester.view.physicalSize = const Size(320, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final audio = _FakeAudio();
+    final requests = <String>[];
+    await tester.pumpWidget(
+      await harness(
+        audio: audio,
+        textScale: 1.6,
+        loader: (mix) async {
+          requests.add(mix.id);
+          return const [_mixTrack];
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final preview = find.byKey(const ValueKey('mix-preview-weekly'));
+    await tester.ensureVisible(preview);
+    await tester.pumpAndSettle();
+    expect(preview.hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('mix-more-weekly')));
+    await tester.pumpAndSettle();
+    expect(requests, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('mix-rebuild-weekly')));
+    await tester.pumpAndSettle();
+    expect(requests, ['weekly']);
+    expect(audio.started, isEmpty);
     expect(tester.takeException(), isNull);
   });
 

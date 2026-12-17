@@ -10,6 +10,44 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get recognizeMusic => 'गाना पहचानें';
+
+  @override
+  String get recognitionHint =>
+      'माइक्रोफ़ोन पर टैप करें। Hook 7 सेकंड का ऑडियो AudD को भेजेगा और पहचाने गए हिस्से से गाना चलाएगा।';
+
+  @override
+  String get recognitionRecording => 'सुन रहे हैं…';
+
+  @override
+  String get recognitionLooking => 'गाना खोज रहे हैं…';
+
+  @override
+  String get recognitionMissing =>
+      'गाना नहीं मिला। फ़ोन को संगीत के करीब लाएँ।';
+
+  @override
+  String get recognitionMic =>
+      'माइक्रोफ़ोन उपलब्ध नहीं है। Android की अनुमतियाँ जाँचें।';
+
+  @override
+  String get recognitionError =>
+      'AudD उपलब्ध नहीं है या अनुरोध सीमा पूरी हो गई है। बाद में कोशिश करें।';
+
+  @override
+  String get recognitionNoStream =>
+      'गाना पहचान लिया गया लेकिन सही रिकॉर्डिंग उपलब्ध नहीं है।';
+
+  @override
+  String get recognitionSuccess => 'गाना मिल गया';
+
+  @override
+  String get settingsLyrics => 'गाने के बोल';
+
+  @override
+  String get waveName => 'आपकी लहर';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

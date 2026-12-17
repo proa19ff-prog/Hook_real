@@ -258,7 +258,7 @@ class QueueNotifier extends StateNotifier<List<MediaTrack>> {
       pool.addAll(history);
 
       final remote = ref.read(streamResolverProvider).remoteSource;
-      if (remote != null) {
+      if (pool.isEmpty && remote != null) {
         try {
           final popular = await remote
               .popular(limit: 25)

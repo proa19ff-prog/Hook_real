@@ -10,6 +10,43 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get recognizeMusic => 'تعرّف على الأغنية';
+
+  @override
+  String get recognitionHint =>
+      'اضغط على الميكروفون. سيرسل Hook مقطعًا صوتيًا مدته 7 ثوانٍ إلى AudD ويشغّل الأغنية من الموضع الذي تم التعرف عليه.';
+
+  @override
+  String get recognitionRecording => 'جارٍ الاستماع…';
+
+  @override
+  String get recognitionLooking => 'جارٍ البحث عن تطابق…';
+
+  @override
+  String get recognitionMissing =>
+      'لم يتم التعرف على الأغنية. قرّب الهاتف من مصدر الموسيقى.';
+
+  @override
+  String get recognitionMic => 'الميكروفون غير متاح. تحقق من أذونات Android.';
+
+  @override
+  String get recognitionError =>
+      'خدمة AudD غير متاحة أو تم بلوغ الحد. حاول لاحقًا.';
+
+  @override
+  String get recognitionNoStream =>
+      'تم التعرف على الأغنية لكن التسجيل المطابق غير متاح.';
+
+  @override
+  String get recognitionSuccess => 'تم التعرف على الأغنية';
+
+  @override
+  String get settingsLyrics => 'كلمات الأغاني';
+
+  @override
+  String get waveName => 'موجتك';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

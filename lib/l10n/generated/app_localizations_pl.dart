@@ -10,6 +10,44 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Rozpoznaj utwór';
+
+  @override
+  String get recognitionHint =>
+      'Dotknij mikrofonu. Hook wyśle 7 sekund dźwięku do AudD i odtworzy utwór od rozpoznanego miejsca.';
+
+  @override
+  String get recognitionRecording => 'Słucham…';
+
+  @override
+  String get recognitionLooking => 'Szukam utworu…';
+
+  @override
+  String get recognitionMissing =>
+      'Brak wyników. Zbliż telefon do źródła muzyki.';
+
+  @override
+  String get recognitionMic =>
+      'Mikrofon niedostępny. Sprawdź uprawnienia Androida.';
+
+  @override
+  String get recognitionError =>
+      'AudD jest niedostępne lub osiągnięto limit. Spróbuj później.';
+
+  @override
+  String get recognitionNoStream =>
+      'Utwór rozpoznany, ale brak odpowiedniego nagrania.';
+
+  @override
+  String get recognitionSuccess => 'Rozpoznano utwór';
+
+  @override
+  String get settingsLyrics => 'Teksty piosenek';
+
+  @override
+  String get waveName => 'Twoja fala';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

@@ -10,6 +10,44 @@ class AppLocalizationsBn extends AppLocalizations {
   AppLocalizationsBn([String locale = 'bn']) : super(locale);
 
   @override
+  String get recognizeMusic => 'গান শনাক্ত করুন';
+
+  @override
+  String get recognitionHint =>
+      'মাইক্রোফোনে ট্যাপ করুন। Hook ৭ সেকেন্ডের অডিও AudD-তে পাঠাবে এবং শনাক্ত করা অংশ থেকে গান বাজাবে।';
+
+  @override
+  String get recognitionRecording => 'শুনছি…';
+
+  @override
+  String get recognitionLooking => 'গান খুঁজছি…';
+
+  @override
+  String get recognitionMissing =>
+      'গান পাওয়া যায়নি। ফোনটি গানের উৎসের কাছে নিন।';
+
+  @override
+  String get recognitionMic =>
+      'মাইক্রোফোন পাওয়া যাচ্ছে না। Android-এর অনুমতি দেখুন।';
+
+  @override
+  String get recognitionError =>
+      'AudD উপলব্ধ নেই বা অনুরোধের সীমা শেষ। পরে চেষ্টা করুন।';
+
+  @override
+  String get recognitionNoStream =>
+      'গানটি শনাক্ত হয়েছে, তবে সঠিক রেকর্ডিং পাওয়া যায়নি।';
+
+  @override
+  String get recognitionSuccess => 'গান পাওয়া গেছে';
+
+  @override
+  String get settingsLyrics => 'গানের কথা';
+
+  @override
+  String get waveName => 'আপনার ঢেউ';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

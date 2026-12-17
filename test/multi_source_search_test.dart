@@ -4,9 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hook/features/extractor/models/media_track.dart';
 import 'package:hook/features/extractor/models/resolved_stream.dart';
 import 'package:hook/features/extractor/stream_resolver.dart';
+import 'package:hook/features/extractor/sources/remote_resolver_source.dart';
 import 'package:hook/features/search/domain/search_query_normalizer.dart';
 
 import 'support/fake_music_sources.dart';
+
+class _Server extends RemoteResolverSource {
+  final ids = <String>[];
+  @override
+  Future<ResolvedStream?> resolveTrack(MediaTrack track) async {
+    ids.add(track.id);
+    return const ResolvedStream('https://audio.example/match', source: TrackSource.remote);
+  }
+}
 
 const target = MediaTrack(
     id: 'catalog',
@@ -162,6 +172,50 @@ void main() {
     addTearDown(resolver.dispose);
     expect(await resolver.resolveStream(target), isNull);
     expect(source.resolved, isEmpty);
+  });
+
+  test('slow direct video can use the enabled server for the same ID', () async {
+    final stalled = Completer<ResolvedStream?>();
+    final video = target.copyWith(source: TrackSource.youtubeMusic);
+    final server = _Server();
+    final youtube = FakeMusicSource(TrackSource.youtubeMusic,
+        onResolve: (_) => stalled.future);
+    final resolver = StreamResolver(
+        scExtractor: FakeSoundCloud(),
+        spotifyCatalog: FakeCatalog(),
+        catalogHeadStart: const Duration(milliseconds: 15),
+        additionalSources: [youtube, server]);
+    addTearDown(resolver.dispose);
+    final result = await resolver.resolveStream(video).timeout(const Duration(seconds: 1));
+    expect(server.ids, [video.id]);
+    expect(result?.source, TrackSource.remote);
+    stalled.complete(null);
+  });
+
+  test('slow preferred source does not exhaust the catalog playback budget', () async {
+    final stalled = Completer<List<MediaTrack>>();
+    final youtube = FakeMusicSource(TrackSource.youtubeMusic,
+        onSearch: (_) => stalled.future);
+    final sc = FakeSoundCloud(
+        onSearch: (_) => [
+          target.copyWith(id: 'copy', source: TrackSource.soundcloud),
+        ],
+        onResolve: (_) => 'https://sc.example/audio');
+    final resolver = StreamResolver(
+        scExtractor: sc,
+        spotifyCatalog: FakeCatalog(),
+        catalogHeadStart: const Duration(milliseconds: 15),
+        additionalSources: [youtube]);
+    addTearDown(resolver.dispose);
+    final pending = resolver.resolveStream(target);
+    await Future<void>.delayed(Duration.zero);
+    expect(youtube.queries, isNotEmpty);
+    expect(sc.queries, isEmpty);
+    final stream = await pending.timeout(const Duration(seconds: 1));
+    expect(stream?.source, TrackSource.soundcloud);
+    stalled.complete([target.copyWith(source: TrackSource.youtubeMusic)]);
+    await Future<void>.delayed(Duration.zero);
+    expect(youtube.resolved, isEmpty);
   });
 
   test('same numeric IDs in different sources do not share failed-match state',

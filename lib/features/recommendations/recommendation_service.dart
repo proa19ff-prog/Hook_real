@@ -68,7 +68,10 @@ class RecommendationService {
   List<String> topPersonalArtists({int limit = 2}) {
     if (limit <= 0) return const [];
     final profile = _buildProfile(DateTime.now());
-    final ranked = profile.affinity.entries.toList()
+    final blocked = _dislikedKeys();
+    final ranked = profile.affinity.entries
+        .where((e) => !blocked.contains(e.key) && e.value > 0)
+        .toList()
       ..sort((a, b) {
         final byScore = b.value.compareTo(a.value);
         if (byScore != 0) return byScore;
@@ -147,6 +150,16 @@ class RecommendationService {
         bump(credit, i == 0 ? weight : weight * 0.45);
         addPlays(idKey, i == 0 ? count : count ~/ 2);
       }
+    });
+
+    // A start alone is weak evidence. Balance it against manual early
+    // skips and completed plays, with a much smaller weight for old events.
+    _storage.getListenFeedback().forEach((key, value) {
+      final artist = ArtistIdentity.credits(key.split('|').first).firstOrNull;
+      if (artist == null) return;
+      final age = max(0, nowMs - (stamps[key] ?? nowMs));
+      final decay = 1 / (1 + age / const Duration(days: 7).inMilliseconds);
+      bump(artist, value * (value < 0 ? 2.0 : 1.6) * decay);
     });
 
     return _TasteProfile(
@@ -340,7 +353,7 @@ class RecommendationService {
       });
     for (final entry in rankedArtists) {
       if (artistSeeds.length >= 4) break;
-      if (dislikedArtists.contains(entry.key)) continue;
+      if (entry.value <= 0 || dislikedArtists.contains(entry.key)) continue;
       final name = profile.display[entry.key] ?? entry.key;
       if (seedKeys.add(entry.key)) artistSeeds.add(name);
     }
@@ -550,6 +563,47 @@ class RecommendationService {
         .toList();
     if (durations.isEmpty) return 210;
     return durations.fold<int>(0, (a, b) => a + b) ~/ durations.length;
+  }
+
+  /// Preserve the source's related-track ranking within each group. Space
+  /// out familiar voices and try a new artist every fourth slot when possible.
+  List<MediaTrack> curateWave(
+    List<MediaTrack> candidates, {
+    required List<MediaTrack> queue,
+    int limit = 12,
+  }) {
+    final disliked = _dislikedKeys();
+    final profile = _buildProfile(DateTime.now());
+    final seen = {...queue.map(_titleArtistKey), ..._storage.getHistory().map(_titleArtistKey)};
+    final pool = candidates.where((track) =>
+        !_artistKeysOf(track).any(disliked.contains) &&
+        seen.add(_titleArtistKey(track))).toList();
+    final recent = queue.reversed.take(3).map(_artistKeysOf).toList();
+    final batch = <MediaTrack>[];
+    while (batch.length < limit && pool.isNotEmpty) {
+      var best = double.infinity;
+      var pick = 0;
+      for (var i = 0; i < pool.length; i++) {
+        final artists = _artistKeysOf(pool[i]);
+        final affinity = _affinityOf(pool[i], profile).clamp(-5.0, 5.0);
+        var cost = i.toDouble() - affinity;
+        for (var back = 0; back < recent.length; back++) {
+          if (artists.any(recent[back].contains)) cost += (3 - back) * 9;
+        }
+        if (batch.length % 4 == 3 && artists.any(profile.affinity.containsKey)) {
+          cost += 12;
+        }
+        if (cost < best) {
+          best = cost;
+          pick = i;
+        }
+      }
+      final next = pool.removeAt(pick);
+      batch.add(next);
+      recent.insert(0, _artistKeysOf(next));
+      if (recent.length > 3) recent.removeLast();
+    }
+    return batch;
   }
 
   /// Final quality gate shared by every recommendation path.

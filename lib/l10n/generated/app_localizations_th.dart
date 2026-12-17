@@ -10,6 +10,41 @@ class AppLocalizationsTh extends AppLocalizations {
   AppLocalizationsTh([String locale = 'th']) : super(locale);
 
   @override
+  String get recognizeMusic => 'ค้นหาเพลงจากเสียง';
+
+  @override
+  String get recognitionHint =>
+      'แตะไมโครโฟน Hook จะส่งเสียง 7 วินาทีไปยัง AudD และเล่นเพลงจากจุดที่ระบุได้';
+
+  @override
+  String get recognitionRecording => 'กำลังฟัง…';
+
+  @override
+  String get recognitionLooking => 'กำลังค้นหาเพลง…';
+
+  @override
+  String get recognitionMissing => 'ไม่พบเพลง ลองนำโทรศัพท์ไปใกล้แหล่งเสียง';
+
+  @override
+  String get recognitionMic => 'ไมโครโฟนไม่พร้อมใช้งาน ตรวจสอบสิทธิ์ใน Android';
+
+  @override
+  String get recognitionError =>
+      'AudD ไม่พร้อมใช้งานหรือครบจำนวนคำขอแล้ว โปรดลองภายหลัง';
+
+  @override
+  String get recognitionNoStream => 'พบเพลงแล้วแต่ไม่มีไฟล์เสียงที่ตรงกัน';
+
+  @override
+  String get recognitionSuccess => 'พบเพลงแล้ว';
+
+  @override
+  String get settingsLyrics => 'เนื้อเพลง';
+
+  @override
+  String get waveName => 'คลื่นของคุณ';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

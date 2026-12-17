@@ -10,6 +10,43 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Şarkıyı tanı';
+
+  @override
+  String get recognitionHint =>
+      'Mikrofona dokun. Hook, AudD’ye 7 saniyelik ses gönderir ve şarkıyı tanınan yerden çalar.';
+
+  @override
+  String get recognitionRecording => 'Dinleniyor…';
+
+  @override
+  String get recognitionLooking => 'Eşleşme aranıyor…';
+
+  @override
+  String get recognitionMissing => 'Eşleşme yok. Telefonu müziğe yaklaştır.';
+
+  @override
+  String get recognitionMic =>
+      'Mikrofon kullanılamıyor. Android izinlerini kontrol et.';
+
+  @override
+  String get recognitionError =>
+      'AudD kullanılamıyor veya sınır aşıldı. Daha sonra tekrar dene.';
+
+  @override
+  String get recognitionNoStream =>
+      'Şarkı tanındı ancak uygun kayıt bulunamadı.';
+
+  @override
+  String get recognitionSuccess => 'Şarkı tanındı';
+
+  @override
+  String get settingsLyrics => 'Şarkı sözleri';
+
+  @override
+  String get waveName => 'Senin dalgan';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

@@ -10,6 +10,44 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Muziek herkennen';
+
+  @override
+  String get recognitionHint =>
+      'Tik op de microfoon. Hook stuurt 7 seconden geluid naar AudD en speelt het nummer af vanaf het herkende moment.';
+
+  @override
+  String get recognitionRecording => 'Aan het luisteren…';
+
+  @override
+  String get recognitionLooking => 'Nummer zoeken…';
+
+  @override
+  String get recognitionMissing =>
+      'Geen resultaat. Houd de telefoon dichter bij de muziek.';
+
+  @override
+  String get recognitionMic =>
+      'Microfoon niet beschikbaar. Controleer de Android-machtigingen.';
+
+  @override
+  String get recognitionError =>
+      'AudD niet beschikbaar of limiet bereikt. Probeer het later opnieuw.';
+
+  @override
+  String get recognitionNoStream =>
+      'Nummer herkend, maar de opname is niet beschikbaar.';
+
+  @override
+  String get recognitionSuccess => 'Nummer herkend';
+
+  @override
+  String get settingsLyrics => 'Songteksten';
+
+  @override
+  String get waveName => 'Jouw golf';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

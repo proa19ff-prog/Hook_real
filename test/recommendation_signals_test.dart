@@ -123,6 +123,34 @@ void main() {
     expect(batch.map((t) => t.id).take(3), ['r0', 'r1', 'a1']);
   });
 
+  test('manual skips and completed plays change personal ranking', () async {
+    await storage.registerPlay('artist a|one');
+    await storage.registerPlay('artist b|two');
+    await storage.recordListen('artist a|one', finished: false);
+    await storage.recordListen('artist b|two', finished: true);
+    expect(recommender.topPersonalArtists(), ['artist b']);
+    await storage.recordListen('artist a|one', finished: true);
+    expect(recommender.topPersonalArtists(), contains('artist a'));
+    await storage.toggleDislikedArtist('Artist B');
+    expect(recommender.topPersonalArtists(), ['artist a']);
+  });
+
+  test('wave respects hidden guests, past recordings and artist spacing', () async {
+    await storage.toggleDislikedArtist('Blocked');
+    final heard = _track('old', artist: 'Old');
+    await storage.addToHistory(heard);
+    final first = _track('one', artist: 'First');
+    final result = recommender.curateWave([
+      heard.copyWith(id: 'other', source: TrackSource.spotify),
+      _track('guest', artist: 'Another feat. Blocked'),
+      first,
+      first.copyWith(id: 'repost', source: TrackSource.spotify),
+      _track('two', artist: 'First'),
+      _track('three', artist: 'Second'),
+    ], queue: [_track('seed', artist: 'Seed')]);
+    expect(result.map((t) => t.id), ['one', 'three', 'two']);
+  });
+
   test('nextBatch respects excluded keys', () async {
     final seed = _track('seed', artist: 'Seed Artist');
     final excluded = TrackWaveService.trackKey(_track('r1', artist: 'Other One'));

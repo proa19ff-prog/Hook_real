@@ -14,23 +14,6 @@ import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
 import '../home_mixes_service.dart';
 
-/// Local favorites + history, used to paint a preview mosaic on mix cards
-/// before the mix itself has ever been fetched. Never touches the network.
-final _localMixPoolProvider = Provider<List<MediaTrack>>((ref) {
-  try {
-    final favorites = ref.watch(favoritesProvider);
-    final history = ref.watch(historyProvider);
-    final seen = <String>{};
-    final pool = <MediaTrack>[];
-    for (final track in [...favorites, ...history]) {
-      if (seen.add('${track.source.name}:${track.id}')) pool.add(track);
-    }
-    return pool;
-  } catch (_) {
-    return const [];
-  }
-});
-
 /// The mixes tab: every recommendation-powered mix lives here instead of on
 /// the home screen. Building the tab costs nothing — a mix is only fetched
 /// when its card is tapped, saved or downloaded.
@@ -50,8 +33,7 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
   final Map<String, List<MediaTrack>> _loadedMixes = {};
   final Set<String> _savedMixIds = {};
 
-  List<MediaTrack> _tracksFor(HomeMix mix) =>
-      _loadedMixes[mix.id] ?? const [];
+  List<MediaTrack> _tracksFor(HomeMix mix) => _loadedMixes[mix.id] ?? const [];
 
   Future<List<MediaTrack>> _fetchTracks(HomeMix mix) async {
     List<MediaTrack> tracks;
@@ -94,10 +76,17 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: false, // The sheet draws its handle inside the surface.
       backgroundColor: Colors.transparent,
       builder: (_) => _MixTracksSheet(
         title: title,
-        detail: _detailFor(strings, mix.id),
+        detail: mix.id == 'weekly'
+            ? strings.mixUpdatedOn(
+                MaterialLocalizations.of(
+                  context,
+                ).formatShortDate(HomeMixesService.weekStart(DateTime.now())),
+              )
+            : _detailFor(strings, mix.id),
         icon: _iconFor(mix.id),
         palette: _paletteFor(mix.id),
         theme: theme,
@@ -106,8 +95,7 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
           if (refresh) ref.invalidate(homeMixTracksProvider(mix));
           return _fetchTracks(mix);
         },
-        onPlayTrack: (tracks, index) =>
-            _playMixTrack(title, tracks, index),
+        onPlayTrack: (tracks, index) => _playMixTrack(title, tracks, index),
       ),
     );
   }
@@ -154,18 +142,17 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
     if (_savingMixId != null || _loadingMixId != null) return;
     HookHaptics.tap();
     final strings = AppLocalizations.of(context);
-    var tracks = _tracksFor(mix);
-    if (tracks.isEmpty) {
-      setState(() => _savingMixId = mix.id);
-      tracks = await _fetchTracks(mix);
-      if (!mounted) return;
-      setState(() => _savingMixId = null);
-    }
-    if (tracks.isEmpty) {
-      _showFailure(strings.mixFailed);
-      return;
-    }
+    setState(() => _savingMixId = mix.id);
     try {
+      var tracks = _tracksFor(mix);
+      if (tracks.isEmpty) {
+        tracks = await _fetchTracks(mix);
+        if (!mounted) return;
+      }
+      if (tracks.isEmpty) {
+        _showFailure(strings.mixFailed);
+        return;
+      }
       await ref.read(playlistsProvider.notifier).savePlaylist(title, tracks);
       if (!mounted) return;
       HookHaptics.tap();
@@ -173,13 +160,17 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
       _showNotice(strings.mixSavedToPlaylists);
     } catch (_) {
       if (mounted) _showFailure(strings.mixSaveFailed);
+    } finally {
+      if (mounted) setState(() => _savingMixId = null);
     }
   }
 
-  Future<void> _downloadMix(HomeMix mix) async {
+  Future<void> _downloadMix(HomeMix mix, {required bool cancel}) async {
     final strings = AppLocalizations.of(context);
     final downloads = ref.read(playlistDownloadsProvider);
-    if (downloads.running && _downloadOwnerId == mix.id) {
+    if (cancel) {
+      // The batch may have finished while the popup was open.
+      if (!downloads.running || _downloadOwnerId != mix.id) return;
       HookHaptics.tap();
       ref.read(playlistDownloadsProvider.notifier).cancel();
       return;
@@ -292,61 +283,15 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
     return (index: index + 1, total: queue.length);
   }
 
-  /// Overlapping covers for a card: real tracks once the mix is loaded,
-  /// otherwise a deterministic sample of the local favorites/history pool so
-  /// the preview is already personal before the first network fetch.
-  List<MediaTrack> _thumbsFor(HomeMix mix, List<MediaTrack> localPool) {
-    final loaded = _loadedMixes[mix.id];
-    if (loaded != null && loaded.isNotEmpty) {
-      final withArt = loaded
-          .where((track) => track.artworkUrl.isNotEmpty)
-          .toList();
-      final source = withArt.isNotEmpty ? withArt : loaded;
-      return source.take(3).toList(growable: false);
-    }
-    if (localPool.isEmpty) return const [];
-    var start = 0;
-    for (final unit in mix.id.codeUnits) {
-      start = (start * 31 + unit) % localPool.length;
-    }
-    final rotated = [...localPool.skip(start), ...localPool.take(start)];
-    final withArt = rotated
-        .where((track) => track.artworkUrl.isNotEmpty)
-        .toList();
-    final source = withArt.isNotEmpty ? withArt : rotated;
-    return source.take(3).toList(growable: false);
-  }
-
-  String? _metaForMix(
-    HomeMix mix,
-    List<MediaTrack> localPool,
-    AppLocalizations strings,
-  ) {
-    final loaded = _loadedMixes[mix.id];
-    final source = (loaded != null && loaded.isNotEmpty) ? loaded : localPool;
-    if (source.isEmpty) return null;
-    final total = source.fold<Duration>(
-      Duration.zero,
-      (sum, track) => sum + track.duration,
-    );
-    return '${strings.tracksCount(source.length)} · '
-        '${_formatTotalDuration(strings, total)}';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = widget.theme;
-    final colors = theme.colors;
+    final colors = widget.theme.colors;
     final strings = AppLocalizations.of(context);
     final mixes = HomeMixesService.weeklyMixes();
-    final supermix = mixes.first;
-    final weekly = mixes.length > 1 ? mixes[1] : null;
-    final themed = mixes.skip(2).toList(growable: false);
     final playbackContext = ref.watch(playbackContextProvider);
     final isPlaying = ref.watch(isPlayingProvider);
     final busy = _loadingMixId != null || _savingMixId != null;
     final gutter = HookSpace.gutter(context);
-    final localPool = ref.watch(_localMixPoolProvider);
     final queue = ref.watch(queueProvider);
     final currentTrack = ref.watch(currentTrackProvider);
     final downloads = ref.watch(playlistDownloadsProvider);
@@ -362,43 +307,49 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
       }
     });
 
-    final weekDate = MaterialLocalizations.of(
-      context,
-    ).formatShortDate(HomeMixesService.weekStart(DateTime.now()));
-    final updatedLabel = strings.mixUpdatedOn(weekDate);
+    Widget mixCard(HomeMix mix) {
+      final id = mix.id;
+      final title = _titleFor(strings, id);
+      final active = playbackContext == title;
+      final downloading = downloads.running && _downloadOwnerId == id;
+      final tracks = _tracksFor(mix);
+      final position = active ? _positionInQueue(queue, currentTrack) : null;
+      final status = position == null
+          ? null
+          : isPlaying
+          ? strings.mixPlayingOf(position.index, position.total)
+          : strings.mixPausedOf(position.index, position.total);
 
-    _MixCardInfo infoFor(HomeMix mix, {String? metaPrefix}) {
-      final baseMeta = _metaForMix(mix, localPool, strings);
-      final meta = metaPrefix == null
-          ? baseMeta
-          : (baseMeta == null ? metaPrefix : '$metaPrefix · $baseMeta');
-      final active = playbackContext == _titleFor(strings, mix.id);
-      String? statusLabel;
-      String? currentTitle;
-      if (active) {
-        final position = _positionInQueue(queue, currentTrack);
-        statusLabel = position == null
-            ? strings.mixNowPlaying
-            : isPlaying
-            ? strings.mixPlayingOf(position.index, position.total)
-            : strings.mixPausedOf(position.index, position.total);
-        currentTitle = currentTrack?.title;
-      }
-      final downloading = downloads.running && _downloadOwnerId == mix.id;
-      return _MixCardInfo(
-        thumbs: _thumbsFor(mix, localPool),
-        meta: meta,
+      return _MixCard(
+        id: id,
+        colors: colors,
+        title: title,
+        detail: _detailFor(strings, id),
+        artwork: tracks.where((t) => t.artworkUrl.isNotEmpty).firstOrNull,
+        trackCount: tracks.length,
+        loading: _loadingMixId == id,
+        playing: active && isPlaying,
         active: active,
-        statusLabel: statusLabel,
-        currentTitle: currentTitle,
-        saved: _savedMixIds.contains(mix.id),
-        saving: _savingMixId == mix.id,
-        downloading: downloading,
-        downloadProgress: downloads.progress,
+        currentTitle: active ? currentTrack?.title : null,
+        status: status,
         downloadLabel: downloading
-            ? '${strings.downloading} '
-                  '${strings.downloadsProgress(downloads.processed, downloads.total)}'
+            ? '${strings.downloading} ${strings.downloadsProgress(downloads.processed, downloads.total)}'
             : null,
+        downloadProgress: downloading ? downloads.progress : null,
+        onPlay: busy ? null : () => _play(mix, title),
+        onShowTracks: () => _showMixTracks(mix, title),
+        menu: _MixMenu(
+          id: id,
+          colors: colors,
+          saved: _savedMixIds.contains(id),
+          saving: _savingMixId == id,
+          downloading: downloading,
+          onSave: busy ? null : () => _saveMix(mix, title),
+          onDownload: downloading || (!busy && !downloads.running)
+              ? () => _downloadMix(mix, cancel: downloading)
+              : null,
+          onRebuild: busy ? null : () => _rebuildMix(mix),
+        ),
       );
     }
 
@@ -416,161 +367,44 @@ class _MixesScreenState extends ConsumerState<MixesScreen> {
               backgroundColor: colors.surface,
               onRefresh: () async {
                 _refreshMixes();
-                await Future<void>.delayed(
-                  const Duration(milliseconds: 420),
-                );
+                await Future<void>.delayed(const Duration(milliseconds: 420));
               },
-              child: CustomScrollView(
+              child: ListView(
                 key: const ValueKey('mixes-scroll'),
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics(),
                 ),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        gutter,
-                        HookSpace.lg,
-                        HookSpace.md,
-                        HookSpace.lg,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  strings.mixes,
-                                  style: TextStyle(
-                                    color: colors.textPrimary,
-                                    fontSize: HookType.display,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.7,
-                                  ),
-                                ),
-                                const SizedBox(height: HookSpace.xs),
-                                Text(
-                                  strings.mixesDetail,
-                                  style: TextStyle(
-                                    color: colors.textSecondary,
-                                    fontSize: HookType.bodySmall,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: HookSpace.sm),
-                          IconButton(
-                            key: const ValueKey('mixes-refresh-button'),
-                            tooltip: strings.mixRefresh,
-                            onPressed: _refreshMixes,
-                            style: IconButton.styleFrom(
-                              backgroundColor: colors.surface.withValues(
-                                alpha: 0.72,
-                              ),
-                              foregroundColor: colors.textPrimary,
-                              side: BorderSide(
-                                color: colors.border.withValues(alpha: 0.6),
-                                width: 0.7,
-                              ),
-                            ),
-                            icon: const Icon(HookIcons.refresh, size: 19),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: gutter),
-                      child: _SuperMixCard(
-                        id: supermix.id,
-                        mix: supermix,
-                        title: strings.mixSupermix,
-                        palette: _paletteFor(supermix.id),
-                        loading: _loadingMixId == supermix.id,
-                        enabled: !busy,
-                        info: infoFor(supermix),
-                        onTap: () => _play(supermix, strings.mixSupermix),
-                        onShowTracks: () =>
-                            _showMixTracks(supermix, strings.mixSupermix),
-                        onSave: () => _saveMix(supermix, strings.mixSupermix),
-                        onDownload: () => _downloadMix(supermix),
-                        onRebuild: () => _rebuildMix(supermix),
-                      ),
-                    ),
-                  ),
-                  if (weekly != null) ...[
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: HookSpace.md),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: gutter),
-                        child: _MixTile(
-                          key: const ValueKey('mix-card-weekly'),
-                          id: weekly.id,
-                          title: strings.mixWeekly,
-                          detail: strings.mixWeeklyDetail,
-                          icon: HookIcons.mixWeekly,
-                          palette: _paletteFor(weekly.id),
-                          featured: true,
-                          loading: _loadingMixId == weekly.id,
-                          enabled: !busy,
-                          info: infoFor(weekly, metaPrefix: updatedLabel),
-                          onTap: () => _play(weekly, strings.mixWeekly),
-                          onShowTracks: () =>
-                              _showMixTracks(weekly, strings.mixWeekly),
-                          onSave: () => _saveMix(weekly, strings.mixWeekly),
-                          onDownload: () => _downloadMix(weekly),
-                          onRebuild: () => _rebuildMix(weekly),
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  gutter,
+                  HookSpace.lg,
+                  gutter,
+                  HookSpace.huge,
+                ),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          strings.mixes,
+                          style: Theme.of(context).textTheme.displaySmall,
                         ),
                       ),
-                    ),
-                  ],
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: HookSpace.xxl),
+                      IconButton(
+                        key: const ValueKey('mixes-refresh-button'),
+                        tooltip: strings.mixRefresh,
+                        onPressed: _refreshMixes,
+                        icon: Icon(
+                          HookIcons.refresh,
+                          size: 20,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      gutter,
-                      0,
-                      gutter,
-                      HookSpace.xxl + HookSpace.lg,
-                    ),
-                    sliver: SliverList.builder(
-                      itemCount: themed.length,
-                      itemBuilder: (context, index) {
-                        final mix = themed[index];
-                        final title = _titleFor(strings, mix.id);
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            bottom: index == themed.length - 1
-                                ? 0
-                                : HookSpace.md,
-                          ),
-                          child: _MixTile(
-                            key: ValueKey('mix-card-${mix.id}'),
-                            id: mix.id,
-                            title: title,
-                            detail: _detailFor(strings, mix.id),
-                            icon: _iconFor(mix.id),
-                            palette: _paletteFor(mix.id),
-                            loading: _loadingMixId == mix.id,
-                            enabled: !busy,
-                            info: infoFor(mix),
-                            onTap: () => _play(mix, title),
-                            onShowTracks: () => _showMixTracks(mix, title),
-                            onSave: () => _saveMix(mix, title),
-                            onDownload: () => _downloadMix(mix),
-                            onRebuild: () => _rebuildMix(mix),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  const SizedBox(height: HookSpace.lg),
+                  mixCard(mixes.first),
+                  const SizedBox(height: HookSpace.md),
+                  for (final mix in mixes.skip(1)) mixCard(mix),
                 ],
               ),
             ),
@@ -625,34 +459,6 @@ IconData _iconFor(String id) => switch (id) {
 
 const _inkOnCard = Color(0xFF141419);
 
-/// Snapshot of everything one mix card renders: preview mosaic, library
-/// stats, live playback status and download/save flags.
-class _MixCardInfo {
-  const _MixCardInfo({
-    required this.thumbs,
-    required this.meta,
-    required this.active,
-    required this.statusLabel,
-    required this.currentTitle,
-    required this.saved,
-    required this.saving,
-    required this.downloading,
-    required this.downloadProgress,
-    required this.downloadLabel,
-  });
-
-  final List<MediaTrack> thumbs;
-  final String? meta;
-  final bool active;
-  final String? statusLabel;
-  final String? currentTitle;
-  final bool saved;
-  final bool saving;
-  final bool downloading;
-  final double? downloadProgress;
-  final String? downloadLabel;
-}
-
 String _formatTotalDuration(AppLocalizations strings, Duration total) {
   final minutes = total.inMinutes;
   if (minutes >= 60) {
@@ -662,762 +468,539 @@ String _formatTotalDuration(AppLocalizations strings, Duration total) {
   return strings.durationMinutes(shown);
 }
 
-class _SuperMixCard extends StatelessWidget {
-  const _SuperMixCard({
+class _MixCard extends StatelessWidget {
+  const _MixCard({
     required this.id,
-    required this.mix,
-    required this.title,
-    required this.palette,
-    required this.loading,
-    required this.enabled,
-    required this.info,
-    required this.onTap,
-    required this.onShowTracks,
-    required this.onSave,
-    required this.onDownload,
-    required this.onRebuild,
-  });
-
-  final String id;
-  final HomeMix mix;
-  final String title;
-  final ({Color start, Color end}) palette;
-  final bool loading;
-  final bool enabled;
-  final _MixCardInfo info;
-  final VoidCallback onTap;
-  final VoidCallback onShowTracks;
-  final VoidCallback onSave;
-  final VoidCallback onDownload;
-  final VoidCallback onRebuild;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context);
-    final statusLabel = loading
-        ? strings.mixLoading
-        : info.statusLabel ?? strings.mixPlay;
-    final saveBusy = loading || info.saving;
-
-    return HookTapScale(
-      scaleDown: 0.98,
-      child: ClipRRect(
-        borderRadius: HookRadius.xlAll,
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: HookRadius.xlAll,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [palette.start, palette.end],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 0.8,
-              ),
-            ),
-            child: InkWell(
-              key: const ValueKey('mix-card-supermix'),
-              borderRadius: HookRadius.xlAll,
-              onTap: enabled && !loading ? onTap : null,
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -44,
-                    top: -48,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 180,
-                        height: 180,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0.22),
-                              Colors.white.withValues(alpha: 0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -10,
-                    bottom: -26,
-                    child: IgnorePointer(
-                      child: Icon(
-                        HookIcons.mixSupermix,
-                        size: 172,
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(HookSpace.xl),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            _MixMosaic(
-                              tracks: info.thumbs,
-                              icon: HookIcons.mixSupermix,
-                              size: 46,
-                              featured: true,
-                            ),
-                            const Spacer(),
-                            _MixActionButton(
-                              key: ValueKey('mix-preview-$id'),
-                              icon: HookIcons.queue,
-                              tooltip: strings.mixTracksTooltip,
-                              onTap: onShowTracks,
-                              size: 34,
-                            ),
-                            const SizedBox(width: HookSpace.sm),
-                            _MixActionButton(
-                              key: ValueKey('mix-save-$id'),
-                              icon: info.saved
-                                  ? HookIcons.playlistCheck
-                                  : HookIcons.playlistAdd,
-                              tooltip: info.saved
-                                  ? strings.mixSaved
-                                  : strings.mixSaveToPlaylists,
-                              onTap: saveBusy ? null : onSave,
-                              busy: info.saving,
-                              size: 34,
-                            ),
-                            const SizedBox(width: HookSpace.sm),
-                            _MixActionButton(
-                              key: ValueKey('mix-download-$id'),
-                              icon: info.downloading
-                                  ? HookIcons.close
-                                  : HookIcons.download,
-                              tooltip: info.downloading
-                                  ? strings.cancel
-                                  : strings.mixDownload,
-                              onTap: info.downloading
-                                  ? onDownload
-                                  : (loading ? null : onDownload),
-                              progress: info.downloading
-                                  ? info.downloadProgress
-                                  : null,
-                              size: 34,
-                            ),
-                            const SizedBox(width: HookSpace.sm),
-                            _MixActionButton(
-                              key: ValueKey('mix-rebuild-$id'),
-                              icon: HookIcons.refresh,
-                              tooltip: strings.mixRebuild,
-                              onTap: enabled ? onRebuild : null,
-                              size: 34,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: HookSpace.lg),
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: HookType.title + 4,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.8,
-                            height: 1.1,
-                          ),
-                        ),
-                        const SizedBox(height: HookSpace.xs),
-                        Text(
-                          _detailFor(strings, mix.id),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.84),
-                            fontSize: HookType.body,
-                            height: 1.35,
-                          ),
-                        ),
-                        if (info.downloadLabel != null) ...[
-                          const SizedBox(height: HookSpace.sm),
-                          Text(
-                            info.downloadLabel!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.88),
-                              fontSize: HookType.label,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ] else if (info.meta != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            info.meta!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.74),
-                              fontSize: HookType.label,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                        if (!loading && info.currentTitle != null) ...[
-                          const SizedBox(height: HookSpace.sm),
-                          Row(
-                            children: [
-                              Icon(
-                                HookIcons.waveform,
-                                size: 14,
-                                color: Colors.white.withValues(alpha: 0.92),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  info.currentTitle!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                    fontSize: HookType.bodySmall,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        const SizedBox(height: HookSpace.lg),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: HookSpace.lg,
-                            vertical: HookSpace.sm + 2,
-                          ),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: HookRadius.pillAll,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (loading)
-                                const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: _inkOnCard,
-                                  ),
-                                )
-                              else
-                                Icon(
-                                  info.active
-                                      ? HookIcons.waveform
-                                      : HookIcons.play,
-                                  size: 16,
-                                  color: _inkOnCard,
-                                ),
-                              const SizedBox(width: HookSpace.sm),
-                              Flexible(
-                                child: Text(
-                                  statusLabel,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _inkOnCard,
-                                    fontSize: HookType.bodySmall,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.1,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (info.downloadLabel != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: LinearProgressIndicator(
-                        value: info.downloadProgress ?? 0,
-                        minHeight: 3,
-                        color: Colors.white,
-                        backgroundColor: Colors.white.withValues(alpha: 0.16),
-                      ),
-                    )
-                  else if (info.active && !loading)
-                    const Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _MixPlaybackProgress(),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MixTile extends StatelessWidget {
-  const _MixTile({
-    super.key,
-    required this.id,
+    required this.colors,
     required this.title,
     required this.detail,
-    required this.icon,
-    required this.palette,
+    required this.artwork,
+    required this.trackCount,
     required this.loading,
-    required this.enabled,
-    required this.info,
-    required this.onTap,
+    required this.active,
+    required this.playing,
+    required this.currentTitle,
+    required this.status,
+    required this.downloadLabel,
+    required this.downloadProgress,
+    required this.onPlay,
     required this.onShowTracks,
-    required this.onSave,
-    required this.onDownload,
-    required this.onRebuild,
-    this.featured = false,
+    required this.menu,
   });
 
   final String id;
+  final HookColors colors;
   final String title;
   final String detail;
-  final IconData icon;
-  final ({Color start, Color end}) palette;
+  final MediaTrack? artwork;
+  final int trackCount;
   final bool loading;
-  final bool enabled;
-  final _MixCardInfo info;
-  final VoidCallback onTap;
+  final bool active;
+  final bool playing;
+  final String? currentTitle;
+  final String? status;
+  final String? downloadLabel;
+  final double? downloadProgress;
+  final VoidCallback? onPlay;
   final VoidCallback onShowTracks;
-  final VoidCallback onSave;
-  final VoidCallback onDownload;
-  final VoidCallback onRebuild;
-  final bool featured;
+  final Widget menu;
+
+  bool get featured => id == 'supermix';
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final chipSize = featured ? 46.0 : 44.0;
-    final subtitle = loading
-        ? strings.mixLoading
-        : info.statusLabel ?? detail;
-    final activeSubtitle = !loading && info.statusLabel != null;
-    final playTooltip = loading
-        ? strings.mixLoading
-        : info.active
-        ? info.statusLabel ?? strings.mixNowPlaying
-        : strings.mixPlay;
-    final footerText = info.downloadLabel ?? info.meta;
-
-    return HookTapScale(
-      scaleDown: 0.98,
-      child: ClipRRect(
-        borderRadius: HookRadius.lgAll,
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: HookRadius.lgAll,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [palette.start, palette.end],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.1),
-                width: 0.8,
-              ),
+    final foreground = featured ? Colors.white : colors.textPrimary;
+    final secondary = featured
+        ? Colors.white.withValues(alpha: 0.88)
+        : colors.textSecondary;
+    final playLabel = playing ? strings.pause : strings.mixPlay;
+    final subtitle = loading ? strings.mixLoading : currentTitle ?? detail;
+    final progressLabel = downloadLabel ?? (loading ? null : status);
+    final playIcon = loading
+        ? SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: featured ? _inkOnCard : Colors.white,
             ),
-            child: InkWell(
-              borderRadius: HookRadius.lgAll,
-              onTap: enabled && !loading ? onTap : null,
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -12,
-                    top: -16,
-                    child: IgnorePointer(
-                      child: Icon(
-                        icon,
-                        size: 108,
-                        color: Colors.white.withValues(alpha: 0.11),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      HookSpace.lg,
-                      featured ? HookSpace.lg + 2 : HookSpace.lg,
-                      HookSpace.lg,
-                      HookSpace.lg,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            _MixMosaic(
-                              tracks: info.thumbs,
-                              icon: icon,
-                              size: chipSize,
-                              featured: featured,
-                            ),
-                            const SizedBox(width: HookSpace.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: featured
-                                          ? HookType.title - 2
-                                          : HookType.heading,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.3,
-                                    ),
-                                  ),
-                                  const SizedBox(height: HookSpace.hair),
-                                  Text(
-                                    subtitle,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: activeSubtitle
-                                          ? Colors.white
-                                          : Colors.white.withValues(
-                                              alpha: 0.82,
-                                            ),
-                                      fontSize: HookType.bodySmall,
-                                      fontWeight: activeSubtitle
-                                          ? FontWeight.w600
-                                          : null,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                  if (!loading && info.currentTitle != null) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      info.currentTitle!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.72,
-                                        ),
-                                        fontSize: HookType.label,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: HookSpace.sm),
-                            Tooltip(
-                              message: playTooltip,
-                              child: SizedBox(
-                                width: 40,
-                                height: 40,
-                                child: loading
-                                    ? const Center(
-                                        child: SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.2,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      )
-                                    : Container(
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: info.active
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.94,
-                                                )
-                                              : Colors.white.withValues(
-                                                  alpha: 0.18,
-                                                ),
-                                          shape: BoxShape.circle,
-                                          border: info.active
-                                              ? null
-                                              : Border.all(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.3),
-                                                  width: 0.8,
-                                                ),
-                                        ),
-                                        child: Icon(
-                                          info.active
-                                              ? HookIcons.waveform
-                                              : HookIcons.play,
-                                          size: 18,
-                                          color: info.active
-                                              ? _inkOnCard
-                                              : Colors.white,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                footerText ?? '',
-                                maxLines: featured ? 2 : 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
-                                  fontSize: HookType.caption,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: HookSpace.xs),
-                            _MixActionButton(
-                              key: ValueKey('mix-preview-$id'),
-                              icon: HookIcons.queue,
-                              tooltip: strings.mixTracksTooltip,
-                              onTap: loading ? null : onShowTracks,
-                              size: 30,
-                            ),
-                            const SizedBox(width: 6),
-                            _MixActionButton(
-                              key: ValueKey('mix-save-$id'),
-                              icon: info.saved
-                                  ? HookIcons.playlistCheck
-                                  : HookIcons.playlistAdd,
-                              tooltip: info.saved
-                                  ? strings.mixSaved
-                                  : strings.mixSaveToPlaylists,
-                              onTap: loading || info.saving ? null : onSave,
-                              busy: info.saving,
-                              size: 30,
-                            ),
-                            const SizedBox(width: 6),
-                            _MixActionButton(
-                              key: ValueKey('mix-download-$id'),
-                              icon: info.downloading
-                                  ? HookIcons.close
-                                  : HookIcons.download,
-                              tooltip: info.downloading
-                                  ? strings.cancel
-                                  : strings.mixDownload,
-                              onTap: info.downloading
-                                  ? onDownload
-                                  : (loading ? null : onDownload),
-                              progress: info.downloading
-                                  ? info.downloadProgress
-                                  : null,
-                              size: 30,
-                            ),
-                            const SizedBox(width: 6),
-                            _MixActionButton(
-                              key: ValueKey('mix-rebuild-$id'),
-                              icon: HookIcons.refresh,
-                              tooltip: strings.mixRebuild,
-                              onTap: enabled ? onRebuild : null,
-                              size: 30,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (info.downloadLabel != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: LinearProgressIndicator(
-                        value: info.downloadProgress ?? 0,
-                        minHeight: 3,
-                        color: Colors.white,
-                        backgroundColor: Colors.white.withValues(alpha: 0.16),
-                      ),
-                    )
-                  else if (info.active && !loading)
-                    const Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _MixPlaybackProgress(),
-                    ),
-                ],
-              ),
-            ),
+          )
+        : Icon(
+            playing ? HookIcons.pause : HookIcons.play,
+            size: featured ? 17 : 24,
+          );
+    final description = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: foreground,
+            fontSize: featured ? 26 : HookType.heading,
+            fontWeight: FontWeight.w700,
+            height: 1.15,
+            letterSpacing: featured ? -0.8 : -0.3,
           ),
         ),
+        const SizedBox(height: HookSpace.xs),
+        Text(
+          subtitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: secondary,
+            fontSize: featured ? HookType.body : HookType.bodySmall,
+            height: 1.3,
+          ),
+        ),
+        if (progressLabel != null) ...[
+          const SizedBox(height: HookSpace.xs),
+          Text(
+            progressLabel,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: foreground, fontSize: HookType.label),
+          ),
+        ],
+      ],
+    );
+    // Reuse the localized search tab label in sentence case.
+    final shortLabel =
+        strings.tracksUpper[0] + strings.tracksUpper.substring(1).toLowerCase();
+    final preview = TextButton(
+      key: ValueKey('mix-preview-$id'),
+      onPressed: onShowTracks,
+      style: TextButton.styleFrom(
+        foregroundColor: featured
+            ? foreground
+            : Color.lerp(secondary, foreground, 0.5),
+        backgroundColor: featured ? const Color(0x800F092B) : null,
+        minimumSize: const Size(48, 48),
+        padding: EdgeInsets.symmetric(
+          horizontal: featured ? HookSpace.md : HookSpace.xs,
+        ),
+        shape: const StadiumBorder(),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              trackCount > 0
+                  ? strings.tracksCount(trackCount)
+                  : featured
+                  ? strings.mixTracksTooltip
+                  : shortLabel,
+              semanticsLabel: '${strings.mixTracksTooltip}, $title',
+            ),
+          ),
+          const SizedBox(width: HookSpace.xs),
+          const Icon(HookIcons.chevronDown, size: 15),
+        ],
       ),
     );
-  }
-}
-
-/// Up to three overlapping covers: loaded mix tracks when known, otherwise a
-/// sample from the local favorites/history pool. Falls back to the mix glyph.
-class _MixMosaic extends StatelessWidget {
-  const _MixMosaic({
-    required this.tracks,
-    required this.icon,
-    required this.size,
-    this.featured = false,
-  });
-
-  final List<MediaTrack> tracks;
-  final IconData icon;
-  final double size;
-  final bool featured;
-
-  @override
-  Widget build(BuildContext context) {
-    final visible = tracks.take(3).toList(growable: false);
-    if (visible.isEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.26),
-            width: 0.8,
-          ),
-        ),
-        child: Icon(icon, size: featured ? 23 : 21, color: Colors.white),
-      );
-    }
-    const overlap = 14.0;
-    final width = size + overlap * (visible.length - 1);
-    return SizedBox(
-      width: width,
-      height: size,
+    final progressColor = featured ? Colors.white : colors.primary;
+    final radius = featured ? HookRadius.xlAll : HookRadius.smAll;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          for (var i = visible.length - 1; i >= 0; i--)
-            Positioned(
-              left: i * overlap,
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.38),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.24),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(11),
-                  child: TrackArtwork(
-                    url: visible[i].artworkUrl,
-                    artist: visible[i].artist,
-                    title: visible[i].title,
-                    duration: visible[i].duration,
-                    size: size,
-                    borderRadius: BorderRadius.circular(11),
-                    placeholderColor: Colors.white.withValues(alpha: 0.22),
-                    iconColor: Colors.white,
-                  ),
-                ),
+          if (featured)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _VinylPainter(Directionality.of(context)),
               ),
+            ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: ValueKey('mix-card-$id'),
+              borderRadius: radius,
+              onTap: onPlay,
+              child: featured
+                  ? _featuredContent(description, playIcon, playLabel, preview)
+                  : _rowContent(description, playIcon, playLabel, preview),
+            ),
+          ),
+          if (featured)
+            PositionedDirectional(
+              top: HookSpace.xs,
+              end: HookSpace.xs,
+              child: Material(color: Colors.transparent, child: menu),
+            ),
+          if (downloadLabel != null || (active && !loading))
+            PositionedDirectional(
+              start: 0,
+              end: 0,
+              bottom: 0,
+              child: downloadLabel != null
+                  ? LinearProgressIndicator(
+                      value: downloadProgress,
+                      minHeight: 3,
+                      color: progressColor,
+                      backgroundColor: progressColor.withValues(alpha: 0.16),
+                    )
+                  : _MixPlaybackProgress(color: progressColor),
             ),
         ],
       ),
     );
   }
+
+  Widget _featuredContent(
+    Widget description,
+    Widget playIcon,
+    String playLabel,
+    Widget preview,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: HookSpace.lg,
+        vertical: HookSpace.xl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: HookSpace.huge),
+            child: description,
+          ),
+          const SizedBox(height: HookSpace.xxl),
+          Wrap(
+            spacing: HookSpace.sm,
+            runSpacing: HookSpace.xs,
+            children: [
+              Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: HookSpace.md),
+                decoration: const ShapeDecoration(
+                  color: Colors.white,
+                  shape: StadiumBorder(),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconTheme(
+                      data: const IconThemeData(color: _inkOnCard),
+                      child: playIcon,
+                    ),
+                    const SizedBox(width: HookSpace.sm),
+                    Flexible(
+                      child: Text(
+                        playLabel,
+                        style: const TextStyle(
+                          color: _inkOnCard,
+                          fontSize: HookType.bodySmall,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              preview,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rowContent(
+    Widget description,
+    Widget playIcon,
+    String playLabel,
+    Widget preview,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: HookSpace.md),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale =
+              MediaQuery.textScalerOf(context).scale(HookType.bodySmall) /
+              HookType.bodySmall;
+          final compact = constraints.maxWidth < 320;
+          // Reserve the cover, its gap and the menu before fitting text.
+          final coverSize = compact ? 48.0 : 56.0;
+          final available =
+              constraints.maxWidth - coverSize - HookSpace.md - 48;
+          final stacked = available < 164 * scale;
+          return Row(
+            children: [
+              Tooltip(
+                message: playLabel,
+                child: _MixCover(
+                  id: id,
+                  artwork: artwork,
+                  size: coverSize,
+                  child: playIcon,
+                ),
+              ),
+              const SizedBox(width: HookSpace.md),
+              Expanded(
+                child: stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [description, preview],
+                      )
+                    : description,
+              ),
+              if (!stacked)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: available * 0.5),
+                  child: preview,
+                ),
+              menu,
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _MixActionButton extends StatelessWidget {
-  const _MixActionButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.busy = false,
-    this.progress,
-    this.size = 34,
+class _MixCover extends StatelessWidget {
+  const _MixCover({
+    required this.id,
+    required this.artwork,
+    required this.size,
+    required this.child,
   });
 
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final bool busy;
-  final double? progress;
+  final String id;
+  final MediaTrack? artwork;
+  final Widget child;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final Widget content;
-    if (busy || progress != null) {
-      content = SizedBox(
-        width: size * 0.52,
-        height: size * 0.52,
-        child: CircularProgressIndicator(
-          value: progress != null && progress! > 0 ? progress : null,
-          strokeWidth: 2,
-          color: Colors.white,
-          backgroundColor: Colors.white.withValues(alpha: 0.25),
+    final palette = _paletteFor(id);
+    return ClipRRect(
+      borderRadius: HookRadius.smAll,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [palette.start, palette.end],
+          ),
         ),
-      );
-    } else {
-      content = Icon(icon, size: size * 0.54, color: Colors.white);
-    }
-    return Tooltip(
-      message: tooltip,
-      child: HookTapScale(
-        scaleDown: 0.9,
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.16),
-          shape: CircleBorder(
-            side: BorderSide(
-              color: Colors.white.withValues(alpha: 0.24),
-              width: 0.8,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (artwork case final track?) ...[
+              TrackArtwork(
+                url: track.artworkUrl,
+                artist: track.artist,
+                title: track.title,
+                duration: track.duration,
+                size: size,
+                borderRadius: HookRadius.smAll,
+                placeholderColor: Colors.transparent,
+                iconColor: Colors.transparent,
+              ),
+              const Positioned.fill(
+                child: ColoredBox(color: Color(0x60000000)),
+              ),
+            ] else
+              Positioned(
+                top: -10,
+                right: -14,
+                child: Icon(
+                  _iconFor(id),
+                  size: size * 1.15,
+                  color: Colors.white.withValues(alpha: 0.16),
+                ),
+              ),
+            IconTheme(
+              data: const IconThemeData(color: Colors.white),
+              child: child,
             ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Center(child: content),
-            ),
-          ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// The record is drawn at the trailing edge so the title stays on the dark
+/// part of the sleeve, even in a right-to-left locale.
+class _VinylPainter extends CustomPainter {
+  const _VinylPainter(this.direction);
+
+  final TextDirection direction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (direction == TextDirection.rtl) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final bounds = Offset.zero & size;
+    final paint = Paint();
+    const sleeve = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF361874), Color(0xFF753BD2), Color(0xFFF565A3)],
+    );
+    canvas.drawRect(bounds, paint..shader = sleeve.createShader(bounds));
+    final radius = (size.width * 0.39).clamp(110.0, 186.0);
+    final inset = ((size.width - 350) * 0.32).clamp(-24.0, 110.0);
+    final center = Offset(
+      size.width - radius * 0.28 - inset,
+      size.height * 0.60,
+    );
+    final disc = Rect.fromCircle(center: center, radius: radius);
+    const vinyl = SweepGradient(
+      colors: [
+        Color(0xFF150E30),
+        Color(0xFF6D408D),
+        Color(0xFF201342),
+        Color(0xFF110A25),
+        Color(0xFF423576),
+        Color(0xFF19112C),
+        Color(0xFF120B28),
+        Color(0xFF90579E),
+        Color(0xFF291341),
+        Color(0xFF150E30),
+      ],
+      stops: [0, 0.11, 0.16, 0.28, 0.40, 0.45, 0.54, 0.61, 0.69, 1],
+    );
+    canvas.drawCircle(center, radius, paint..shader = vinyl.createShader(disc));
+    paint
+      ..shader = null
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7;
+    for (var i = 0; i < 32; i++) {
+      paint.color = i % 8 == 0
+          ? const Color(0x52FFD4FF)
+          : const Color(0x1CFFD4FF);
+      canvas.drawCircle(center, radius * (0.99 - i * 0.02), paint);
+    }
+    paint
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    const label = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFFFFBE93), Color(0xFFFF619C), Color(0xFFA244CC)],
+    );
+    final sticker = Rect.fromCircle(center: center, radius: radius * 0.29);
+    canvas.drawOval(sticker, paint..shader = label.createShader(sticker));
+    canvas.drawCircle(
+      center,
+      radius * 0.036,
+      paint
+        ..shader = null
+        ..color = _inkOnCard,
+    );
+    const shade = LinearGradient(
+      colors: [Color(0xFF45208A), Color(0xDD512499), Color(0x00512499)],
+      stops: [0, 0.41, 0.82],
+    );
+    canvas.drawRect(bounds, paint..shader = shade.createShader(bounds));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_VinylPainter oldDelegate) =>
+      oldDelegate.direction != direction;
+}
+
+enum _MixAction { save, download, rebuild }
+
+class _MixMenu extends StatelessWidget {
+  const _MixMenu({
+    required this.id,
+    required this.colors,
+    required this.saved,
+    required this.saving,
+    required this.downloading,
+    required this.onSave,
+    required this.onDownload,
+    required this.onRebuild,
+  });
+
+  final String id;
+  final HookColors colors;
+  final bool saved;
+  final bool saving;
+  final bool downloading;
+  final VoidCallback? onSave;
+  final VoidCallback? onDownload;
+  final VoidCallback? onRebuild;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final color = id == 'supermix' ? Colors.white : colors.textSecondary;
+    PopupMenuItem<_MixAction> item(
+      _MixAction action,
+      IconData icon,
+      String label,
+      VoidCallback? callback,
+    ) => PopupMenuItem(
+      key: ValueKey('mix-${action.name}-$id'),
+      value: action,
+      enabled: callback != null,
+      onTap: callback,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: callback == null ? colors.textMuted : colors.textPrimary,
+          ),
+          const SizedBox(width: HookSpace.md),
+          Flexible(child: Text(label)),
+        ],
+      ),
+    );
+    return PopupMenuButton<_MixAction>(
+      key: ValueKey('mix-more-$id'),
+      tooltip: strings.moreActions,
+      icon: saving
+          ? SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            )
+          : Icon(HookIcons.more, size: 22, color: color),
+      itemBuilder: (_) => [
+        item(
+          _MixAction.save,
+          saved ? HookIcons.check : HookIcons.add,
+          saved ? strings.mixSaved : strings.mixSaveToPlaylists,
+          saved ? null : onSave,
+        ),
+        item(
+          _MixAction.download,
+          downloading ? HookIcons.close : HookIcons.download,
+          downloading ? strings.cancel : strings.mixDownload,
+          onDownload,
+        ),
+        item(
+          _MixAction.rebuild,
+          HookIcons.refresh,
+          strings.mixRebuild,
+          onRebuild,
+        ),
+      ],
     );
   }
 }
 
 /// Thin played-progress line pinned to the bottom of the active mix card.
 class _MixPlaybackProgress extends ConsumerWidget {
-  const _MixPlaybackProgress();
+  const _MixPlaybackProgress({required this.color});
+  final Color color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1430,8 +1013,8 @@ class _MixPlaybackProgress extends ConsumerWidget {
     return LinearProgressIndicator(
       value: value,
       minHeight: 3,
-      color: Colors.white,
-      backgroundColor: Colors.white.withValues(alpha: 0.18),
+      color: color,
+      backgroundColor: color.withValues(alpha: 0.18),
     );
   }
 }
@@ -1535,7 +1118,10 @@ class _MixTracksSheetState extends ConsumerState<_MixTracksSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: HookSpace.md, bottom: HookSpace.xs),
+            padding: const EdgeInsets.only(
+              top: HookSpace.md,
+              bottom: HookSpace.xs,
+            ),
             child: Container(
               width: 36,
               height: 4,
@@ -1630,7 +1216,7 @@ class _MixTracksSheetState extends ConsumerState<_MixTracksSheet> {
                             child: Icon(
                               active ? HookIcons.waveform : HookIcons.play,
                               size: 20,
-                              color: colors.background,
+                              color: colors.onPrimary,
                             ),
                           ),
                         ),
@@ -1731,7 +1317,10 @@ class _MixTracksSheetState extends ConsumerState<_MixTracksSheet> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return ListView.builder(
       shrinkWrap: true,
-      padding: EdgeInsets.only(top: HookSpace.xs, bottom: HookSpace.lg + bottomInset),
+      padding: EdgeInsets.only(
+        top: HookSpace.xs,
+        bottom: HookSpace.lg + bottomInset,
+      ),
       itemCount: _tracks.length,
       itemBuilder: (context, index) {
         final track = _tracks[index];

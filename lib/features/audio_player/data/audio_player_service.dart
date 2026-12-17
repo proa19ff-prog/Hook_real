@@ -428,12 +428,23 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   }
 
   /// Sets track queue and plays the track at [startIndex]
-  Future<void> setQueue(List<MediaTrack> tracks, {int startIndex = 0}) async {
+  Future<void> setQueue(List<MediaTrack> tracks, {int startIndex = 0}) =>
+      _startQueue(tracks, startIndex, Duration.zero);
+
+  Future<void> playIdentified(MediaTrack track, Duration position) =>
+      _startQueue([track], 0, position);
+
+  Future<void> _startQueue(
+    List<MediaTrack> tracks,
+    int startIndex,
+    Duration position,
+  ) async {
     _waveActive = false;
     _waveSeed = null;
     _waveSeen.clear();
     _playbackContext = null;
     _waveGeneration++;
+    _waveExtension = null;
     _queue.clear();
     _queue.addAll(tracks);
     _currentIndex = tracks.isEmpty
@@ -443,9 +454,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
 
     if (_queue.isNotEmpty) {
       final current = _queue[_currentIndex];
-      // When a single track is selected to play, or starting at the end of a queue,
-      // start smart recommendations immediately so the next tracks are chosen
-      // right away without needing any buttons!
+      // Let the selected track start before radio fans out to other sources.
       if (_queue.length <= 1) {
         _waveActive = true;
         _waveSeed = current;
@@ -456,9 +465,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         }
         _playbackContext =
             '${_strings.similarTracksPrefix}: ${current.title}';
-        unawaited(_extendWave());
       }
-      await playTrack(current);
+      await playTrack(current, startPosition: position);
     } else {
       _setCurrentTrack(null);
       await stop();
@@ -518,7 +526,12 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   /// Plays a specific track, checking local cache first, then resolving stream URL.
   /// On failure refreshes the same recording's signed URL first. Only catalog
   /// records may then try another matching public source.
-  Future<void> playTrack(MediaTrack track, {bool autoAdvance = false}) async {
+  Future<void> playTrack(
+    MediaTrack track, {
+    bool autoAdvance = false,
+    Duration startPosition = Duration.zero,
+  }) async {
+    final startup = Stopwatch()..start();
     final requestId = ++_playRequestId;
     if (!autoAdvance) _autoSkipCount = 0;
     _fallbackDownloadToken?.cancel('Track changed');
@@ -654,6 +667,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
 
       PlaybackDiagnostics.record(
         'native.load',
+        durationMs: startup.elapsedMilliseconds,
         source: (stream?.source ?? track.source).name,
         url: playUrl,
       );
@@ -691,6 +705,11 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         source: (stream?.source ?? track.source).name,
         url: playUrl,
         durationMs: actualDuration?.inMilliseconds,
+      );
+      PlaybackDiagnostics.record(
+        'playback.startup',
+        source: (stream?.source ?? track.source).name,
+        durationMs: startup.elapsedMilliseconds,
       );
       _autoSkipCount = 0;
       _playbackSource =
@@ -734,7 +753,10 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       required Duration timeout,
     }) async {
       try {
-        return await startWith(await resolve().timeout(timeout));
+        return await startWith(
+          await resolve().timeout(timeout),
+          initialPosition: startPosition,
+        );
       } catch (error) {
         lastError = error;
         return false;
@@ -742,8 +764,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     }
 
     Future<bool> tryDownloadAndStart({
-      Duration position = Duration.zero,
+      Duration? position,
     }) async {
+      position ??= startPosition;
       if (requestId != _playRequestId) return true;
       if (downloadAttempted || track.source == TrackSource.local) return false;
       downloadAttempted = true;
@@ -935,6 +958,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   }) async {
     if (tracks.isEmpty) return;
     final index = startIndex.clamp(0, tracks.length - 1);
+    _waveGeneration++;
+    _waveExtension = null;
+    _waveSeen.clear();
     _waveActive = false;
     _waveSeed = null;
     _playbackContext = contextLabel;
@@ -953,6 +979,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _waveSeed = seed;
     _playbackContext = '${_strings.waveContextPrefix}: ${seed.title}';
     _waveGeneration++;
+    _waveExtension = null;
     _waveSeen
       ..clear()
       ..add(TrackWaveService.trackKey(seed));
@@ -973,7 +1000,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   }
 
   Future<void> _extendWave() async {
-    if (!_waveActive || _waveSeed == null || _waveExtension != null) return;
+    if (!_waveActive || _waveSeed == null) return;
+    if (_waveExtension != null) return _waveExtension!;
     final generation = _waveGeneration;
     final relatedSeed = _queue.isNotEmpty ? _queue.last : _waveSeed!;
     _waveSeen.addAll(_queue.map(TrackWaveService.trackKey));
@@ -982,10 +1010,13 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       relatedSeed: relatedSeed,
       excluded: _waveSeen,
       personalArtists: _personalArtists(),
+      limit: _recommender == null ? 12 : 32,
     );
     _waveExtension = future
-        .then((tracks) {
-          if (generation != _waveGeneration || !_waveActive || tracks.isEmpty) {
+        .then((candidates) {
+          if (generation != _waveGeneration || !_waveActive) return;
+          final tracks = _recommender?.curateWave(candidates, queue: _queue) ?? candidates;
+          if (tracks.isEmpty) {
             return;
           }
           PlaybackDiagnostics.record(
@@ -1014,7 +1045,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
             error: error,
           );
         })
-        .whenComplete(() => _waveExtension = null);
+        .whenComplete(() {
+          if (_waveGeneration == generation) _waveExtension = null;
+        });
     await _waveExtension;
   }
 
@@ -1027,7 +1060,10 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       storage: storage,
       resolver: _resolver,
     );
-    return _recommender!.topPersonalArtists(limit: 2);
+    final artists = _recommender!.topPersonalArtists(limit: 6);
+    if (artists.length <= 2) return artists;
+    final start = ((_queue.length - 1) ~/ 12 * 2) % artists.length;
+    return [...artists.skip(start), ...artists.take(start)].take(2).toList();
   }
 
   Future<File?> downloadTrack(
@@ -1226,6 +1262,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _fallbackDownloadToken = null;
     _pendingFallbackPosition = null;
     _waveGeneration++;
+    _waveExtension = null;
     _waveActive = false;
     _waveSeed = null;
     _waveSeen.clear();
@@ -1338,6 +1375,16 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   Future<void> next({bool auto = false}) async {
     if (_queue.isEmpty) return;
 
+    final request = _playRequestId;
+    final track = _currentTrack;
+    if (!auto && track != null && _player.playing &&
+        _player.processingState == ProcessingState.ready &&
+        _player.position < const Duration(seconds: 15) &&
+        track.duration >= const Duration(minutes: 1) &&
+        _feedbackRequest != request) {
+      _feedbackRequest = request;
+      unawaited(_storageService?.recordListen(TrackWaveService.trackKey(track), finished: false));
+    }
     if (_currentIndex + 1 >= _queue.length) {
       if (!_waveActive && _currentTrack != null) {
         _waveActive = true;
@@ -1348,12 +1395,15 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       }
       if (_waveActive) {
         await _extendWave();
+        if (request != _playRequestId) return;
         if (_currentIndex + 1 >= _queue.length) {
           // The first fetch may have failed transiently (carrier throttling,
           // a blocked endpoint). Give the batch one more chance before the
           // wave dies at the end of the playing track.
           await Future<void>.delayed(const Duration(milliseconds: 800));
+          if (request != _playRequestId) return;
           await _extendWave();
+          if (request != _playRequestId) return;
         }
       }
     }
@@ -1415,7 +1465,14 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     return null;
   }
 
+  int? _feedbackRequest;
+
   void _onTrackCompleted() {
+    final track = _currentTrack;
+    if (track != null && _feedbackRequest != _playRequestId) {
+      _feedbackRequest = _playRequestId;
+      unawaited(_storageService?.recordListen(TrackWaveService.trackKey(track), finished: true));
+    }
     if (_loopMode == PlayerLoopMode.one) {
       seek(Duration.zero);
       play();

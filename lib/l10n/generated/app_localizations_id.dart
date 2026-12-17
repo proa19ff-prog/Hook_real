@@ -10,6 +10,43 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
+  String get recognizeMusic => 'Kenali lagu';
+
+  @override
+  String get recognitionHint =>
+      'Ketuk mikrofon. Hook akan mengirim 7 detik audio ke AudD dan memutar lagu dari bagian yang dikenali.';
+
+  @override
+  String get recognitionRecording => 'Mendengarkan…';
+
+  @override
+  String get recognitionLooking => 'Mencari lagu…';
+
+  @override
+  String get recognitionMissing =>
+      'Lagu tidak dikenali. Dekatkan ponsel ke sumber musik.';
+
+  @override
+  String get recognitionMic => 'Mikrofon tidak tersedia. Periksa izin Android.';
+
+  @override
+  String get recognitionError =>
+      'AudD tidak tersedia atau batas tercapai. Coba lagi nanti.';
+
+  @override
+  String get recognitionNoStream =>
+      'Lagu dikenali, tetapi rekaman yang cocok tidak tersedia.';
+
+  @override
+  String get recognitionSuccess => 'Lagu dikenali';
+
+  @override
+  String get settingsLyrics => 'Lirik';
+
+  @override
+  String get waveName => 'Gelombangmu';
+
+  @override
   String get appTitle => 'Hook';
 
   @override

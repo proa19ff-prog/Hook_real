@@ -363,6 +363,19 @@ class LocalStorageService {
     }
   }
 
+  // Device-only feedback, independent of the synced play counters. Recently
+  // skipped tracks can recover if the listener later plays them to the end.
+  static const _feedbackKey = 'hook_listen_feedback';
+  Map<String, int> getListenFeedback() => _intMap(_feedbackKey);
+
+  Future<void> recordListen(String key, {required bool finished}) async {
+    final values = getListenFeedback();
+    final last = values.remove(key) ?? 0;
+    values[key] = (last + (finished ? 1 : -1)).clamp(-3, 3);
+    if (values.length > _maxPlaySignalEntries) values.remove(values.keys.first);
+    await _prefs.setString(_feedbackKey, jsonEncode(values));
+  }
+
   /// How many times a track (by artist|title key) was actually played.
   Map<String, int> getPlayCounts() => _intMap(_playCountsKey);
 

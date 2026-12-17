@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
+    private var recognition: RecognitionChannel? = null
     private var lyricsTranslation: LyricsTranslationChannel? = null
     private var youtubeAccount: YouTubeAccountChannel? = null
     private var importChannel: MethodChannel? = null
@@ -24,6 +25,8 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        recognition?.close()
+        recognition = RecognitionChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         requestNotificationPermissionIfNeeded()
         if (!flutterEngine.plugins.has(EqualizerPlugin::class.java)) {
             flutterEngine.plugins.add(EqualizerPlugin())
@@ -119,7 +122,21 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code == RecognitionChannel.REQUEST) {
+            recognition?.permission(results.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        }
+    }
+
+    override fun onStop() {
+        recognition?.cancel()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        recognition?.close()
+        recognition = null
         youtubeAccount?.close()
         youtubeAccount = null
         UpdateInstallChannel.close()

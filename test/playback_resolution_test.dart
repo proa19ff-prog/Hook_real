@@ -18,6 +18,7 @@ class RecordingPlayer extends AudioPlayer {
   Duration Function(int load)? durationForLoad;
   Object? Function(int load)? errorForLoad;
   int plays = 0;
+  Duration? startedAt;
   @override
   Future<Duration?> setAudioSource(
     AudioSource source, {
@@ -26,6 +27,7 @@ class RecordingPlayer extends AudioPlayer {
     Duration? initialPosition,
   }) async {
     final uri = source as UriAudioSource;
+    startedAt = initialPosition;
     urls.add(uri.uri.toString());
     requestHeaders.add(uri.headers);
     final error = errorForLoad?.call(urls.length);
@@ -108,6 +110,23 @@ const track = MediaTrack(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('recognized track starts at the matched time without seeking the next track', () async {
+    final player = RecordingPlayer();
+    final service = TestPlayerService(
+      player,
+      ControlledResolver((_) => const ResolvedStream(
+        'https://audio.example/match',
+        source: TrackSource.youtubeMusic,
+      )),
+    );
+    addTearDown(service.dispose);
+    await service.playIdentified(track, const Duration(seconds: 57));
+    expect(player.startedAt, const Duration(seconds: 57));
+    expect(player.plays, 1);
+    await service.playTrack(track.copyWith(id: 'another'));
+    expect(player.startedAt, Duration.zero);
+  });
 
   test(
     'a late resolution cannot replace a newer tap in the native player',

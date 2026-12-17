@@ -10,6 +10,40 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get recognizeMusic => '曲を認識';
+
+  @override
+  String get recognitionHint =>
+      'マイクをタップすると、Hook が7秒間の音声を AudD に送り、認識した位置から曲を再生します。';
+
+  @override
+  String get recognitionRecording => '聴き取り中…';
+
+  @override
+  String get recognitionLooking => '曲を検索中…';
+
+  @override
+  String get recognitionMissing => '曲を認識できません。音源に近づけてください。';
+
+  @override
+  String get recognitionMic => 'マイクを利用できません。Android の権限を確認してください。';
+
+  @override
+  String get recognitionError => 'AudD が利用できないか、上限に達しました。後ほどお試しください。';
+
+  @override
+  String get recognitionNoStream => '曲を認識しましたが、再生できる音源がありません。';
+
+  @override
+  String get recognitionSuccess => '曲を認識しました';
+
+  @override
+  String get settingsLyrics => '歌詞';
+
+  @override
+  String get waveName => 'あなたのウェーブ';
+
+  @override
   String get appTitle => 'Hook';
 
   @override
