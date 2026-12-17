@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +17,7 @@ enum _Stage {
   matching,
   missing,
   microphone,
+  silent,
   error,
   unavailable,
   found,
@@ -31,6 +34,7 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
     with WidgetsBindingObserver {
   _Stage _stage = _Stage.ready;
   IdentifiedSong? _song;
+  final _level = ValueNotifier<double>(0);
   int _run = 0;
   bool get _busy => _stage == _Stage.recording || _stage == _Stage.matching;
 
@@ -42,6 +46,7 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
 
   @override
   void dispose() {
+    _level.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -70,7 +75,14 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
       _song = null;
     });
     try {
-      final clip = await service.sample();
+      _level.value = 0;
+      final clip = await service.sample(
+        onLevel: (peak) {
+          if (mounted && run == _run) {
+            _level.value = math.sqrt(peak * 4).clamp(0, 1);
+          }
+        },
+      );
       if (!active()) return;
       setState(() => _stage = _Stage.matching);
       final song = await service.identify(clip);
@@ -105,11 +117,13 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
       }
     } on PlatformException catch (error) {
       if (active()) {
-        setState(
-          () => _stage = error.code == 'cancelled'
-              ? _Stage.ready
-              : _Stage.microphone,
-        );
+        setState(() {
+          _stage = switch (error.code) {
+            'cancelled' => _Stage.ready,
+            'silent' => _Stage.silent,
+            _ => _song == null ? _Stage.microphone : _Stage.unavailable,
+          };
+        });
       }
     } catch (_) {
       if (active()) {
@@ -130,6 +144,7 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
       _Stage.recording => strings.recognitionRecording,
       _Stage.matching => strings.recognitionLooking,
       _Stage.microphone => strings.recognitionMic,
+      _Stage.silent => strings.recognitionSilent,
       _Stage.missing => strings.recognitionMissing,
       _Stage.error => strings.recognitionError,
       _Stage.unavailable => strings.recognitionNoStream,
@@ -175,7 +190,20 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
                                 ),
                               ),
                             ),
-                          if (_busy)
+                          if (_stage == _Stage.recording)
+                            ValueListenableBuilder<double>(
+                              valueListenable: _level,
+                              builder: (_, level, __) => AnimatedContainer(
+                                duration: const Duration(milliseconds: 100),
+                                width: 140 + 84 * level,
+                                height: 140 + 84 * level,
+                                decoration: BoxDecoration(
+                                  color: colors.primary.withValues(alpha: 0.23),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          if (_stage == _Stage.matching)
                             SizedBox.square(
                               dimension: 152,
                               child: CircularProgressIndicator(

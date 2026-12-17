@@ -14,7 +14,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'اضغط على الميكروفون. سيرسل Hook مقطعًا صوتيًا مدته 7 ثوانٍ إلى AudD ويشغّل الأغنية من الموضع الذي تم التعرف عليه.';
+      'اضغط على الميكروفون. يستمع Hook لمدة 11 ثانية ويرسل بصمة الصوت فقط إلى Shazam ويشغّل الأغنية من الموضع المكتشف.';
+
+  @override
+  String get recognitionSilent =>
+      'الصوت ضعيف جدًا. تحقق من الميكروفون واقترب من مصدر الموسيقى.';
 
   @override
   String get recognitionRecording => 'جارٍ الاستماع…';
@@ -30,8 +34,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recognitionMic => 'الميكروفون غير متاح. تحقق من أذونات Android.';
 
   @override
-  String get recognitionError =>
-      'خدمة AudD غير متاحة أو تم بلوغ الحد. حاول لاحقًا.';
+  String get recognitionError => 'فشل البحث. تحقق من اتصالك وحاول مجدداً.';
 
   @override
   String get recognitionNoStream =>

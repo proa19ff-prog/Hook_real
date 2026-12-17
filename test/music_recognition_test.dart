@@ -23,8 +23,10 @@ const track = MediaTrack(
   source: TrackSource.soundcloud,
 );
 final song = IdentifiedSong.parse({
-  'status': 'success',
-  'result': {'artist': track.artist, 'title': track.title, 'timecode': '00:57'},
+  'matches': [
+    {'offset': 57.0},
+  ],
+  'track': {'subtitle': track.artist, 'title': track.title},
 })!;
 
 class _Recognition extends Fake implements MusicRecognition {
@@ -33,7 +35,7 @@ class _Recognition extends Fake implements MusicRecognition {
   int uploads = 0;
 
   @override
-  Future<Uint8List> sample() {
+  Future<Uint8List> sample({void Function(double)? onLevel}) {
     starts++;
     return clip.future;
   }
@@ -61,6 +63,43 @@ class _Player extends Fake implements AudioPlayerService {
 }
 
 void main() {
+  test('fingerprints PCM locally and rejects silence', () {
+    final pcm = Uint8List(32000);
+    expect(MusicRecognition.fingerprint(pcm), isEmpty);
+    for (var i = 0; i < pcm.length; i += 8) {
+      pcm[i + 1] = 4;
+    }
+    final signature = MusicRecognition.fingerprint(pcm.asUnmodifiableView());
+    expect(signature, startsWith('data:audio/vnd.shazam.sig;base64,'));
+    expect(signature.length, lessThan(pcm.length));
+  });
+
+  test('supports fractional and negative match offsets', () {
+    IdentifiedSong parse(double offset) => IdentifiedSong.parse({
+      'matches': [
+        {'offset': offset},
+      ],
+      'track': {'subtitle': track.artist, 'title': track.title},
+    })!;
+    expect(parse(50.8844).position, const Duration(milliseconds: 50884));
+    expect(parse(-1.5).position, Duration.zero);
+  });
+
+  test('matches joint credits and keeps the original version', () {
+    const found = IdentifiedSong('VILLIAN & madk1d', 'ДИНАСТИЯ', Duration.zero);
+    final catalog = track.copyWith(
+      artist: 'VILLIAN и madk1d',
+      title: 'ДИНАСТИЯ',
+    );
+    expect(found.match([catalog.copyWith(artist: 'VILLIAN')]), isNull);
+    expect(found.match([catalog.copyWith(title: 'ДИНАСТИЯ (Live)')]), isNull);
+    expect(found.match([catalog]), catalog);
+    expect(
+      song.match([track.copyWith(artist: '${track.artist} feat. Guest')]),
+      isNotNull,
+    );
+  });
+
   test('matches only the right song and checks the timecode', () {
     expect(
       song.match([
@@ -76,7 +115,7 @@ void main() {
       song.startPosition(track.copyWith(duration: const Duration(seconds: 55))),
       Duration.zero,
     );
-    expect(IdentifiedSong.parse({'status': 'success', 'result': null}), isNull);
+    expect(IdentifiedSong.parse({'matches': []}), isNull);
     expect(
       () => IdentifiedSong.parse({'status': 'error'}),
       throwsFormatException,

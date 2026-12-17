@@ -20,6 +20,7 @@ import '../../extractor/sources/youtube_innertube.dart';
 import '../../extractor/stream_resolver.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
+import 'artist_portrait.dart';
 
 /// Only YouTube Music channel ids are valid artist browse ids; catalog ids
 /// (iTunes artistId) must never be sent to the YouTube profile loader.
@@ -628,6 +629,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
 
   List<MediaTrack>? _tracks;
   InnertubeArtistProfile? _profile;
+  String? _fallbackPortrait;
   bool _failed = false;
   bool _tracksExpanded = false;
   bool _bioExpanded = false;
@@ -686,10 +688,13 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     // slow fallback sources, then merge final track lists together.
     unawaited(
       profileFuture.then((profile) {
-        if (!mounted || profile == null) return;
-        setState(() => _profile = profile);
-        if (profile.bestArtworkUrl.isNotEmpty) {
-          _refreshPalette(profile.bestArtworkUrl);
+        if (!mounted) return;
+        if (profile != null) setState(() => _profile = profile);
+        final portrait = _resolveHeroArtworkUrl();
+        if (portrait.isNotEmpty) {
+          _refreshPalette(portrait);
+        } else if (widget.profileLoader == null) {
+          unawaited(_loadFallbackPortrait());
         }
       }),
     );
@@ -709,14 +714,6 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
       _profile = profile ?? _profile;
       _tracks = merged;
     });
-
-    final bestHero = _resolveHeroArtworkUrl(
-      profile: profile ?? _profile,
-      tracks: merged,
-    );
-    if (bestHero.isNotEmpty) {
-      _refreshPalette(bestHero);
-    }
 
     final first = merged.firstOrNull;
     if (first != null) {
@@ -761,27 +758,24 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     return List.unmodifiable(out);
   }
 
-  String _resolveHeroArtworkUrl({
-    InnertubeArtistProfile? profile,
-    List<MediaTrack>? tracks,
-  }) {
-    final profileUrl = profile?.bestArtworkUrl ?? '';
-    if (profileUrl.isNotEmpty) return profileUrl;
+  Future<void> _loadFallbackPortrait() async {
+    final url = await YouTubeInnertube.resolveArtistAvatar(widget.artistName);
+    if (!mounted || url == null || url.isEmpty) return;
+    setState(() => _fallbackPortrait = url);
+    _refreshPalette(url);
+  }
 
-    final initial = widget.initialArtworkUrl ?? '';
-    if (initial.isNotEmpty) return initial;
-
-    final cached = YouTubeInnertube.cachedArtistAvatar(widget.artistName) ?? '';
-    if (cached.isNotEmpty) return cached;
-
-    if (tracks != null && tracks.isNotEmpty) {
-      final usable = tracks.firstWhere(
-        (t) => ArtworkService.isUsable(t.artworkUrl),
-        orElse: () => tracks.first,
-      );
-      if (usable.artworkUrl.isNotEmpty) return usable.artworkUrl;
+  String _resolveHeroArtworkUrl() {
+    final profile = _profile;
+    if (profile != null && profile.avatarUrl.isNotEmpty) {
+      return profile.avatarUrl;
     }
-    return '';
+    return [
+      widget.initialArtworkUrl,
+      _fallbackPortrait,
+      YouTubeInnertube.cachedArtistAvatar(widget.artistName),
+      profile?.bannerUrl,
+    ].whereType<String>().where((url) => url.isNotEmpty).firstOrNull ?? '';
   }
 
   Future<void> _refreshPalette(String rawUrl) async {
@@ -854,10 +848,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     final palette =
         _adaptivePalette ?? _ArtistAdaptivePalette.fromTheme(widget.theme);
     final adaptedTheme = palette.applyTo(widget.theme);
-    final heroUrl = _resolveHeroArtworkUrl(profile: profile, tracks: tracks);
-    final miniArtUrl = (profile?.avatarUrl ?? '').isNotEmpty
-        ? profile!.avatarUrl
-        : heroUrl;
+    final heroUrl = _resolveHeroArtworkUrl();
 
     final albums = (profile?.albums.isNotEmpty ?? false)
         ? profile!.albums
@@ -1118,17 +1109,14 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                       ),
                       child: Row(
                         children: [
-                          if (miniArtUrl.isNotEmpty) ...[
-                            TrackArtwork(
-                              url: miniArtUrl,
-                              artist: displayTitle,
-                              size: 30,
-                              borderRadius: BorderRadius.circular(8),
-                              placeholderColor: palette.cardSurface,
-                              iconColor: palette.textSecondary,
-                            ),
-                            const SizedBox(width: 10),
-                          ],
+                          ArtistPortrait(
+                            name: displayTitle,
+                            url: heroUrl,
+                            size: 30,
+                            background: palette.cardSurface,
+                            foreground: palette.textPrimary,
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               displayTitle,
@@ -1208,11 +1196,10 @@ class _ArtistHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenH = MediaQuery.sizeOf(context).height;
-    final hasImage = heroUrl.isNotEmpty;
-    final imageStageH = hasImage
-        ? (screenH * 0.42).clamp(285.0, 385.0) + topPadding
-        : 92.0 + topPadding;
+    final size = MediaQuery.sizeOf(context);
+    final diameter = size.height < size.width
+        ? 96.0
+        : (size.width * 0.44).clamp(128.0, 192.0);
 
     final metaParts = <String>[
       if (subscriberText.isNotEmpty) subscriberText,
@@ -1221,77 +1208,57 @@ class _ArtistHeroHeader extends StatelessWidget {
 
     return Column(
       children: [
-        Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            SizedBox(
-              height: imageStageH,
-              width: double.infinity,
-              child: hasImage
-                  ? Image.network(
-                      TrackArtwork.getHighResUrl(heroUrl),
-                      fit: BoxFit.cover,
-                      cacheWidth: 1080,
-                      alignment: const Alignment(0, -0.2),
-                      errorBuilder: (_, __, ___) => _FallbackGlow(
-                        palette: palette,
-                      ),
-                    )
-                  : _FallbackGlow(palette: palette),
+        Container(
+          width: double.infinity,
+          alignment: Alignment.center,
+          padding: EdgeInsets.fromLTRB(24, topPadding + 18, 24, 18),
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0, -0.15),
+              radius: 0.6,
+              colors: [
+                palette.accent.withValues(alpha: 0.35),
+                palette.background,
+              ],
             ),
-            // Keep the artist portrait crisp across the center and dissolve
-            // smoothly at the bottom directly into the adaptive background.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: hasImage
-                        ? const [0.0, 0.16, 0.62, 0.88, 1.0]
-                        : const [0.0, 0.4, 1.0],
-                    colors: hasImage
-                        ? [
-                            Colors.black.withValues(alpha: 0.24),
-                            Colors.transparent,
-                            Colors.transparent,
-                            palette.background.withValues(alpha: 0.84),
-                            palette.background,
-                          ]
-                        : [
-                            palette.accent.withValues(alpha: 0.14),
-                            palette.background.withValues(alpha: 0.6),
-                            palette.background,
-                          ],
-                  ),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.accent.withValues(alpha: 0.48)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.24),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
                 ),
-              ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
-              child: Text(
-                artistName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: palette.textPrimary,
-                  fontSize: 30,
-                  height: 1.1,
-                  letterSpacing: -0.7,
-                  fontWeight: FontWeight.w800,
-                  shadows: hasImage
-                      ? [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            blurRadius: 14,
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
+            child: ArtistPortrait(
+              url: heroUrl,
+              name: artistName,
+              size: diameter,
+              background: palette.cardSurface,
+              foreground: palette.textPrimary,
             ),
-          ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
+          child: Text(
+            artistName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontSize: 30,
+              height: 1.1,
+              letterSpacing: -0.7,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ),
         if (metaParts.isNotEmpty)
           Padding(
@@ -1315,7 +1282,7 @@ class _ArtistHeroHeader extends StatelessWidget {
             _HeroRoundAction(
               icon: HookIcons.shuffle,
               tooltip: shuffleTooltip,
-              diameter: 46,
+              diameter: 48,
               iconSize: 20,
               backgroundColor: palette.pillSurface,
               iconColor: hasTracks
@@ -1337,7 +1304,7 @@ class _ArtistHeroHeader extends StatelessWidget {
             _HeroRoundAction(
               icon: HookIcons.queue,
               tooltip: queueTooltip,
-              diameter: 46,
+              diameter: 48,
               iconSize: 20,
               backgroundColor: palette.pillSurface,
               iconColor: hasTracks
@@ -1360,7 +1327,7 @@ class _ArtistHeroHeader extends StatelessWidget {
           child: InkWell(
             onTap: hasTracks ? onWave : null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1387,27 +1354,6 @@ class _ArtistHeroHeader extends StatelessWidget {
         ),
         const SizedBox(height: 16),
       ],
-    );
-  }
-}
-
-class _FallbackGlow extends StatelessWidget {
-  const _FallbackGlow({required this.palette});
-  final _ArtistAdaptivePalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(0, -0.35),
-          radius: 1.1,
-          colors: [
-            palette.accent.withValues(alpha: 0.22),
-            palette.background,
-          ],
-        ),
-      ),
     );
   }
 }
@@ -2011,7 +1957,7 @@ class _ReleaseTracksSheetState extends ConsumerState<_ReleaseTracksSheet> {
                     _HeroRoundAction(
                       icon: HookIcons.play,
                       tooltip: strings.play,
-                      diameter: 46,
+                      diameter: 48,
                       iconSize: 22,
                       backgroundColor: palette.textPrimary,
                       iconColor: palette.background,

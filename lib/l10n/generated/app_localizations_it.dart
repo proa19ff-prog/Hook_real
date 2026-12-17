@@ -14,7 +14,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'Tocca il microfono. Hook invia 7 secondi di audio ad AudD e avvia il brano dal punto riconosciuto.';
+      'Tocca il microfono. Hook ascolta per 11 secondi, invia solo l’impronta audio a Shazam e avvia il brano dal punto riconosciuto.';
+
+  @override
+  String get recognitionSilent =>
+      'Audio quasi assente. Controlla il microfono e avvicinati alla musica.';
 
   @override
   String get recognitionRecording => 'In ascolto…';
@@ -32,7 +36,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get recognitionError =>
-      'AudD non disponibile o limite raggiunto. Riprova più tardi.';
+      'Ricerca non riuscita. Controlla la connessione e riprova.';
 
   @override
   String get recognitionNoStream =>

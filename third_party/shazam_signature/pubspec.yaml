@@ -1,0 +1,6 @@
+name: shazam_signature
+description: Pure Dart audio signature generator from shazam_identifier 1.0.0.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: ^3.12.2

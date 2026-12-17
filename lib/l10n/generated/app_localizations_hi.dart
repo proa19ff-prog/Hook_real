@@ -14,7 +14,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'माइक्रोफ़ोन पर टैप करें। Hook 7 सेकंड का ऑडियो AudD को भेजेगा और पहचाने गए हिस्से से गाना चलाएगा।';
+      'माइक्रोफ़ोन पर टैप करें। Hook 11 सेकंड सुनेगा, Shazam को सिर्फ़ ऑडियो फ़िंगरप्रिंट भेजेगा और पहचाने गए हिस्से से गाना चलाएगा।';
+
+  @override
+  String get recognitionSilent =>
+      'आवाज़ बहुत कम है। माइक्रोफ़ोन जाँचें और संगीत के करीब जाएँ।';
 
   @override
   String get recognitionRecording => 'सुन रहे हैं…';
@@ -31,8 +35,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'माइक्रोफ़ोन उपलब्ध नहीं है। Android की अनुमतियाँ जाँचें।';
 
   @override
-  String get recognitionError =>
-      'AudD उपलब्ध नहीं है या अनुरोध सीमा पूरी हो गई है। बाद में कोशिश करें।';
+  String get recognitionError => 'खोज विफल। कनेक्शन जाँचें और फिर कोशिश करें।';
 
   @override
   String get recognitionNoStream =>

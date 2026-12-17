@@ -3,22 +3,24 @@ package com.hook.music
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
-import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.abs
 
 /** A single, foreground-only microphone sample. No recording survives a session. */
 class RecognitionChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "hook/recognition")
     private val handler = Handler(Looper.getMainLooper())
     private var pending: MethodChannel.Result? = null
-    private var recorder: MediaRecorder? = null
-    private var file: File? = null
-    private val finish = Runnable { complete(null) }
+    private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var generation = 0
+    private val timeout = Runnable { complete("unavailable") }
 
     init {
         channel.setMethodCallHandler { call, result ->
@@ -32,6 +34,7 @@ class RecognitionChannel(private val activity: Activity, messenger: BinaryMessen
                         result.error("busy", null, null)
                     } else {
                         pending = result
+                        generation++
                         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                             PackageManager.PERMISSION_GRANTED) {
                             record()
@@ -50,54 +53,82 @@ class RecognitionChannel(private val activity: Activity, messenger: BinaryMessen
         if (granted) record() else complete("denied")
     }
 
-    @Suppress("DEPRECATION")
     private fun record() {
-        try {
-            val clip = File.createTempFile("hook-sample-", ".m4a", activity.cacheDir)
-            file = clip
-            val mic = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(activity) else MediaRecorder()
-            recorder = mic
-            mic.setAudioSource(MediaRecorder.AudioSource.MIC)
-            mic.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            mic.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            mic.setAudioSamplingRate(44100)
-            mic.setAudioEncodingBitRate(96000)
-            mic.setOutputFile(clip.absolutePath)
-            mic.prepare()
-            mic.start()
-            handler.postDelayed(finish, 7000)
-        } catch (_: Exception) {
-            complete("unavailable")
+        val session = generation
+        handler.postDelayed(timeout, 15000)
+        worker.execute {
+            val pcm = runCatching { capture(session) }.getOrNull()
+            handler.post {
+                if (generation == session) {
+                    if (pcm == null) complete("unavailable") else complete(null, pcm)
+                }
+            }
         }
     }
 
-    private fun complete(error: String?) {
+    private fun capture(session: Int): ByteArray? {
+        val input = AudioFormat.CHANNEL_IN_MONO
+        val encoding = AudioFormat.ENCODING_PCM_16BIT
+        val min = AudioRecord.getMinBufferSize(RATE, input, encoding)
+        if (min <= 0) return null
+        // Avoid speech enhancement suppressing the music. Some devices only
+        // support the generic mic, so fall back when initialization fails.
+        for (source in listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)) {
+            if (generation != session) return null
+            val mic = runCatching {
+                AudioRecord(source, RATE, input, encoding, maxOf(min * 2, RATE / 2))
+            }.getOrNull() ?: continue
+            try {
+                if (mic.state != AudioRecord.STATE_INITIALIZED) continue
+                mic.startRecording()
+                if (mic.recordingState != AudioRecord.RECORDSTATE_RECORDING) continue
+                val pcm = ByteArray(RATE * 2 * SECONDS)
+                val block = ShortArray(RATE / 10)
+                var offset = 0
+                while (offset < pcm.size && generation == session) {
+                    val count = mic.read(block, 0, minOf(block.size, (pcm.size - offset) / 2))
+                    if (count <= 0) return null
+                    var peak = 0
+                    for (i in 0 until count) {
+                        val sample = block[i].toInt()
+                        peak = maxOf(peak, abs(sample))
+                        pcm[offset++] = sample.toByte()
+                        pcm[offset++] = (sample shr 8).toByte()
+                    }
+                    val level = peak / 32768.0
+                    handler.post {
+                        if (generation == session) channel.invokeMethod("level", level)
+                    }
+                }
+                return if (generation == session) pcm else null
+            } catch (_: IllegalStateException) {
+                // Retry the generic source if this device can't start the first.
+            } finally {
+                mic.release()
+            }
+        }
+        return null
+    }
+
+    private fun complete(error: String?, bytes: ByteArray? = null) {
         val result = pending ?: return
         pending = null
-        handler.removeCallbacks(finish)
-        val mic = recorder
-        recorder = null
-        val clip = file
-        file = null
-        val bytes = try {
-            mic?.stop()
-            if (error == null) clip?.readBytes() else null
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { mic?.release() }
-            clip?.delete()
-        }
-        if (bytes != null && bytes.isNotEmpty()) result.success(bytes)
-        else result.error(error ?: "unavailable", null, null)
+        generation++
+        handler.removeCallbacks(timeout)
+        if (error == null) result.success(bytes) else result.error(error, null, null)
     }
 
     fun cancel() = complete("cancelled")
 
     fun close() {
         cancel()
+        worker.shutdown()
         channel.setMethodCallHandler(null)
     }
 
-    companion object { const val REQUEST = 7321 }
+    companion object {
+        const val REQUEST = 7321
+        private const val RATE = 16000
+        private const val SECONDS = 11
+    }
 }

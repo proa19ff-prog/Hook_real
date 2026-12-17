@@ -14,7 +14,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'Mikrofona dokun. Hook, AudD’ye 7 saniyelik ses gönderir ve şarkıyı tanınan yerden çalar.';
+      'Mikrofona dokun. Hook 11 saniye dinler, Shazam’a yalnızca ses parmak izini gönderir ve parçayı tanınan yerden çalar.';
+
+  @override
+  String get recognitionSilent =>
+      'Ses çok düşük. Mikrofonu kontrol et ve müziğe yaklaş.';
 
   @override
   String get recognitionRecording => 'Dinleniyor…';
@@ -31,7 +35,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recognitionError =>
-      'AudD kullanılamıyor veya sınır aşıldı. Daha sonra tekrar dene.';
+      'Arama başarısız oldu. Bağlantınızı kontrol edip tekrar deneyin.';
 
   @override
   String get recognitionNoStream =>

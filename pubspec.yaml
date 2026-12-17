@@ -24,6 +24,9 @@ dependencies:
 
   # Public stream sources & network (no private backend or embedded credentials)
   dio: ^5.7.0
+  uuid: ^4.6.0
+  shazam_signature:
+    path: third_party/shazam_signature
   youtube_explode_dart: ^3.1.0
   http: ^1.2.2
 

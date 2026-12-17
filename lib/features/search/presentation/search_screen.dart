@@ -792,7 +792,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   widget.theme,
                   entry.key,
                   browseId: ytPrimaryArtistIdFor(sample, entry.key),
-                  initialArtworkUrl: realPortrait ?? art,
+                  initialArtworkUrl: realPortrait,
                 ),
               );
             },
@@ -1206,7 +1206,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     widget.theme,
                     name,
                     browseId: ytPrimaryArtistIdFor(artistTrack, name),
-                    initialArtworkUrl: art,
+                    initialArtworkUrl: realPortrait,
                   ),
                 );
               },

@@ -14,7 +14,11 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'মাইক্রোফোনে ট্যাপ করুন। Hook ৭ সেকেন্ডের অডিও AudD-তে পাঠাবে এবং শনাক্ত করা অংশ থেকে গান বাজাবে।';
+      'মাইক্রোফোনে ট্যাপ করুন। Hook ১১ সেকেন্ড শুনে শুধু অডিও ফিঙ্গারপ্রিন্ট Shazam-এ পাঠাবে এবং শনাক্ত করা অংশ থেকে গান বাজাবে।';
+
+  @override
+  String get recognitionSilent =>
+      'খুব কম শব্দ শোনা যাচ্ছে। মাইক্রোফোন পরীক্ষা করুন এবং গানের কাছে যান।';
 
   @override
   String get recognitionRecording => 'শুনছি…';
@@ -32,7 +36,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get recognitionError =>
-      'AudD উপলব্ধ নেই বা অনুরোধের সীমা শেষ। পরে চেষ্টা করুন।';
+      'খোঁজ ব্যর্থ। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
 
   @override
   String get recognitionNoStream =>

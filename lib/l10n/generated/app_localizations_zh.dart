@@ -13,7 +13,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recognizeMusic => '识别歌曲';
 
   @override
-  String get recognitionHint => '点击麦克风。Hook 会将 7 秒音频发送至 AudD，并从识别到的位置开始播放。';
+  String get recognitionHint =>
+      '点击麦克风。Hook 将聆听 11 秒，仅向 Shazam 发送音频指纹，并从识别到的位置开始播放歌曲。';
+
+  @override
+  String get recognitionSilent => '声音太小。请检查麦克风并靠近音乐声源。';
 
   @override
   String get recognitionRecording => '正在聆听…';
@@ -28,7 +32,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recognitionMic => '麦克风不可用。请检查 Android 权限。';
 
   @override
-  String get recognitionError => 'AudD 不可用或已达请求上限。请稍后重试。';
+  String get recognitionError => '搜索失败。请检查网络连接后重试。';
 
   @override
   String get recognitionNoStream => '已识别歌曲，但没有可播放的匹配录音。';

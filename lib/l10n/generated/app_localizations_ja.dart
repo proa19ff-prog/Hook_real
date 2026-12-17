@@ -14,7 +14,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'マイクをタップすると、Hook が7秒間の音声を AudD に送り、認識した位置から曲を再生します。';
+      'マイクをタップすると、Hook が11秒間聴き取り、音声の指紋だけを Shazam に送信して、認識した位置から曲を再生します。';
+
+  @override
+  String get recognitionSilent => '音が小さすぎます。マイクを確認し、音楽に近づけてください。';
 
   @override
   String get recognitionRecording => '聴き取り中…';
@@ -29,7 +32,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recognitionMic => 'マイクを利用できません。Android の権限を確認してください。';
 
   @override
-  String get recognitionError => 'AudD が利用できないか、上限に達しました。後ほどお試しください。';
+  String get recognitionError => '検索に失敗しました。接続を確認してもう一度お試しください。';
 
   @override
   String get recognitionNoStream => '曲を認識しましたが、再生できる音源がありません。';

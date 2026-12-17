@@ -14,7 +14,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'Chạm vào micrô. Hook sẽ gửi 7 giây âm thanh đến AudD và phát bài hát từ đoạn đã nhận diện.';
+      'Chạm vào micrô. Hook nghe trong 11 giây, chỉ gửi dấu vân tay âm thanh đến Shazam và phát bài hát từ đoạn đã nhận diện.';
+
+  @override
+  String get recognitionSilent =>
+      'Âm thanh quá nhỏ. Hãy kiểm tra micrô và đến gần nguồn nhạc hơn.';
 
   @override
   String get recognitionRecording => 'Đang nghe…';
@@ -32,7 +36,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recognitionError =>
-      'AudD không khả dụng hoặc đã hết lượt. Hãy thử lại sau.';
+      'Tìm kiếm thất bại. Kiểm tra kết nối và thử lại.';
 
   @override
   String get recognitionNoStream =>

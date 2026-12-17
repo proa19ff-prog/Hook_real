@@ -19,6 +19,7 @@ import '../../extractor/models/media_track.dart';
 import '../../import/presentation/import_bottom_sheet.dart';
 import '../../library/presentation/library_provider.dart';
 import '../../library/presentation/playlist_detail_screen.dart';
+import '../../search/presentation/artist_portrait.dart';
 import '../../search/presentation/artist_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../recognition/recognition_screen.dart';
@@ -916,16 +917,14 @@ class _ContinueListeningCard extends ConsumerWidget {
 }
 
 class _ArtistEntry {
-  _ArtistEntry(this.name, this.track);
+  _ArtistEntry(this.name);
   final String name;
-  final MediaTrack track;
+  String? browseId;
   int count = 0;
-  String artworkUrl = '';
 }
 
 /// Horizontal row of the performers the listener actually plays, built from
-/// favorites and history (no network call on build). Tapping opens the artist
-/// page, or the collaborator picker when a credit line lists several people.
+/// favorites and history. Only visible tiles request a portrait.
 class _YourArtistsStrip extends ConsumerWidget {
   final HookTheme theme;
   const _YourArtistsStrip({required this.theme});
@@ -939,26 +938,14 @@ class _YourArtistsStrip extends ConsumerWidget {
       for (final track in tracks) {
         final credits = ArtistIdentity.credits(track.artist);
         final names = credits.isEmpty ? [track.artist.trim()] : credits;
-        final art =
-            ArtworkService.instance.displayUrl(
-              track.artworkUrl,
-              artist: track.artist,
-              title: track.title,
-            ) ??
-            track.artworkUrl;
         for (final name in names) {
           final clean = name.trim();
           if (clean.isEmpty) continue;
           final key = ArtistIdentity.artistKey(clean);
           if (key.isEmpty) continue;
-          final entry = entries.putIfAbsent(
-            key,
-            () => _ArtistEntry(clean, track),
-          );
+          final entry = entries.putIfAbsent(key, () => _ArtistEntry(clean));
           entry.count += weight;
-          if (entry.artworkUrl.isEmpty && art.isNotEmpty) {
-            entry.artworkUrl = art;
-          }
+          entry.browseId ??= ytPrimaryArtistIdFor(track, clean);
         }
       }
     }
@@ -1019,18 +1006,14 @@ class _YourArtistsStrip extends ConsumerWidget {
                             context,
                             theme,
                             artist.name,
-                            artistId: ytArtistIdOf(artist.track),
+                            artistId: artist.browseId,
                           );
                         } else {
                           openArtistScreen(
                             context,
                             theme,
                             artist.name,
-                            browseId: ytPrimaryArtistIdFor(
-                              artist.track,
-                              artist.name,
-                            ),
-                            initialArtworkUrl: artist.artworkUrl,
+                            browseId: artist.browseId,
                           );
                         }
                       },
@@ -1047,15 +1030,16 @@ class _YourArtistsStrip extends ConsumerWidget {
                                   width: 0.8,
                                 ),
                               ),
-                              child: TrackArtwork(
-                                url: artist.artworkUrl,
-                                artist: artist.name,
-                                title: artist.name,
-                                duration: Duration.zero,
-                                size: 68,
-                                borderRadius: BorderRadius.circular(34),
-                                placeholderColor: colors.surface,
-                                iconColor: colors.textSecondary,
+                              child: Consumer(
+                                builder: (context, ref, _) => ArtistPortrait(
+                                  name: artist.name,
+                                  url: ref
+                                      .watch(artistPortraitProvider(artist.name))
+                                      .valueOrNull,
+                                  size: 68,
+                                  background: colors.surface,
+                                  foreground: colors.textSecondary,
+                                ),
                               ),
                             ),
                             const SizedBox(height: HookSpace.xs + 2),

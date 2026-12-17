@@ -143,8 +143,14 @@ abstract class AppLocalizations {
   /// No description provided for @recognitionHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap the microphone. Hook will send 7 seconds of audio to AudD and play the match from the identified position.'**
+  /// **'Tap the microphone. Hook listens for 11 seconds, sends only a fingerprint to Shazam and plays the song from the matched position.'**
   String get recognitionHint;
+
+  /// No description provided for @recognitionSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost no sound. Check your microphone and move closer to the music.'**
+  String get recognitionSilent;
 
   /// No description provided for @recognitionRecording.
   ///
@@ -173,7 +179,7 @@ abstract class AppLocalizations {
   /// No description provided for @recognitionError.
   ///
   /// In en, this message translates to:
-  /// **'AudD is unavailable or the request limit was reached. Try again later.'**
+  /// **'Search failed. Check your connection and try again.'**
   String get recognitionError;
 
   /// No description provided for @recognitionNoStream.

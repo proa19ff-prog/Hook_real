@@ -11,10 +11,12 @@ import 'package:hook/core/ui/hook_tokens.dart';
 import 'package:hook/features/audio_player/data/audio_player_service.dart';
 import 'package:hook/features/audio_player/presentation/player_state_provider.dart';
 import 'package:hook/features/extractor/models/media_track.dart';
+import 'package:hook/features/extractor/sources/youtube_innertube.dart';
 import 'package:hook/features/extractor/stream_resolver.dart';
 import 'package:hook/features/home/presentation/home_screen.dart';
 import 'package:hook/features/library/presentation/library_provider.dart';
 import 'package:hook/features/recommendations/recommendation_service.dart';
+import 'package:hook/features/search/presentation/artist_portrait.dart';
 import 'package:hook/features/search/presentation/search_screen.dart';
 import 'package:hook/features/theme_engine/domain/hook_theme.dart';
 import 'package:hook/l10n/generated/app_localizations.dart';
@@ -254,8 +256,15 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      final requested = <String>{};
+      YouTubeInnertube.avatarFetcherOverride = (name) async {
+        requested.add(name);
+        return null;
+      };
+      addTearDown(() => YouTubeInnertube.avatarFetcherOverride = null);
       await storage.toggleFavorite(
-        _track('a1', artist: 'Villian', title: 'Track'),
+        _track('a1', artist: 'тёмный принц & Villian', title: 'танцуй')
+            .copyWith(artworkUrl: 'https://example.test/shared.jpg'),
       );
       await pumpScreen(tester, HomeScreen(theme: theme, onOpenSearch: () {}));
       await settleHome(tester);
@@ -263,6 +272,18 @@ void main() {
       expect(find.byKey(const ValueKey('home-artists-strip')), findsOneWidget);
       expect(find.text('Ваши артисты'), findsOneWidget);
       expect(find.text('Villian'), findsAtLeastNWidgets(1));
+      expect(requested, containsAll(['тёмный принц', 'Villian']));
+      final portraits = tester.widgetList<ArtistPortrait>(
+        find.descendant(
+          of: find.byKey(const ValueKey('home-artists-strip')),
+          matching: find.byType(ArtistPortrait),
+        ),
+      );
+      expect(
+        portraits.map((p) => p.name),
+        containsAll(['тёмный принц', 'Villian']),
+      );
+      expect(portraits.map((p) => p.url), everyElement(isNull));
       expect(tester.takeException(), isNull);
     });
 

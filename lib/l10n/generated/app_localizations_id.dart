@@ -14,7 +14,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recognitionHint =>
-      'Ketuk mikrofon. Hook akan mengirim 7 detik audio ke AudD dan memutar lagu dari bagian yang dikenali.';
+      'Ketuk mikrofon. Hook mendengarkan selama 11 detik, hanya mengirim sidik jari audio ke Shazam, lalu memutar lagu dari posisi yang dikenali.';
+
+  @override
+  String get recognitionSilent =>
+      'Suara terlalu pelan. Periksa mikrofon dan dekati sumber musik.';
 
   @override
   String get recognitionRecording => 'Mendengarkan…';
@@ -31,7 +35,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recognitionError =>
-      'AudD tidak tersedia atau batas tercapai. Coba lagi nanti.';
+      'Pencarian gagal. Periksa koneksi Anda dan coba lagi.';
 
   @override
   String get recognitionNoStream =>
