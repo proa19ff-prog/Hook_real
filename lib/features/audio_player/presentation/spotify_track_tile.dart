@@ -199,13 +199,15 @@ class SpotifyTrackTile extends ConsumerWidget {
                                         ),
                                       )
                                     : MediaQuery.disableAnimationsOf(context)
-                                    ? (ref.watch(isPlayingProvider)
-                                          ? Icon(
-                                              HookIcons.waveform,
-                                              size: compact ? 17 : 20,
-                                              color: Colors.white,
-                                            )
-                                          : const SizedBox.shrink())
+                                    ? Icon(
+                                        HookIcons.waveform,
+                                        size: compact ? 17 : 20,
+                                        color: Colors.white.withValues(
+                                          alpha: ref.watch(isPlayingProvider)
+                                              ? 1.0
+                                              : BeatBars.pausedOpacity,
+                                        ),
+                                      )
                                     : BeatBars(
                                         playing: ref.watch(isPlayingProvider),
                                         color: Colors.white,

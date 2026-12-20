@@ -105,6 +105,24 @@ void main() {
       expect(sim.bars[0].target, inInclusiveRange(0.78, 0.98));
     });
 
+    test('settle springs the bars back to rest heights', () {
+      final sim = BeatBarsSimulation();
+      for (var i = 0; i < 10; i++) {
+        sim.step(0.05);
+      }
+      var settled = false;
+      for (var i = 0; i < 200 && !settled; i++) {
+        settled = sim.settle(0.016);
+      }
+      expect(settled, isTrue);
+      for (var i = 0; i < sim.bars.length; i++) {
+        expect(
+          sim.bars[i].value,
+          closeTo(BeatBarsSimulation.restHeights[i], 0.01),
+        );
+      }
+    });
+
     test('snapToRest zeroes velocity at the rest heights', () {
       final sim = BeatBarsSimulation();
       for (var i = 0; i < 20; i++) {
@@ -159,7 +177,7 @@ void main() {
           matching: find.byType(AnimatedOpacity),
         ),
       );
-      expect(fade.opacity, 0.0);
+      expect(fade.opacity, BeatBars.pausedOpacity);
 
       await tester.pumpWidget(
         host(const BeatBars(playing: true, color: Colors.white)),
@@ -258,7 +276,7 @@ void main() {
           matching: find.byType(AnimatedOpacity),
         ),
       );
-      expect(fade.opacity, 0.0);
+      expect(fade.opacity, BeatBars.pausedOpacity);
       expect(tester.takeException(), isNull);
     });
 
@@ -278,7 +296,8 @@ void main() {
       await tester.pumpWidget(wrap(playing: false, disableAnimations: true));
       await tester.pump();
       expect(find.byType(BeatBars), findsNothing);
-      expect(find.byIcon(HookIcons.waveform), findsNothing);
+      final dimmed = tester.widget<Icon>(find.byIcon(HookIcons.waveform));
+      expect(dimmed.color!.a, closeTo(BeatBars.pausedOpacity, 0.01));
       expect(find.byIcon(HookIcons.pause), findsNothing);
       expect(tester.takeException(), isNull);
     });

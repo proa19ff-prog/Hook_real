@@ -123,6 +123,24 @@ class BeatBarsSimulation {
     }
   }
 
+  /// Springs the bars toward their rest heights and reports whether they
+  /// have arrived (used while paused so the bars shrink into mini pills).
+  bool settle(double dt) {
+    var settled = true;
+    for (var i = 0; i < bars.length; i++) {
+      final b = bars[i];
+      final desired = restHeights[i];
+      b.target = desired;
+      final force = (desired - b.value) * b.stiffness;
+      b.velocity = (b.velocity + force * dt) * math.exp(-b.damping * dt);
+      b.value = math.min(1.0, math.max(0.12, b.value + b.velocity * dt));
+      if ((b.value - desired).abs() > 0.002 || b.velocity.abs() > 0.02) {
+        settled = false;
+      }
+    }
+    return settled;
+  }
+
   void snapToRest() {
     for (var i = 0; i < bars.length; i++) {
       bars[i]
@@ -134,8 +152,9 @@ class BeatBarsSimulation {
 }
 
 /// Animated three-bar "now playing" indicator. The ticker only runs while
-/// [playing] and the platform allows motion; otherwise the bars rest and fade
-/// out, fading back in once playback resumes.
+/// [playing] and the platform allows motion; otherwise the bars shrink to
+/// their rest heights and fade to a dimmed mini-bars state, brightening and
+/// bouncing again once playback resumes.
 class BeatBars extends StatefulWidget {
   const BeatBars({
     super.key,
@@ -154,6 +173,7 @@ class BeatBars extends StatefulWidget {
   static const double referenceBarWidth = 22;
   static const double referenceBarGap = 14;
   static const double referenceHeight = 140;
+  static const double pausedOpacity = 0.5;
   static const double _maxFrameStep = 0.05;
 
   double get barWidth => height * referenceBarWidth / referenceHeight;
@@ -166,10 +186,14 @@ class BeatBars extends StatefulWidget {
 
 class _BeatBarsState extends State<BeatBars>
     with SingleTickerProviderStateMixin {
+  static const Duration _maxSettle = Duration(milliseconds: 1400);
+
   final BeatBarsSimulation _simulation = BeatBarsSimulation();
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
   late final Ticker _ticker = createTicker(_onTick);
   Duration _lastElapsed = Duration.zero;
+  Duration _settleClock = Duration.zero;
+  bool _settling = false;
   bool _reduceMotion = false;
 
   bool get _shouldRun => widget.playing && !_reduceMotion;
@@ -195,15 +219,21 @@ class _BeatBarsState extends State<BeatBars>
 
   void _syncMotion() {
     if (_shouldRun) {
+      _settling = false;
       if (!_ticker.isActive) {
         _simulation.resetBeat();
         _lastElapsed = Duration.zero;
         _ticker.start();
       }
     } else if (_ticker.isActive) {
-      _ticker.stop();
-      _simulation.snapToRest();
-      _frame.value++;
+      if (_reduceMotion) {
+        _ticker.stop();
+        _simulation.snapToRest();
+        _frame.value++;
+      } else {
+        _settling = true;
+        _settleClock = Duration.zero;
+      }
     }
   }
 
@@ -215,7 +245,17 @@ class _BeatBarsState extends State<BeatBars>
       BeatBars._maxFrameStep,
       delta.inMicroseconds / Duration.microsecondsPerSecond,
     );
-    _simulation.step(dt);
+    if (_settling) {
+      _settleClock += delta;
+      final settled = _simulation.settle(dt);
+      if (settled || _settleClock >= _maxSettle) {
+        _simulation.snapToRest();
+        _settling = false;
+        _ticker.stop();
+      }
+    } else {
+      _simulation.step(dt);
+    }
     _frame.value++;
   }
 
@@ -230,7 +270,7 @@ class _BeatBarsState extends State<BeatBars>
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: AnimatedOpacity(
-        opacity: _shouldRun ? 1.0 : 0.0,
+        opacity: _shouldRun ? 1.0 : BeatBars.pausedOpacity,
         duration: _reduceMotion
             ? Duration.zero
             : const Duration(milliseconds: 360),
