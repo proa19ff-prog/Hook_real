@@ -134,6 +134,132 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @quickPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get quickPlaylist;
+
+  /// No description provided for @trackShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get trackShare;
+
+  /// No description provided for @saveMoment.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get saveMoment;
+
+  /// No description provided for @savedMoments.
+  ///
+  /// In en, this message translates to:
+  /// **'My bookmarks'**
+  String get savedMoments;
+
+  /// No description provided for @trackAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Open album'**
+  String get trackAlbum;
+
+  /// No description provided for @trackVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Other versions'**
+  String get trackVersions;
+
+  /// No description provided for @switchSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch source'**
+  String get switchSource;
+
+  /// No description provided for @trackDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Track details'**
+  String get trackDetails;
+
+  /// No description provided for @hideSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t recommend this track'**
+  String get hideSong;
+
+  /// No description provided for @restoreSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommend again'**
+  String get restoreSong;
+
+  /// No description provided for @reportSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportSong;
+
+  /// No description provided for @wrongSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong track'**
+  String get wrongSong;
+
+  /// No description provided for @poorAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor audio quality'**
+  String get poorAudio;
+
+  /// No description provided for @cannotPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn’t play'**
+  String get cannotPlay;
+
+  /// No description provided for @shareFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get shareFrom;
+
+  /// No description provided for @audioProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get audioProvider;
+
+  /// No description provided for @audioFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get audioFormat;
+
+  /// No description provided for @audioBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitrate'**
+  String get audioBitrate;
+
+  /// No description provided for @trackDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get trackDuration;
+
+  /// No description provided for @noOtherSource.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching recording'**
+  String get noOtherSource;
+
+  /// No description provided for @audioControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound settings'**
+  String get audioControls;
+
   /// No description provided for @recognizeMusic.
   ///
   /// In en, this message translates to:
@@ -373,6 +499,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes apply immediately and are saved on this device.'**
   String get equalizerLive;
+
+  /// No description provided for @equalizerCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get equalizerCompare;
+
+  /// No description provided for @equalizerCompareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to hear the original'**
+  String get equalizerCompareHint;
+
+  /// No description provided for @equalizerSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech'**
+  String get equalizerSpeech;
+
+  /// No description provided for @equalizerNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get equalizerNight;
+
+  /// No description provided for @equalizerCurveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the dots to adjust the bands; double-tap a dot to reset it'**
+  String get equalizerCurveHint;
+
+  /// No description provided for @equalizerOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain and headroom'**
+  String get equalizerOutput;
+
+  /// No description provided for @equalizerReduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume reduction: {db}'**
+  String equalizerReduction(String db);
+
+  /// No description provided for @equalizerDisabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing is off — settings apply once you turn it on.'**
+  String get equalizerDisabledHint;
+
+  /// No description provided for @equalizerMyPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'My presets'**
+  String get equalizerMyPresets;
+
+  /// No description provided for @equalizerSavePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preset'**
+  String get equalizerSavePreset;
+
+  /// No description provided for @equalizerPresetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get equalizerPresetName;
+
+  /// No description provided for @equalizerPresetNameDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'A preset with this name already exists — saving replaces it.'**
+  String get equalizerPresetNameDuplicate;
+
+  /// No description provided for @equalizerPresetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep up to {count} presets.'**
+  String equalizerPresetLimit(int count);
+
+  /// No description provided for @equalizerRenamePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get equalizerRenamePreset;
+
+  /// No description provided for @equalizerDeletePresetQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String equalizerDeletePresetQuestion(String name);
 
   /// No description provided for @youtubeAccount.
   ///
@@ -2432,42 +2648,6 @@ abstract class AppLocalizations {
   /// **'Server'**
   String get sourceServer;
 
-  /// No description provided for @serverResolver.
-  ///
-  /// In en, this message translates to:
-  /// **'Resolver server'**
-  String get serverResolver;
-
-  /// No description provided for @serverResolverCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional self-hosted server that resolves full audio streams. The app sends a search query or track ID; the server returns a playback URL. The contract and a reference implementation live in docs/REMOTE_RESOLVER.md.'**
-  String get serverResolverCaption;
-
-  /// No description provided for @serverResolverHint.
-  ///
-  /// In en, this message translates to:
-  /// **'https://hook-resolver.example.com'**
-  String get serverResolverHint;
-
-  /// No description provided for @serverResolverDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Not configured'**
-  String get serverResolverDisabled;
-
-  /// No description provided for @serverSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get serverSave;
-
-  /// No description provided for @serverDisable.
-  ///
-  /// In en, this message translates to:
-  /// **'Disable'**
-  String get serverDisable;
-
   /// No description provided for @onboardingWelcomeTitle.
   ///
   /// In en, this message translates to:
@@ -2923,78 +3103,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playback'**
   String get playbackSettings;
-
-  /// Settings row showing the resolver server cookie state.
-  ///
-  /// In en, this message translates to:
-  /// **'YouTube cookies'**
-  String get cookieStatus;
-
-  /// Cookie row state when the server can play age-restricted tracks.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in — age-restricted (18+) tracks can play'**
-  String get cookieStatusReady;
-
-  /// Cookie row state when the server jar is a visitor-only jar.
-  ///
-  /// In en, this message translates to:
-  /// **'Not signed in — age-restricted (18+) tracks are refused'**
-  String get cookieStatusVisitor;
-
-  /// Cookie row state before the live check has run.
-  ///
-  /// In en, this message translates to:
-  /// **'Not checked yet'**
-  String get cookieStatusUnknown;
-
-  /// Button that runs the live cookie check.
-  ///
-  /// In en, this message translates to:
-  /// **'Check'**
-  String get cookieStatusCheck;
-
-  /// Label while the live cookie check runs.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking…'**
-  String get cookieStatusChecking;
-
-  /// Button that sends a cookies.txt export to the resolver server.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload cookies'**
-  String get cookieStatusUpload;
-
-  /// Label while the cookie export is being sent to the server.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploading…'**
-  String get cookieStatusUploading;
-
-  /// Confirmation after a cookie export unlocked age-restricted tracks.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploaded {cookies} cookies — age-restricted tracks are enabled'**
-  String cookieUploadAccepted(int cookies);
-
-  /// Shown when the server refused the uploaded cookie file; the reason is the server message.
-  ///
-  /// In en, this message translates to:
-  /// **'Server rejected the file: {reason}'**
-  String cookieUploadRejected(String reason);
-
-  /// Explains that an upload succeeded but the export was made while signed out.
-  ///
-  /// In en, this message translates to:
-  /// **'The export is not a signed-in session, so 18+ tracks still will not play. Sign in to YouTube on an age-verified account and export again.'**
-  String get cookieUploadApology;
-
-  /// Shown when the cookie check could not reach the resolver at all.
-  ///
-  /// In en, this message translates to:
-  /// **'Resolver server did not answer'**
-  String get cookieStatusUnreachable;
 
   /// No description provided for @errorAccountSetup.
   ///
@@ -3727,6 +3835,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing matches your search'**
   String get libraryNoMatches;
+
+  /// No description provided for @recommendationQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation quality'**
+  String get recommendationQuality;
+
+  /// No description provided for @recommendationQualityOriginalsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Originals only'**
+  String get recommendationQualityOriginalsOnly;
+
+  /// No description provided for @recommendationQualityOriginalsOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only confirmed official releases. Unverified uploads are not offered.'**
+  String get recommendationQualityOriginalsOnlyHint;
+
+  /// No description provided for @recommendationQualityPreferOriginals.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer originals'**
+  String get recommendationQualityPreferOriginals;
+
+  /// No description provided for @recommendationQualityPreferOriginalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Official recordings come first; third-party copies only when there is no original.'**
+  String get recommendationQualityPreferOriginalsHint;
+
+  /// No description provided for @recommendationQualityAllVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'All versions'**
+  String get recommendationQualityAllVersions;
+
+  /// No description provided for @recommendationQualityAllVersionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also shows remixes, covers and other versions.'**
+  String get recommendationQualityAllVersionsHint;
+
+  /// No description provided for @reportReupload.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a reupload'**
+  String get reportReupload;
+
+  /// No description provided for @reuploadReportedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as a reupload. This recording won’t be chosen automatically.'**
+  String get reuploadReportedNotice;
+
+  /// No description provided for @reuploadUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo mark'**
+  String get reuploadUndo;
+
+  /// No description provided for @reuploadFindOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the original'**
+  String get reuploadFindOriginal;
+
+  /// No description provided for @reuploadSwitchOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to original'**
+  String get reuploadSwitchOriginal;
+
+  /// No description provided for @reuploadOriginalFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Original found: {source}'**
+  String reuploadOriginalFound(String source);
+
+  /// No description provided for @reuploadNoOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed original found yet. This recording will simply be excluded.'**
+  String get reuploadNoOriginal;
+
+  /// No description provided for @reuploadSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to the original recording'**
+  String get reuploadSwitched;
+
+  /// No description provided for @reuploadFindingOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for the original…'**
+  String get reuploadFindingOriginal;
 }
 
 class _AppLocalizationsDelegate

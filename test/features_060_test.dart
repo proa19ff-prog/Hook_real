@@ -23,6 +23,7 @@ MediaTrack _track(
       duration: const Duration(minutes: 3),
       artworkUrl: '',
       source: source,
+      officialVia: source == TrackSource.spotify ? 'catalog' : 'soundcloud',
     );
 
 class _StubResolver extends StreamResolver {

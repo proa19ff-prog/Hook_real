@@ -84,6 +84,21 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       StreamController<TrackSource?>.broadcast();
   TrackSource? _playbackSource;
   TrackSource? get playbackSource => _playbackSource;
+  int? get playbackBitrate => _playbackStream?.bitrateKbps;
+  String? get playbackFormat {
+    final stream = _playbackStream;
+    if (stream == null) return null;
+    final extension = (stream.fileExtension ??
+        Uri.tryParse(stream.url)?.path.split('.').last)?.toLowerCase();
+    if (extension == 'm3u8') return 'HLS';
+    const formats = {'mp3', 'm4a', 'aac', 'mp4', 'flac', 'opus', 'webm', 'ogg', 'wav'};
+    return formats.contains(extension) ? extension!.toUpperCase() : null;
+  }
+  ResolvedStream? _playbackStream;
+  MediaTrack? _alternate;
+  MediaTrack? get publicRecording => _alternate ??
+      (_currentTrack == null ? null : _resolver.matchedRecording(_currentTrack!)) ??
+      _currentTrack;
   Stream<TrackSource?> get playbackSourceStream => _sourceController.stream;
 
   /// Real duration of the recording actually loaded by the player, which may
@@ -97,6 +112,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       _resolvedDurationController.stream;
   final Map<String, Future<ResolvedStream?>> _pendingStreams = {};
   static const _urlTtl = Duration(minutes: 60);
+  // A signed manifest prepared for the queue can be used once, never replayed.
+  static const _preparedTtl = Duration(minutes: 5);
   static const _toggleFavoriteAction = 'toggleFavorite';
 
   /// ExoPlayer waits for 2.5 s of audio before starting by default. Half a
@@ -125,6 +142,14 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   Timer? _resumeTimer;
   final LyricsClient _offlineLyrics = LyricsClient();
   bool _wantsPlayback = false;
+
+  /// Set while an internal `stop()` only unloads the current stream to load
+  /// the next one. The media session must stay in the foreground across that
+  /// gap: Android refuses to restart a foreground service from the background
+  /// (ForegroundServiceStartNotAllowedException), which silently drops the
+  /// media notification and lets AudioHardening mute background playback.
+  bool _keepSessionAlive = false;
+
   Duration? _pendingFallbackPosition;
   static const _maxAutoSkips = 3;
   int _autoSkipCount = 0;
@@ -230,8 +255,32 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     }
   }
 
+  /// Unloads the current stream for a track switch without ending the media
+  /// session; see [_keepSessionAlive].
+  Future<void> _unloadForSwitch() {
+    if (_wantsPlayback && _currentTrack != null) _keepSessionAlive = true;
+    return _player.stop();
+  }
+
   void _broadcastPlaybackState() {
     final track = _currentTrack;
+    // just_audio also reports idle mid-switch: right after stop() unloads the
+    // previous stream, when setAudioSource() publishes a fresh idle event,
+    // and when play() is pressed during that gap. Publishing any of these as
+    // idle makes audio_service deactivate the session and cancel the
+    // notification, so keep presenting them as loading while playback is
+    // wanted.
+    final playerIdle = _player.processingState == ProcessingState.idle;
+    final switching = playerIdle && _wantsPlayback && track != null;
+    if (_player.playing && !switching) _keepSessionAlive = false;
+    final holdSession =
+        switching || (_keepSessionAlive && _wantsPlayback && track != null);
+    final playing = holdSession || _player.playing;
+    // Present the unload gap of a track switch as loading so audio_service
+    // keeps the foreground service and media session alive.
+    final processing = holdSession && playerIdle
+        ? audio_service.AudioProcessingState.loading
+        : _toAudioProcessingState(_player.processingState);
     final controls = <audio_service.MediaControl>[
       audio_service.MediaControl.skipToPrevious,
       if (track != null)
@@ -244,7 +293,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
               : _strings.addFavorite,
           name: _toggleFavoriteAction,
         ),
-      _player.playing
+      playing
           ? audio_service.MediaControl.pause
           : audio_service.MediaControl.play,
       audio_service.MediaControl.skipToNext,
@@ -255,8 +304,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         controls: controls,
         systemActions: const {audio_service.MediaAction.seek},
         androidCompactActionIndices: [0, playPauseIndex, controls.length - 1],
-        processingState: _toAudioProcessingState(_player.processingState),
-        playing: _player.playing,
+        processingState: processing,
+        playing: playing,
         updatePosition: _player.position,
         bufferedPosition: _player.bufferedPosition,
         speed: _player.speed,
@@ -267,6 +316,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
 
   void _setCurrentTrack(MediaTrack? track) {
     _currentTrack = track;
+    _playbackStream = null;
+    _alternate = null;
     _playbackSource = null;
     _resolvedDuration = null;
     if (!_resolvedDurationController.isClosed) {
@@ -311,7 +362,10 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
 
   /// Resolves a playable URL, reusing recent results and sharing in-flight
   /// requests so a prefetch and a tap never resolve the same track twice.
-  Future<ResolvedStream?> _resolveStream(MediaTrack track) {
+  Future<ResolvedStream?> _resolveStream(
+    MediaTrack track, {
+    bool preparing = false,
+  }) {
     final key = _cacheKey(track);
     return _pendingStreams[key] ??= () async {
       try {
@@ -321,16 +375,19 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
           return ResolvedStream(local, source: TrackSource.local);
         }
         final cached = _urlCache[key];
-        if (cached != null &&
-            DateTime.now().difference(cached.resolvedAt) < _urlTtl) {
-          return cached.stream;
+        if (cached != null) {
+          final ttl = cached.stream.isReusable ? _urlTtl : _preparedTtl;
+          if (DateTime.now().difference(cached.resolvedAt) < ttl) {
+            return cached.stream;
+          }
+          _urlCache.remove(key);
         }
 
         final resolved = await _resolver
             .resolveStream(track)
             .timeout(const Duration(seconds: 25));
         if (resolved != null && !resolved.isEmpty) {
-          if (resolved.isReusable) {
+          if (resolved.isReusable || (preparing && prefetchEnabled)) {
             if (_urlCache.length >= 100) _urlCache.remove(_urlCache.keys.first);
             _urlCache[key] = (stream: resolved, resolvedAt: DateTime.now());
           }
@@ -342,10 +399,6 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       }
     }();
   }
-
-  /// URL-only helper kept for callers that do not need request headers.
-  Future<String?> _resolveUrl(MediaTrack track) async =>
-      (await _resolveStream(track))?.url;
 
   /// Resolves the next queue item in the background so skipping is instant.
   void _prefetchNext() {
@@ -361,8 +414,13 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         unawaited(_extendWave());
       }
     }
-    if (_isShuffle || _currentIndex + 1 >= _queue.length) return;
-    prefetch([_queue[_currentIndex + 1]]);
+    if (!prefetchEnabled || _isShuffle || _currentIndex + 1 >= _queue.length) {
+      return;
+    }
+    final next = _queue[_currentIndex + 1];
+    if (next.source != TrackSource.local) {
+      _resolveStream(next, preparing: true).ignore();
+    }
   }
 
   /// Resolves streams ahead of a tap (e.g. the top search results), so the
@@ -370,17 +428,16 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   ///
   /// [deep] caps how many tracks get a full resolve. A catalog resolve is
   /// expensive (it matches a recording, then resolves a stream), so only the
-  /// first one is worth paying for; the rest just heat the server cache.
+  /// first one is worth paying for.
   void prefetch(Iterable<MediaTrack> tracks, {int deep = 1}) {
     if (!prefetchEnabled) return;
     var resolved = 0;
     for (final track in tracks) {
       if (track.source == TrackSource.local) continue;
-      // A prefetched direct YouTube url is wasted work: the signed link is
-      // short-lived and the player resolves again on tap anyway.
+      // Only a queued next item warrants minting a direct YouTube URL.
       if (track.source == TrackSource.youtubeMusic) continue;
-      if (resolved++ >= deep) continue;
-      _resolveUrl(track).catchError((_) => null).ignore();
+      if (resolved++ >= deep) break;
+      _resolveStream(track, preparing: true).ignore();
     }
   }
 
@@ -523,6 +580,20 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _notifyQueue();
   }
 
+  /// Keep audio running during lookup. A skip, dismissal or a cancelled
+  /// picker invalidates the result before it can touch the player.
+  Future<bool> changeSource(TrackSource source, {required bool Function() active}) async {
+    final track = _currentTrack;
+    final request = _playRequestId;
+    if (track == null || source == _playbackSource) return false;
+    final candidate = await _resolver.alternateRecording(
+      track.copyWith(duration: _resolvedDuration ?? track.duration), source,
+    );
+    if (candidate == null || request != _playRequestId || !active()) return false;
+    await playTrack(track, startPosition: _player.position, replacement: candidate);
+    return _playRequestId == request + 1 && _playbackSource == source;
+  }
+
   /// Plays a specific track, checking local cache first, then resolving stream URL.
   /// On failure refreshes the same recording's signed URL first. Only catalog
   /// records may then try another matching public source.
@@ -530,15 +601,17 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     MediaTrack track, {
     bool autoAdvance = false,
     Duration startPosition = Duration.zero,
+    ({MediaTrack track, ResolvedStream stream})? replacement,
   }) async {
     final startup = Stopwatch()..start();
+    PlaybackDiagnostics.record('playback.request', source: track.source.name);
     final requestId = ++_playRequestId;
     if (!autoAdvance) _autoSkipCount = 0;
     _fallbackDownloadToken?.cancel('Track changed');
     _fallbackDownloadToken = null;
     _runtimeErrorHandler = null;
     _pendingFallbackPosition = null;
-    _wantsPlayback = true;
+    if (replacement == null) _wantsPlayback = true;
     if (!_errorController.isClosed) _errorController.add(null);
 
     // Show the tapped track right away; the stream resolves in the background.
@@ -566,7 +639,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         _urlCache.remove(_cacheKey(track));
         _runtimeErrorHandler = null;
         if (attemptedPlayback) _resolver.forgetMatch(track);
-        _player.stop().ignore();
+        _unloadForSwitch().ignore();
         PlaybackDiagnostics.record(
           'playback.auto_skip',
           source: track.source.name,
@@ -585,11 +658,13 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       _urlCache.remove(_cacheKey(track));
       _runtimeErrorHandler = null;
       if (attemptedPlayback) _resolver.forgetMatch(track);
+      _keepSessionAlive = false;
       _player.stop().ignore();
       _setCurrentTrack(null);
       PlaybackDiagnostics.record(
         'playback.failed',
         source: track.source.name,
+        durationMs: startup.elapsedMilliseconds,
         error: cause,
       );
       final refusal = cause is AgeRestrictedStreamException ? cause : null;
@@ -629,6 +704,11 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       if (requestId != _playRequestId) return true;
       final playUrl = stream?.url;
       if (playUrl == null || playUrl.isEmpty) return false;
+      // Claim a single-use manifest here, including when a tap joined the
+      // prefetch in flight. A stale tap above must never consume the winner.
+      if (stream != null && !stream.isReusable) {
+        _urlCache.remove(_cacheKey(track));
+      }
       final generation = ++loadGeneration;
       attemptedPlayback = true;
       attemptedSource = stream?.source;
@@ -697,7 +777,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
                     track,
                     track.copyWith(duration: actualDuration),
                   )))) {
-        await _player.stop();
+        await _unloadForSwitch();
         return false;
       }
       PlaybackDiagnostics.record(
@@ -712,6 +792,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         durationMs: startup.elapsedMilliseconds,
       );
       _autoSkipCount = 0;
+      _playbackStream = stream;
+      _alternate = identical(stream, replacement?.stream) ? replacement?.track : null;
       _playbackSource =
           stream?.source ?? (track.source.isCatalog ? null : track.source);
       if (!_sourceController.isClosed) _sourceController.add(_playbackSource);
@@ -738,11 +820,12 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
           unawaited(_player.setVolume(target));
         }
       }
-      unawaited(_storageService?.addToHistory(track));
-      // Real replay signal for the personal recommendations engine.
-      unawaited(
-        _storageService?.registerPlay(TrackWaveService.trackKey(track)),
-      );
+      if (replacement == null) {
+        unawaited(_storageService?.addToHistory(track));
+        unawaited(
+          _storageService?.registerPlay(TrackWaveService.trackKey(track)),
+        );
+      }
       _saveResumeState(track);
       _prefetchNext();
       return true;
@@ -848,7 +931,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       try {
         // Keep currentTrack and the queue untouched: lyrics, offsets, artwork
         // and favorites remain associated with the original source-qualified ID.
-        await _player.stop();
+        await _unloadForSwitch();
         if (await tryDownloadAndStart(position: position)) return;
         reportError(lastError);
       } catch (failure) {
@@ -865,7 +948,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       // Resolve while the session finishes initializing instead of after it.
       // Handle early errors immediately, but retain their cause: resolution can
       // fail with HTTP 403 before any native audio load has even been attempted.
-      final firstStream = _resolveStream(track).catchError((Object error) {
+      final firstStream = (replacement == null
+          ? _resolveStream(track)
+          : Future<ResolvedStream?>.value(replacement.stream)).catchError((Object error) {
         lastError = error;
         PlaybackDiagnostics.record(
           'resolve.failed',
@@ -880,7 +965,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       // Unload the previous track. The stream is already resolving in
       // parallel, so this wait costs nothing; the idle state also drives
       // the loading indicator.
-      await _player.stop();
+      await _unloadForSwitch();
 
       // Attempt 1: cached, prefetched, or freshly resolved stream.
       if (await tryStart(
@@ -938,7 +1023,14 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       }
       // A Range probe may have failed before handing us a native stream. The
       // download resolver can still supply a full-file URL for the same video.
-      if (!downloadAttempted && await tryDownloadAndStart()) return;
+      // Catalog entries have no separate download route (resolveDownloadStream
+      // repeats the recording match that just came back empty), so only
+      // direct uploads get this second full-file chance.
+      if (!downloadAttempted &&
+          !track.source.isCatalog &&
+          await tryDownloadAndStart()) {
+        return;
+      }
       reportError(lastError);
     } catch (error) {
       reportError(error);
@@ -970,11 +1062,11 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _currentIndex = index;
     _notifyQueue();
     await playTrack(tracks[index]);
-    _prefetchNext();
   }
 
   Future<void> startWave(MediaTrack seed) async {
-    final currentIsSeed = _currentTrack?.id == seed.id && _player.playing;
+    final currentIsSeed = _currentTrack?.id == seed.id &&
+        _currentTrack?.source == seed.source && _player.playing;
     _waveActive = true;
     _waveSeed = seed;
     _playbackContext = '${_strings.waveContextPrefix}: ${seed.title}';
@@ -1032,7 +1124,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
           // The wave may have gone silent while this batch was in flight:
           // the playing track ended, next() found nothing, playback stopped.
           // Resume exactly that case — an intentional pause is never touched.
-          if (!_player.playing &&
+          if (_wantsPlayback && !_player.playing &&
               _player.processingState == ProcessingState.completed &&
               _queue.length > _currentIndex + 1) {
             unawaited(playAt(_currentIndex + 1));
@@ -1232,19 +1324,30 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   Future<void> play() async {
     _wantsPlayback = true;
     if (_fallbackDownloadToken != null) return;
+    // The next track is still resolving after the switch unloaded the
+    // previous stream; startWith() calls play() once its source is ready.
+    // Calling the player now would reactivate the stream stop() just freed.
+    if (_keepSessionAlive && _player.processingState == ProcessingState.idle) {
+      return;
+    }
     await _player.play();
   }
 
   @override
   Future<void> pause() async {
     _wantsPlayback = false;
+    _keepSessionAlive = false;
     await _player.pause();
+    // A tap on pause while a track is still loading must reach the media
+    // session too, even though the native player had nothing to pause yet.
+    _broadcastPlaybackState();
   }
 
   @override
   Future<void> stop() async {
     _playRequestId++;
     _wantsPlayback = false;
+    _keepSessionAlive = false;
     _runtimeErrorHandler = null;
     _fallbackDownloadToken?.cancel('Playback stopped');
     _fallbackDownloadToken = null;
@@ -1257,6 +1360,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   Future<void> dismissPlayback() async {
     _playRequestId++;
     _wantsPlayback = false;
+    _keepSessionAlive = false;
     _runtimeErrorHandler = null;
     _fallbackDownloadToken?.cancel('Playback dismissed');
     _fallbackDownloadToken = null;
@@ -1467,11 +1571,23 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
 
   int? _feedbackRequest;
 
+  void Function()? sleepAtTrackEnd;
+
   void _onTrackCompleted() {
+    if (!_wantsPlayback) return;
     final track = _currentTrack;
     if (track != null && _feedbackRequest != _playRequestId) {
       _feedbackRequest = _playRequestId;
       unawaited(_storageService?.recordListen(TrackWaveService.trackKey(track), finished: true));
+    }
+    final sleep = sleepAtTrackEnd;
+    if (sleep != null) {
+      sleepAtTrackEnd = null;
+      sleep();
+      unawaited(pause().then((_) {
+        if (track == _currentTrack && !_wantsPlayback) return seek(Duration.zero);
+      }));
+      return;
     }
     if (_loopMode == PlayerLoopMode.one) {
       seek(Duration.zero);

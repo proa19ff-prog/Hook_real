@@ -69,19 +69,18 @@ class HookGlassContainer extends StatelessWidget {
     Widget surface = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: baseFill,
         borderRadius: borderRadius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isLight
               ? [
-                  Colors.white.withValues(alpha: 0.34),
-                  Colors.white.withValues(alpha: 0.06),
+                  Color.alphaBlend(Colors.white.withValues(alpha: 0.28), baseFill),
+                  Color.alphaBlend(Colors.white.withValues(alpha: 0.04), baseFill),
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.09),
-                  Colors.white.withValues(alpha: 0.02),
+                  Color.alphaBlend(Colors.white.withValues(alpha: 0.055), baseFill),
+                  baseFill,
                 ],
         ),
       ),

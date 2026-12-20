@@ -18,6 +18,7 @@ MediaTrack _track(
       duration: const Duration(minutes: 3),
       artworkUrl: '',
       source: source,
+      officialVia: source == TrackSource.spotify ? 'catalog' : 'soundcloud',
     );
 
 /// StreamResolver stub: only what the wave touches. Real ranking and source

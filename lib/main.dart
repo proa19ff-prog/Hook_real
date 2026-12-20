@@ -21,6 +21,7 @@ import 'features/audio_player/data/audio_player_service.dart';
 import 'features/audio_player/data/windows_smtc_bridge.dart';
 import 'features/audio_player/presentation/player_state_provider.dart';
 import 'features/artwork/artwork_service.dart';
+import 'features/extractor/recording_authenticity.dart';
 import 'features/extractor/stream_resolver.dart';
 import 'features/extractor/sources/remote_resolver_source.dart';
 import 'features/extractor/sources/youtube_proxy.dart';
@@ -33,7 +34,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Inter'], text);
   });
   HttpOverrides.global = SelectiveYouTubeProxyHttpOverrides();
-  if (kDebugMode) PlaybackDiagnostics.sink = debugPrint;
+  if (kDebugMode || const bool.fromEnvironment('HOOK_AUDIO_DIAGNOSTICS')) {
+    PlaybackDiagnostics.sink = debugPrint;
+  }
 
   await AccountService.ensureInitialized();
   final storageService = await LocalStorageService.create();
@@ -59,7 +62,12 @@ Future<void> main() async {
     );
   }
   final startupStrings = resolvedAppStrings(storageService.getLocaleCode());
-  final resolver = StreamResolver();
+  RecommendationQuality.current =
+      RecommendationQuality.tryParse(
+        storageService.getRecommendationQuality(),
+      ) ??
+      RecommendationQuality.preferOriginals;
+  final resolver = StreamResolver(storage: storageService);
   final cacheManager = AudioCacheManager();
   final AudioPlayerService audioService;
   if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {

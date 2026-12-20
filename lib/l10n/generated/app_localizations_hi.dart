@@ -10,6 +10,69 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get quickPlaylist => 'प्लेलिस्ट';
+
+  @override
+  String get trackShare => 'शेयर करें';
+
+  @override
+  String get saveMoment => 'बुकमार्क';
+
+  @override
+  String get savedMoments => 'मेरे बुकमार्क';
+
+  @override
+  String get trackAlbum => 'एल्बम खोलें';
+
+  @override
+  String get trackVersions => 'अन्य संस्करण';
+
+  @override
+  String get switchSource => 'स्रोत बदलें';
+
+  @override
+  String get trackDetails => 'गाने की जानकारी';
+
+  @override
+  String get hideSong => 'यह गाना न सुझाएँ';
+
+  @override
+  String get restoreSong => 'फिर से सुझाएँ';
+
+  @override
+  String get reportSong => 'समस्या बताएँ';
+
+  @override
+  String get wrongSong => 'गलत गाना';
+
+  @override
+  String get poorAudio => 'खराब आवाज़';
+
+  @override
+  String get cannotPlay => 'नहीं चल रहा';
+
+  @override
+  String get shareFrom => 'यहाँ से';
+
+  @override
+  String get audioProvider => 'स्रोत';
+
+  @override
+  String get audioFormat => 'फ़ॉर्मैट';
+
+  @override
+  String get audioBitrate => 'बिटरेट';
+
+  @override
+  String get trackDuration => 'अवधि';
+
+  @override
+  String get noOtherSource => 'मिलती रिकॉर्डिंग नहीं मिली';
+
+  @override
+  String get audioControls => 'साउंड सेटिंग';
+
+  @override
   String get recognizeMusic => 'गाना पहचानें';
 
   @override
@@ -140,6 +203,60 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get equalizerLive =>
       'बदलाव तुरंत लागू होते हैं और इस डिवाइस पर सहेजे जाते हैं।';
+
+  @override
+  String get equalizerCompare => 'तुलना करें';
+
+  @override
+  String get equalizerCompareHint => 'मूल सुनने के लिए दबाकर रखें';
+
+  @override
+  String get equalizerSpeech => 'भाषण';
+
+  @override
+  String get equalizerNight => 'रात';
+
+  @override
+  String get equalizerCurveHint =>
+      'बैंड समायोजित करने के लिए बिंदु खींचें; डबल टैप से बैंड रीसेट होता है';
+
+  @override
+  String get equalizerOutput => 'गेन और हेडरूम';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'वॉल्यूम में कमी: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'प्रोसेसिंग बंद है — चालू करने पर सेटिंग लागू होगी।';
+
+  @override
+  String get equalizerMyPresets => 'मेरे प्रीसेट';
+
+  @override
+  String get equalizerSavePreset => 'प्रीसेट सहेजें';
+
+  @override
+  String get equalizerPresetName => 'प्रीसेट का नाम';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'इस नाम का प्रीसेट पहले से है — सहेजने पर वह बदल जाएगा।';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'आप अधिकतम $count प्रीसेट रख सकते हैं।';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'नाम बदलें';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '“$name” हटाएँ?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube खाता';
@@ -1289,25 +1406,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sourceServer => 'सर्वर';
 
   @override
-  String get serverResolver => 'रिज़ॉल्वर सर्वर';
-
-  @override
-  String get serverResolverCaption =>
-      'पूरे ऑडियो स्ट्रीम हल करने वाला वैकल्पिक स्व-होस्टेड सर्वर। ऐप खोज या ट्रैक ID भेजता है; सर्वर प्लेबैक URL लौटाता है। अनुबंध और संदर्भ कार्यान्वयन docs/REMOTE_RESOLVER.md में।';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'कॉन्फ़िगर नहीं';
-
-  @override
-  String get serverSave => 'सहेजें';
-
-  @override
-  String get serverDisable => 'अक्षम करें';
-
-  @override
   String get onboardingWelcomeTitle => 'Hook में आपका स्वागत है';
 
   @override
@@ -1566,48 +1664,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get playbackSettings => 'प्लेबैक';
-
-  @override
-  String get cookieStatus => 'YouTube कुकीज़';
-
-  @override
-  String get cookieStatusReady => 'साइन-इन है — 18+ ट्रैक चल सकते हैं';
-
-  @override
-  String get cookieStatusVisitor =>
-      'साइन-इन नहीं है — 18+ ट्रैक अस्वीकार होते हैं';
-
-  @override
-  String get cookieStatusUnknown => 'अभी जाँचा नहीं गया';
-
-  @override
-  String get cookieStatusCheck => 'जाँचें';
-
-  @override
-  String get cookieStatusChecking => 'जाँच हो रही है…';
-
-  @override
-  String get cookieStatusUpload => 'कुकीज़ अपलोड करें';
-
-  @override
-  String get cookieStatusUploading => 'अपलोड हो रहा है…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '$cookies कुकीज़ अपलोड हुईं — 18+ ट्रैक उपलब्ध हैं';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'सर्वर ने फ़ाइल अस्वीकार की: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'यह एक्सपोर्ट साइन-इन सत्र नहीं है, इसलिए 18+ ट्रैक फिर भी नहीं चलेंगे। आयु-सत्यापित खाते से YouTube में साइन-इन करें और फिर से एक्सपोर्ट करें।';
-
-  @override
-  String get cookieStatusUnreachable => 'सर्वर ने उत्तर नहीं दिया';
 
   @override
   String get errorAccountSetup =>
@@ -2017,4 +2073,59 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'सिफ़ारिशों की गुणवत्ता';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'केवल ओरिजिनल';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'केवल पुष्ट आधिकारिक रिलीज़। असत्यापित अपलोड नहीं दिखाए जाते।';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'ओरिजिनल को प्राथमिकता';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'पहले आधिकारिक रिकॉर्डिंग; ओरिजिनल न होने पर ही तीसरे पक्ष की कॉपी।';
+
+  @override
+  String get recommendationQualityAllVersions => 'सभी वर्शन';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'रीमिक्स, कवर और अन्य वर्शन भी दिखाता है।';
+
+  @override
+  String get reportReupload => 'यह रीअपलोड है';
+
+  @override
+  String get reuploadReportedNotice =>
+      'रीअपलोड के रूप में चिह्नित। यह रिकॉर्डिंग अब अपने आप नहीं चुनी जाएगी।';
+
+  @override
+  String get reuploadUndo => 'निशान हटाएँ';
+
+  @override
+  String get reuploadFindOriginal => 'ओरिजिनल खोजें';
+
+  @override
+  String get reuploadSwitchOriginal => 'ओरिजिनल पर जाएँ';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'ओरिजिनल मिला: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'अभी कोई पुष्ट ओरिजिनल नहीं मिला। यह रिकॉर्डिंग बस बाहर कर दी जाएगी।';
+
+  @override
+  String get reuploadSwitched => 'ओरिजिनल रिकॉर्डिंग चालू हो गई';
+
+  @override
+  String get reuploadFindingOriginal => 'ओरिजिनल खोजा जा रहा है…';
 }

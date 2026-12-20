@@ -103,6 +103,19 @@ class LocalStorageService {
     _notify('compact_lists');
   }
 
+  // --- RECOMMENDATION QUALITY ---
+  static const String _recommendationQualityKey =
+      'hook_recommendation_quality';
+
+  /// Stored mode name (`originalsOnly` / `preferOriginals` / `allVersions`).
+  /// Null on first launch so callers apply the default.
+  String? getRecommendationQuality() =>
+      _prefs.getString(_recommendationQualityKey);
+  Future<void> saveRecommendationQuality(String value) async {
+    await _prefs.setString(_recommendationQualityKey, value);
+    _notify('recommendation_quality');
+  }
+
   // --- ONBOARDING ---
   bool getOnboardingDone() => _prefs.getBool('hook_onboarding_done') ?? false;
   Future<void> saveOnboardingDone() =>
@@ -401,6 +414,113 @@ class LocalStorageService {
 
   // --- DISLIKED ARTISTS (recommendation feedback) ---
   static const String _dislikedArtistsKey = 'hook_disliked_artists';
+  static const _hiddenSongs = 'hook_hidden_songs_v1';
+  static const _moments = 'hook_song_moments_v1';
+
+  Set<String> getHiddenSongs() =>
+      (_prefs.getStringList(_hiddenSongs) ?? const <String>[]).toSet();
+
+  Future<bool> setSongHidden(String key, bool hidden) {
+    final songs = getHiddenSongs();
+    if (hidden) {
+      songs.add(key);
+    } else {
+      songs.remove(key);
+    }
+    return _prefs.setStringList(_hiddenSongs, songs.toList());
+  }
+
+  // --- REUPLOAD REPORTS (device-only feedback) ---
+  // "This is a re-upload" marks one concrete recording (source:id) so it is
+  // never chosen automatically again. It never blocks the composition or the
+  // artist and is never pushed to any server: only AutoSelection reads it.
+  static const String _reuploadReportsKey = 'hook_reupload_reports_v1';
+  static const int _maxReuploadReports = 300;
+
+  /// recording key (`source:id`) -> song key (artist|title identity).
+  Map<String, String> getReuploadReports() {
+    try {
+      final decoded = jsonDecode(_prefs.getString(_reuploadReportsKey) ?? '{}');
+      if (decoded is Map) {
+        return {
+          for (final entry in decoded.entries)
+            if (entry.value is String)
+              entry.key.toString(): entry.value as String,
+        };
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  bool isReuploadReported(String recordingKey) =>
+      getReuploadReports().containsKey(recordingKey);
+
+  Future<void> markReupload(String recordingKey, String songKey) async {
+    final reports = getReuploadReports();
+    reports.remove(recordingKey);
+    reports[recordingKey] = songKey;
+    while (reports.length > _maxReuploadReports) {
+      reports.remove(reports.keys.first);
+    }
+    await _prefs.setString(_reuploadReportsKey, jsonEncode(reports));
+  }
+
+  Future<void> undoReupload(String recordingKey) async {
+    final reports = getReuploadReports();
+    if (reports.remove(recordingKey) == null) return;
+    await _prefs.setString(_reuploadReportsKey, jsonEncode(reports));
+  }
+
+  // --- RECORDING MATCH CACHE (device-only) ---
+  // Confirmed recording matches (target key -> matched track) persisted
+  // separately from temporary signed stream URLs, so metadata verification
+  // survives restarts without caching expiring CDN links.
+  static const String _recordingMatchesKey = 'hook_recording_matches_v1';
+
+  Map<String, dynamic> getRecordingMatches() {
+    try {
+      final decoded = jsonDecode(_prefs.getString(_recordingMatchesKey) ?? '{}');
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {}
+    return const {};
+  }
+
+  Future<void> setRecordingMatches(Map<String, dynamic> matches) =>
+      _prefs.setString(_recordingMatchesKey, jsonEncode(matches));
+
+  // Store whole seconds, never signed URLs or local filenames.
+  Map<String, dynamic> _readMoments() {
+    try {
+      final json = jsonDecode(_prefs.getString(_moments) ?? '{}');
+      if (json is Map<String, dynamic>) return json;
+    } on FormatException {
+      return {};
+    }
+    return {};
+  }
+
+  List<int> songMoments(String key) {
+    final value = _readMoments()[key];
+    if (value is! List) return [];
+    return value.whereType<int>().where((s) => s >= 0).toSet().toList()..sort();
+  }
+
+  Future<bool> setSongMoment(String key, int seconds, bool saved) {
+    if (seconds < 0) return Future.value(false);
+    final map = _readMoments();
+    final values = songMoments(key).toSet();
+    if (saved) {
+      values.add(seconds);
+    } else {
+      values.remove(seconds);
+    }
+    if (values.isEmpty) {
+      map.remove(key);
+    } else {
+      map[key] = values.toList()..sort();
+    }
+    return _prefs.setString(_moments, jsonEncode(map));
+  }
   static const int _maxDislikedArtists = 300;
 
   List<String> getDislikedArtists() =>

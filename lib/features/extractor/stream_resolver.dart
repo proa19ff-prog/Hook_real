@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../core/diagnostics/playback_diagnostics.dart';
+import '../../core/storage/local_storage_service.dart';
 import '../search/domain/search_query_normalizer.dart';
 import 'artist_identity.dart';
 import 'models/media_track.dart';
 import 'models/resolved_stream.dart';
+import 'recording_authenticity.dart';
 import 'soundcloud/soundcloud_extractor.dart';
 import 'sources/music_source.dart';
 import 'sources/remote_resolver_source.dart';
@@ -27,9 +29,11 @@ class StreamResolver {
   final SpotifyCatalogService _spotifyCatalog;
   final List<MusicSource> _additionalSources;
   final ArtistProfileLoader _artistProfileLoader;
+  final LocalStorageService? storage;
   final Duration _catalogHeadStart;
   final Duration _searchTimeout;
   final Duration _resolveTimeout;
+  late final Duration _officialGrace;
   final Map<String, List<MediaTrack>> _searchCache = {};
   bool _disposed = false;
 
@@ -38,7 +42,9 @@ class StreamResolver {
     SpotifyCatalogService? spotifyCatalog,
     List<MusicSource>? additionalSources,
     ArtistProfileLoader? artistProfileLoader,
-    this._catalogHeadStart = const Duration(seconds: 4),
+    this.storage,
+    Duration? officialGrace,
+    this._catalogHeadStart = const Duration(milliseconds: 900),
     this._searchTimeout = const Duration(seconds: 9),
     // Room for the YouTube client chain (7s cap per client) to try several
     // Innertube clients before the source is declared unavailable.
@@ -48,7 +54,16 @@ class StreamResolver {
        _artistProfileLoader =
            artistProfileLoader ?? YouTubeInnertube.fetchArtistProfile,
        _additionalSources =
-           additionalSources ?? [YouTubeMusicSource(), RemoteResolverSource()];
+           additionalSources ?? [YouTubeMusicSource(), RemoteResolverSource()] {
+    // A strictly matched unverified upload is only a fallback: it waits this
+    // long for a slower official release before the player takes it.
+    _officialGrace =
+        officialGrace ??
+        Duration(
+          milliseconds: math.max(300, _catalogHeadStart.inMilliseconds * 2),
+        );
+    _loadMatchCache();
+  }
 
   /// Headless-safe resolver: none of the default sources touch the network
   /// until a search is actually requested. Tests and widget trees that never
@@ -65,6 +80,15 @@ class StreamResolver {
   RemoteResolverSource? get remoteSource {
     for (final source in _additionalSources) {
       if (source is RemoteResolverSource) return source;
+    }
+    return null;
+  }
+
+  /// The real YouTube source, when wired in, for the plain-video second pass
+  /// of catalog matching.
+  YouTubeMusicSource? get _youtubeMusicSource {
+    for (final source in _additionalSources) {
+      if (source is YouTubeMusicSource) return source;
     }
     return null;
   }
@@ -213,55 +237,19 @@ class StreamResolver {
         .every((artist) => _hasArtist(candidate.artist, artist));
   }
 
-  static final Map<String, RegExp> _variantPatterns = {
-    'remix': RegExp(r'\b(remix|rmx|rework|vip)\b'),
-    'edit': RegExp(r'\b(edit|bootleg|flip)\b'),
-    'mashup': RegExp(r'\bmash ?up\b'),
-    'cover': RegExp(r'\b(cover|tribute)\b'),
-    'speed': RegExp(
-      r'\b(slowed|reverb|sped|speed ?up|nightcore|8d|bass ?boost(ed)?)\b',
-    ),
-    'live': RegExp(r'\blive\b'),
-    'acoustic': RegExp(r'\bacoustic\b'),
-    'instrumental': RegExp(r'\b(instrumental|karaoke)\b|минус'),
-    'extended': RegExp(r'\bextended\b'),
-    'demo': RegExp(r'\b(demo|snippet|preview|teaser)\b'),
-  };
-
   /// Kinds of alternate versions named in a title ("remix", "live", ...).
-  static Set<String> _variantTags(String rawTitle) {
-    final t = rawTitle.toLowerCase();
-    return {
-      for (final e in _variantPatterns.entries)
-        if (e.value.hasMatch(t)) e.key,
-    };
-  }
+  /// Shared vocabulary with the originality assessment so ranking, matching
+  /// and filtering never disagree about what counts as a version.
+  static Set<String> _variantTags(String rawTitle) =>
+      RecordingAuthenticity.variantTags(rawTitle);
 
   /// Public variant information used by radio/import quality filters.
   static Set<String> variantTags(String rawTitle) => _variantTags(rawTitle);
 
-  static const Set<String> _junkVariantTags = {
-    'cover',
-    'speed',
-    'mashup',
-    'instrumental',
-    'demo',
-  };
-
-  static final RegExp _junkExtraPattern = RegExp(
-    r'\b(bootleg|re-?upload|full album|1 hour|10 hours)\b',
-  );
-
   /// Filler versions that radio should never recommend: covers, sped-up /
   /// slowed re-uploads, karaoke/instrumentals, demos and bootlegs.
-  static bool looksLikeJunkTitle(String rawTitle) {
-    if (_variantTags(rawTitle).any(_junkVariantTags.contains)) return true;
-    final lower = rawTitle.toLowerCase();
-    if (_junkExtraPattern.hasMatch(lower)) return true;
-    return lower.contains('кавер') ||
-        lower.contains('караоке') ||
-        RegExp(r'(?:^|\s)минус(?:\s|$)').hasMatch(lower);
-  }
+  static bool looksLikeJunkTitle(String rawTitle) =>
+      RecordingAuthenticity.looksLikeJunkTitle(rawTitle);
 
   /// Drops the artist from the start or end of a title, the way SoundCloud
   /// uploads are often named ("The Neighbourhood - Sweater Weather").
@@ -338,10 +326,36 @@ class StreamResolver {
     if (count > 0) {
       s += math.min(math.log(count) / math.ln10 * 15.0, 120.0);
     }
+
+    // Recording trustworthiness outranks popularity: an official release or
+    // verified artist upload beats an equally titled fan re-upload, and a
+    // matching ISRC confirms it is the same recording.
+    final assessment = RecordingAuthenticity.assess(
+      candidate,
+      isrcOfOriginal: target.isrc,
+    );
+    s += RecordingAuthenticity.matchBonus(assessment);
+    final targetIsrc = RecordingAuthenticity.normalizeIsrc(target.isrc);
+    final candidateIsrc = RecordingAuthenticity.normalizeIsrc(candidate.isrc);
+    if (targetIsrc != null && candidateIsrc != null) {
+      s += targetIsrc == candidateIsrc ? 220.0 : -500.0;
+    }
     return s;
   }
 
   static bool isPlayableMatch(MediaTrack target, MediaTrack candidate) {
+    final targetIsrc = RecordingAuthenticity.normalizeIsrc(target.isrc);
+    final candidateIsrc = RecordingAuthenticity.normalizeIsrc(candidate.isrc);
+    if (targetIsrc != null &&
+        candidateIsrc != null &&
+        targetIsrc != candidateIsrc) {
+      // Both sides name a concrete recording and they disagree.
+      return false;
+    }
+    if (RecordingAuthenticity.isSpam(candidate) &&
+        !RecordingAuthenticity.isSpam(target)) {
+      return false;
+    }
     final primaryArtist = _primaryArtist(target.artist);
     final targetArtist = _loose(_norm(primaryArtist));
     final targetTitle = _loose(_norm(_cleanTitle(target.title)));
@@ -469,20 +483,27 @@ class StreamResolver {
       }
     }
 
-    // 4. Heavily penalize unofficial edits, bootlegs, and loops
+    // 4. Heavily penalize unofficial edits, bootlegs, and loops.
+    //    Variant vocabulary is shared with the authenticity assessment so
+    //    Russian spellings and the explicit "user asked for it" check agree.
     final rawQuery = query.toLowerCase();
-    final isQueryLookingForRemix = rawQuery.contains('remix');
-    final isQueryLookingForCover = rawQuery.contains('cover');
-    final isQueryLookingForSpeed =
-        rawQuery.contains('sped') || rawQuery.contains('slow');
-
-    if (!isQueryLookingForRemix &&
-        (rawTitle.contains('remix') || rawTitle.contains('rmx'))) {
-      score -= 80.0;
-    }
-    if (!isQueryLookingForCover &&
-        (rawTitle.contains('cover') || rawTitle.contains('tribute'))) {
-      score -= 100.0;
+    final asksVariant = RecordingAuthenticity.queryAsksForVariant(rawQuery);
+    final tags = RecordingAuthenticity.variantTags(track.title);
+    if (!asksVariant) {
+      if (tags.contains('remix')) score -= 80.0;
+      if (tags.contains('cover')) score -= 100.0;
+      if (tags.contains('speed')) score -= 140.0;
+      if (tags.contains('instrumental') ||
+          tags.contains('demo') ||
+          tags.contains('mashup')) {
+        score -= 150.0;
+      }
+      if (tags.contains('live') ||
+          tags.contains('acoustic') ||
+          tags.contains('extended') ||
+          tags.contains('edit')) {
+        score -= 25.0;
+      }
     }
     final coverArtist = RegExp(
       r'\b(acoustic|cover|covers|tribute|karaoke|quartet|orchestra|ensemble|instrumental|piano version)\b',
@@ -490,27 +511,14 @@ class StreamResolver {
     if (!coverArtist.hasMatch(rawQuery) && coverArtist.hasMatch(artist)) {
       score -= 130.0;
     }
-    if (!isQueryLookingForSpeed) {
-      if (rawTitle.contains('slowed') ||
-          rawTitle.contains('reverb') ||
-          rawTitle.contains('sped up') ||
-          rawTitle.contains('speed up') ||
-          rawTitle.contains('nightcore') ||
-          rawTitle.contains('bass boosted') ||
-          rawTitle.contains('bassboost') ||
-          rawTitle.contains('8d audio')) {
-        score -= 140.0;
-      }
-    }
 
     if (rawTitle.contains('1 hour') ||
         rawTitle.contains('10 hour') ||
         rawTitle.contains('loop') ||
-        rawTitle.contains('instrumental') ||
-        rawTitle.contains('karaoke') ||
         rawTitle.contains('parody')) {
       score -= 150.0;
     }
+    if (RecordingAuthenticity.isSpam(track)) score -= 220.0;
 
     // 5. Prefer normal song durations (between 2:00 and 6:00)
     final sec = track.duration.inSeconds;
@@ -672,6 +680,11 @@ class StreamResolver {
     }
     if (_disposed || rawResults.isEmpty) return const [];
 
+    final quality = RecommendationQuality.current;
+    final wantsVariant = RecordingAuthenticity.queryAsksForVariant(
+      normalizedQuery,
+    );
+
     double scoreOf(MediaTrack track) {
       var best = scoreTrack(track, normalizedQuery);
       for (final variant in searchQueries.skip(1)) {
@@ -681,13 +694,40 @@ class StreamResolver {
           searchQueries.any((q) => _hasFullMatch([track], q))) {
         best += 55;
       }
+      final assessment = RecordingAuthenticity.assess(track);
+      best += RecordingAuthenticity.searchBonus(
+        assessment,
+        quality: quality,
+        queryWantsVariant: wantsVariant,
+      );
       return best + (bonus[_matchKey(track)] ?? 0);
     }
 
-    final groups = <String, ({MediaTrack track, double score})>{};
+    bool allowed(MediaTrack track) {
+      final assessment = RecordingAuthenticity.assess(track);
+      // Advertising, links and "download free" spam is never a search answer.
+      if (assessment.spam) return false;
+      switch (quality) {
+        case RecommendationQuality.originalsOnly:
+          if (!assessment.isOfficial) return false;
+          // Official alternate versions stay reachable when explicitly asked.
+          return wantsVariant || !assessment.isVariant;
+        case RecommendationQuality.preferOriginals:
+        case RecommendationQuality.allVersions:
+          return true;
+      }
+    }
+
+    final groups =
+        <
+          String,
+          ({MediaTrack track, double score, int tier})
+        >{};
     for (final track in rawResults) {
+      if (!allowed(track)) continue;
       if (!track.source.isCatalog) _rememberDiscovery(track);
       final score = scoreOf(track);
+      final tier = RecordingAuthenticity.tierOf(track).index;
       final tags = _variantTags(track.title).toList()..sort();
       var key =
           '${_norm(track.title)}|${_loose(_norm(track.artist))}|${tags.join(',')}';
@@ -700,13 +740,19 @@ class StreamResolver {
         key = '$key|${track.duration.inSeconds}';
         existing = groups[key];
       }
+      // Same composition across platforms merges into one card: a more
+      // trustworthy recording always replaces a weaker one, then catalog
+      // metadata and relevance decide.
       final preferNew =
           existing == null ||
-          (!existing.track.source.isCatalog &&
+          tier < existing.tier ||
+          (tier == existing.tier &&
+              !existing.track.source.isCatalog &&
               (track.source.isCatalog || score > existing.score));
       groups[key] = (
         track: preferNew ? track : existing.track,
         score: math.max(score, existing?.score ?? score),
+        tier: math.min(tier, existing?.tier ?? tier),
       );
     }
     final ranked = groups.values.toList()
@@ -874,6 +920,32 @@ class StreamResolver {
     return List.unmodifiable(output.take(limit).toList());
   }
 
+  /// Artist shelves often omit durations. When both feeds identify the same
+  /// release, keep the catalog's duration and the channel's exact video as
+  /// the preferred candidate. Direct uploads outside the shelf stay direct.
+  MediaTrack artistSong(MediaTrack song, Iterable<MediaTrack> releases) {
+    final album = song.album?.trim().toLowerCase();
+    if (song.source != TrackSource.youtubeMusic ||
+        song.duration > Duration.zero ||
+        album == null ||
+        album.isEmpty) {
+      return song;
+    }
+    for (final release in releases) {
+      if (!release.source.isCatalog ||
+          release.duration <= Duration.zero ||
+          release.album?.trim().toLowerCase() != album ||
+          !isCatalogMetadataMatch(song, release) ||
+          !isCatalogMetadataMatch(release, song)) {
+        continue;
+      }
+      final candidate = song.copyWith(duration: release.duration);
+      _rememberDiscovery(candidate);
+      return release;
+    }
+    return song;
+  }
+
   /// Source-specific entries retain their identity. Only catalog entries are
   /// matched across providers; a selected upload never silently becomes another.
   Future<ResolvedStream?> resolveStream(MediaTrack track) async {
@@ -896,26 +968,34 @@ class StreamResolver {
       }
     }
     if (track.source == TrackSource.soundcloud) {
-      if (!_scExtractor.isTemporarilyUnavailable) {
-        try {
-          final stream = await _scExtractor.resolveAudioStream(track.id);
-          if (stream != null && stream.url.isNotEmpty) {
-            return ResolvedStream(
-              stream.url,
-              source: track.source,
-              duration: track.duration,
-              bitrateKbps: stream.bitrateKbps,
-            );
-          }
-        } catch (error) {
-          PlaybackDiagnostics.record(
-            'soundcloud.resolve.failed',
-            source: track.source.name,
-            error: error,
-          );
-        }
+      if (_scExtractor.isTemporarilyUnavailable) {
+        return _resolveSoundCloudViaYouTubeMusic(track);
       }
-      return _resolveSoundCloudViaYouTubeMusic(track);
+      // A stalled SoundCloud API must not spend the playback budget before
+      // the strict recording matcher can start. A miss never beats a hit.
+      final match = Completer<ResolvedStream?>();
+      var finished = false;
+      void startMatch() {
+        if (finished || match.isCompleted) return;
+        match.complete(
+          _resolveSoundCloudViaYouTubeMusic(track, cancelled: () => finished),
+        );
+      }
+
+      final timer = Timer(_catalogHeadStart, startMatch);
+      try {
+        final direct = _soundCloudStream(track).then((stream) {
+          if (stream == null) startMatch();
+          return stream;
+        });
+        await for (final stream in Stream.fromFutures([direct, match.future])) {
+          if (stream != null) return stream;
+        }
+        return null;
+      } finally {
+        finished = true;
+        timer.cancel();
+      }
     }
     for (final source in _additionalSources) {
       if (source.source != track.source) continue;
@@ -923,6 +1003,13 @@ class StreamResolver {
       Object? directFailure;
       StackTrace? directStack;
       Object? ageFailure;
+      var soundCloudTried = false;
+      Future<ResolvedStream?> trySoundCloud() async {
+        if (soundCloudTried) return null;
+        soundCloudTried = true;
+        return _resolveViaSoundCloud(track);
+      }
+
       // Keep direct playback first, but leave the server time to return the
       // very same video before the player's 25 s resolution budget expires.
       Future<ResolvedStream?> serverAttempt() async {
@@ -965,19 +1052,87 @@ class StreamResolver {
       } finally {
         timer?.cancel();
       }
+      if (directFailure is AgeRestrictedStreamException) {
+        ageFailure = directFailure;
+        // YouTube refuses the 18+ video on the device itself. The same
+        // recording is often on SoundCloud as the artist's own upload, which
+        // needs no cookies and starts in about a second.
+        final viaSoundCloud = await trySoundCloud();
+        if (viaSoundCloud != null && !viaSoundCloud.isEmpty) {
+          return viaSoundCloud;
+        }
+      }
       final viaServer = await (server ?? serverAttempt());
       if (viaServer != null) {
         PlaybackDiagnostics.record('playback.server.fallback', source: source.source.name);
         return viaServer;
       }
       final refusal = ageFailure;
-      if (refusal != null) throw refusal;
+      if (refusal != null) {
+        final viaSoundCloud = await trySoundCloud();
+        if (viaSoundCloud != null && !viaSoundCloud.isEmpty) {
+          return viaSoundCloud;
+        }
+        throw refusal;
+      }
       if (directFailure != null) {
         Error.throwWithStackTrace(directFailure, directStack!);
       }
       return null;
     }
     return null;
+  }
+
+  Future<ResolvedStream?> _soundCloudStream(MediaTrack track) async {
+    if (_scExtractor.isTemporarilyUnavailable) return null;
+    try {
+      final stream = await _scExtractor.resolveAudioStream(track.id);
+      if (stream == null || stream.url.isEmpty) return null;
+      return ResolvedStream(
+        stream.url,
+        source: track.source,
+        duration: track.duration,
+        bitrateKbps: stream.bitrateKbps,
+      );
+    } catch (error) {
+      PlaybackDiagnostics.record(
+        'soundcloud.resolve.failed',
+        source: track.source.name,
+        error: error,
+      );
+      return null;
+    }
+  }
+
+  /// Resolves the same recording from SoundCloud when YouTube refuses it with
+  /// an age gate. Goes through the strict catalog matcher, so a remix, a
+  /// slowed edit or a different song never stands in for the original.
+  Future<ResolvedStream?> _resolveViaSoundCloud(MediaTrack track) async {
+    if (_disposed || _scExtractor.isTemporarilyUnavailable) return null;
+    try {
+      final match = await _findSoundCloudMatch(track);
+      if (match == null) return null;
+      final stream = await _scExtractor.resolveAudioStream(match.id);
+      if (stream == null || stream.url.isEmpty) return null;
+      PlaybackDiagnostics.record(
+        'playback.soundcloud.fallback',
+        source: track.source.name,
+        detail: match.id,
+      );
+      return ResolvedStream(
+        stream.url,
+        source: TrackSource.soundcloud,
+        duration: match.duration,
+        bitrateKbps: stream.bitrateKbps,
+      );
+    } catch (error) {
+      PlaybackDiagnostics.record(
+        'playback.soundcloud.fallback.failed',
+        source: track.source.name,
+        error: error,
+      );
+      return null;
+    }
   }
 
   /// Resolve the selected recording for an unchanged, full-file download.
@@ -1062,15 +1217,19 @@ class StreamResolver {
   /// the track stays unplayable instead of quietly turning into a different
   /// song.
   Future<ResolvedStream?> _resolveSoundCloudViaYouTubeMusic(
-    MediaTrack track,
-  ) async {
+    MediaTrack track, {
+    bool Function()? cancelled,
+  }) async {
     final hasYouTube = _additionalSources.any(
       (source) => source.source == TrackSource.youtubeMusic,
     );
     if (!hasYouTube || _disposed) return null;
     final key = _matchKey(track);
     final generation = _matchGeneration[key] ?? 0;
-    bool active() => !_disposed && (_matchGeneration[key] ?? 0) == generation;
+    bool active() =>
+        !_disposed &&
+        cancelled?.call() != true &&
+        (_matchGeneration[key] ?? 0) == generation;
     try {
       final match = await _resolveCatalogAtSource(
         track,
@@ -1078,10 +1237,7 @@ class StreamResolver {
         active,
       ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
       if (match == null || !active()) return null;
-      if (_matchCache.length >= 200) {
-        _matchCache.remove(_matchCache.keys.first);
-      }
-      _matchCache[key] = match.track;
+      _rememberMatch(key, match.track);
       PlaybackDiagnostics.record(
         'playback.youtube.fallback',
         source: track.source.name,
@@ -1109,6 +1265,44 @@ class StreamResolver {
   }
 
   final Map<String, MediaTrack> _matchCache = {};
+  final Map<String, DateTime> _matchCacheAt = {};
+  final Map<String, Future<ResolvedStream?>> _resolveInFlight = {};
+  final Map<String, List<MediaTrack>> _canonicalCache = {};
+  final Map<String, Future<List<MediaTrack>>> _canonicalInFlight = {};
+  Timer? _matchSaveTimer;
+  static const int _maxPersistedMatches = 200;
+  static const Duration _matchCacheTtl = Duration(days: 14);
+
+  MediaTrack? matchedRecording(MediaTrack track) => _matchCache[_matchKey(track)];
+
+  /// True when the user marked this exact recording as a re-upload. Stored
+  /// only on this device; the composition and the artist stay untouched.
+  bool isReportedReupload(MediaTrack track) =>
+      storage?.isReuploadReported(_matchKey(track)) ?? false;
+
+  // Explicit change of provider. Reuse the catalog matcher without ever
+  // changing the queue identity or creating an automatic alternate upload.
+  Future<({MediaTrack track, ResolvedStream stream})?> alternateRecording(
+    MediaTrack track,
+    TrackSource provider,
+  ) async {
+    if (_disposed || track.duration <= Duration.zero ||
+        (provider != TrackSource.soundcloud &&
+         provider != TrackSource.youtubeMusic)) {
+      return null;
+    }
+    var pending = true;
+    try {
+      final result = await _resolveCatalogAtSource(
+        track, provider, () => pending && !_disposed,
+      ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
+      if (result == null || result.stream.source != provider) return null;
+      return result;
+    } finally {
+      pending = false;
+    }
+  }
+
   final Map<String, int> _matchGeneration = {};
   final Map<String, DateTime> _badMatches = {};
   final Map<String, List<MediaTrack>> _discoveryCache = {};
@@ -1147,7 +1341,288 @@ class StreamResolver {
     final key = _matchKey(track);
     _matchGeneration[key] = (_matchGeneration[key] ?? 0) + 1;
     final previous = _matchCache.remove(key);
-    if (previous != null) _markBad(previous);
+    _matchCacheAt.remove(key);
+    if (previous != null) {
+      _markBad(previous);
+      _scheduleMatchSave();
+    }
+  }
+
+  // --- Persisted recording-match cache (metadata only, no signed URLs) ---
+
+  void _loadMatchCache() {
+    final storage = this.storage;
+    if (storage == null) return;
+    final raw = storage.getRecordingMatches();
+    final now = DateTime.now();
+    final entries = <({String key, MediaTrack track, DateTime at})>[];
+    raw.forEach((key, value) {
+      if (value is! Map) return;
+      final trackRaw = value['track'];
+      final atRaw = value['at'];
+      if (trackRaw is! Map<String, dynamic>) return;
+      final at = atRaw is num
+          ? DateTime.fromMillisecondsSinceEpoch(atRaw.toInt())
+          : null;
+      if (at == null || now.difference(at) > _matchCacheTtl) return;
+      try {
+        final track = MediaTrack.fromJson(trackRaw);
+        if (track.id.isEmpty) return;
+        entries.add((key: key, track: track, at: at));
+      } catch (_) {}
+    });
+    entries.sort((a, b) => a.at.compareTo(b.at));
+    final start = math.max(0, entries.length - _maxPersistedMatches);
+    for (final entry in entries.skip(start)) {
+      _matchCache[entry.key] = entry.track;
+      _matchCacheAt[entry.key] = entry.at;
+    }
+  }
+
+  void _rememberMatch(String key, MediaTrack track) {
+    final now = DateTime.now();
+    _matchCache.remove(key);
+    _matchCacheAt.remove(key);
+    _matchCache[key] = track;
+    _matchCacheAt[key] = now;
+    while (_matchCache.length > _maxPersistedMatches) {
+      String? oldestKey;
+      DateTime? oldestAt;
+      _matchCacheAt.forEach((k, at) {
+        if (oldestAt == null || at.isBefore(oldestAt!)) {
+          oldestAt = at;
+          oldestKey = k;
+        }
+      });
+      if (oldestKey == null) break;
+      _matchCache.remove(oldestKey);
+      _matchCacheAt.remove(oldestKey);
+    }
+    _scheduleMatchSave();
+  }
+
+  void _scheduleMatchSave() {
+    if (storage == null) return;
+    _matchSaveTimer?.cancel();
+    _matchSaveTimer = Timer(const Duration(seconds: 2), () {
+      _matchSaveTimer = null;
+      unawaited(_flushMatchCache());
+    });
+  }
+
+  Future<void> _flushMatchCache() async {
+    final storage = this.storage;
+    if (storage == null) return;
+    final payload = <String, dynamic>{};
+    _matchCache.forEach((key, track) {
+      final at = _matchCacheAt[key];
+      if (at == null) return;
+      payload[key] = {
+        'at': at.millisecondsSinceEpoch,
+        'track': track.toJson(),
+      };
+    });
+    try {
+      await storage.setRecordingMatches(payload);
+    } catch (_) {}
+  }
+
+  // --- Canonical cards for automatic selection ---
+
+  /// Official catalog/channel cards for the composition behind [track].
+  ///
+  /// An already official card is returned as is. An unverified upload is
+  /// replaced by official cards of the very same recording (identical title,
+  /// credited artists, variant tags and duration). When no official release
+  /// exists it is dropped in "originals only" mode and kept as the last-resort
+  /// copy in "prefer originals" mode; "all versions" keeps the original card.
+  /// With [forceSearch] the quality-mode shortcuts and the reported-reupload
+  /// guard are skipped: the track menu uses it to look for official
+  /// alternatives to a specific recording even in "all versions" mode.
+  Future<List<MediaTrack>> officialCardsFor(
+    MediaTrack track, {
+    bool forceSearch = false,
+  }) {
+    if (_disposed) return Future.value(const []);
+    if (!forceSearch) {
+      if (isReportedReupload(track) || RecordingAuthenticity.isSpam(track)) {
+        return Future.value(const []);
+      }
+      final quality = RecommendationQuality.current;
+      if (quality == RecommendationQuality.allVersions) {
+        return Future.value(<MediaTrack>[track]);
+      }
+      final assessment = RecordingAuthenticity.assess(track);
+      if (assessment.isOfficial) {
+        return Future.value(<MediaTrack>[track]);
+      }
+    }
+    final key = _recordingKey(track);
+    if (forceSearch) {
+      return _findOfficialCards(track, key, cache: false);
+    }
+    // "Только оригиналы" drops an upload without an official release;
+    // "Предпочитать оригиналы" keeps it as the last-resort copy.
+    List<MediaTrack> settle(List<MediaTrack> cards) {
+      if (cards.isNotEmpty) return cards;
+      return RecommendationQuality.current == RecommendationQuality.originalsOnly
+          ? const <MediaTrack>[]
+          : <MediaTrack>[track];
+    }
+
+    final cached = _canonicalCache[key];
+    if (cached != null) return Future.value(settle(cached));
+    final running = _canonicalInFlight[key];
+    if (running != null) return running.then(settle);
+    final future = _findOfficialCards(track, key).whenComplete(() {
+      _canonicalInFlight.remove(key);
+    });
+    _canonicalInFlight[key] = future;
+    return future.then(settle);
+  }
+
+  Future<List<MediaTrack>> _findOfficialCards(
+    MediaTrack track,
+    String key, {
+    bool cache = true,
+  }) async {
+    final sources = <TrackSource>{
+      TrackSource.spotify,
+      if (_additionalSources.any((s) => s.source == TrackSource.youtubeMusic))
+        TrackSource.youtubeMusic,
+    };
+    final compact =
+        '${_primaryArtist(track.artist)} ${_cleanTitle(track.title)}'.trim();
+    if (compact.isEmpty) {
+      if (cache) _cacheCanonical(key, const []);
+      return const [];
+    }
+    final queries = <String>{
+      compact,
+      '${track.artist} ${track.title}'.trim(),
+    };
+    final candidateMap = <String, MediaTrack>{};
+    Future<void> searchOne(String query) async {
+      try {
+        final list = await search(
+          query: query,
+          sources: sources,
+        ).timeout(_searchTimeout * 2);
+        for (final candidate in list) {
+          candidateMap[_matchKey(candidate)] = candidate;
+        }
+      } catch (error) {
+        PlaybackDiagnostics.record(
+          'canonical.search.failed',
+          source: 'catalog',
+          error: error,
+        );
+      }
+    }
+
+    await Future.wait([for (final query in queries) searchOne(query)]);
+    if (_disposed) return const [];
+    final cards =
+        candidateMap.values
+            .where(
+              (candidate) =>
+                  candidate.source != track.source ||
+                  candidate.id != track.id,
+            )
+            .where(
+              (candidate) =>
+                  !_isBadMatch(candidate) &&
+                  !isReportedReupload(candidate) &&
+                  isPlayableMatch(track, candidate) &&
+                  RecordingAuthenticity.assess(
+                    candidate,
+                    isrcOfOriginal: track.isrc,
+                  ).isOfficial,
+            )
+            .toList()
+          ..sort((a, b) {
+            final tier = RecordingAuthenticity.tierOf(
+              a,
+              isrcOfOriginal: track.isrc,
+            ).index.compareTo(
+              RecordingAuthenticity.tierOf(
+                b,
+                isrcOfOriginal: track.isrc,
+              ).index,
+            );
+            if (tier != 0) return tier;
+            final catalog = (b.source.isCatalog ? 1 : 0).compareTo(
+              a.source.isCatalog ? 1 : 0,
+            );
+            if (catalog != 0) return catalog;
+            return scoreCandidate(
+              track,
+              b,
+              plays: _playCount(b),
+            ).compareTo(scoreCandidate(track, a, plays: _playCount(a)));
+          });
+    final result = List<MediaTrack>.unmodifiable(cards.take(2).toList());
+    if (cache) _cacheCanonical(key, result);
+    return result;
+  }
+
+  void _cacheCanonical(String key, List<MediaTrack> cards) {
+    if (!_canonicalCache.containsKey(key) && _canonicalCache.length >= 300) {
+      _canonicalCache.remove(_canonicalCache.keys.first);
+    }
+    _canonicalCache[key] = cards;
+  }
+
+  /// Replaces unverified uploads in [tracks] with their official cards,
+  /// keeping order, checking at most [maxChecks] uploads with bounded
+  /// concurrency. Uploads without an official release are dropped in
+  /// "originals only" mode and kept as-is in "prefer originals" / "all
+  /// versions" modes, so callers can feed the result straight into an
+  /// automatic queue.
+  Future<List<MediaTrack>> officialCardsForBatch(
+    Iterable<MediaTrack> tracks, {
+    int maxChecks = 12,
+    int concurrency = 4,
+  }) async {
+    final input = tracks.toList(growable: false);
+    if (input.isEmpty || _disposed) return const [];
+    final quality = RecommendationQuality.current;
+    final results = List<MediaTrack?>.filled(input.length, null);
+    final pending = <int>[];
+    for (var i = 0; i < input.length; i++) {
+      final track = input[i];
+      if (isReportedReupload(track) || RecordingAuthenticity.isSpam(track)) {
+        continue;
+      }
+      if (quality == RecommendationQuality.allVersions) {
+        results[i] = track;
+        continue;
+      }
+      if (RecordingAuthenticity.assess(track).isOfficial) {
+        results[i] = track;
+      } else {
+        pending.add(i);
+      }
+    }
+    if (pending.isEmpty) {
+      return [for (final track in results) if (track != null) track];
+    }
+    final queue = pending.take(math.max(0, maxChecks)).toList();
+    var next = 0;
+    Future<void> worker() async {
+      while (next < queue.length && !_disposed) {
+        final index = queue[next++];
+        final cards = await officialCardsFor(input[index]);
+        if (cards.isNotEmpty) results[index] = cards.first;
+      }
+    }
+
+    await Future.wait([
+      for (var w = 0; w < math.min(math.max(1, concurrency), queue.length); w++)
+        worker(),
+    ]);
+    if (_disposed) return const [];
+    return [for (final track in results) if (track != null) track];
   }
 
   Future<List<MediaTrack>> _searchSource(
@@ -1170,13 +1645,43 @@ class StreamResolver {
   /// a usable match from another. The winner alone is remembered.
   ///
   /// Prefer YouTube Music, but let strictly matched alternatives compete
-  /// after a short head start. Its full timeout exceeds the player's budget.
+  /// after a short head start. An official recording wins the moment it
+  /// resolves; an unverified upload is only a fallback that waits a grace
+  /// period for a slower official answer and is never used in
+  /// "originals only" mode.
   Future<ResolvedStream?> resolveSpotifyTrack(
     MediaTrack track, {
     Set<TrackSource> excludedSources = const {},
   }) async {
     if (_disposed || !track.source.isCatalog) return null;
     final key = _matchKey(track);
+    final excludedKey =
+        (excludedSources.map((s) => s.name).toList()..sort()).join(',');
+    final slot = '$key|${_matchGeneration[key] ?? 0}|$excludedKey';
+    final inFlight = _resolveInFlight[slot];
+    if (inFlight != null) return inFlight;
+    final completer = Completer<ResolvedStream?>();
+    _resolveInFlight[slot] = completer.future;
+    unawaited(
+      _resolveCatalogTrack(track, key, excludedSources).then(
+        (value) {
+          if (!completer.isCompleted) completer.complete(value);
+        },
+        onError: (Object _) {
+          if (!completer.isCompleted) completer.complete(null);
+        },
+      ).whenComplete(() {
+        _resolveInFlight.remove(slot);
+      }),
+    );
+    return completer.future;
+  }
+
+  Future<ResolvedStream?> _resolveCatalogTrack(
+    MediaTrack track,
+    String key,
+    Set<TrackSource> excludedSources,
+  ) async {
     final generation = _matchGeneration[key] ?? 0;
     final preferred = TrackSource.youtubeMusic;
     final sources = {
@@ -1185,15 +1690,32 @@ class StreamResolver {
       ..._additionalSources.map((s) => s.source),
     }.difference(excludedSources);
     if (sources.isEmpty) return null;
-    bool active() =>
-        !_disposed && (_matchGeneration[key] ?? 0) == generation;
+    bool active() => !_disposed && (_matchGeneration[key] ?? 0) == generation;
+
+    final allowUnverified =
+        RecommendationQuality.current != RecommendationQuality.originalsOnly;
+    final requireOfficial = !allowUnverified;
 
     final winner = Completer<ResolvedStream?>();
     final releaseFallbacks = Completer<void>();
     final delayed = sources.contains(preferred) && sources.length > 1;
     final timer = delayed
-        ? Timer(_catalogHeadStart, releaseFallbacks.complete)
+        ? Timer(_catalogHeadStart, () {
+            if (!releaseFallbacks.isCompleted) releaseFallbacks.complete();
+          })
         : null;
+    ({MediaTrack track, ResolvedStream stream})? fallback;
+    var fallbackScore = double.negativeInfinity;
+    Timer? fallbackTimer;
+
+    void acceptFallback() {
+      if (winner.isCompleted || !active()) return;
+      final chosen = fallback;
+      if (chosen == null) return;
+      _rememberMatch(key, chosen.track);
+      winner.complete(chosen.stream);
+    }
+
     var remaining = sources.length;
     Future<void> run(TrackSource source) async {
       var finished = false;
@@ -1201,37 +1723,75 @@ class StreamResolver {
       try {
         if (delayed && source != preferred) await releaseFallbacks.future;
         if (!pending()) return;
-        final match = await _resolveCatalogAtSource(track, source, pending)
-            .timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
+        final match = await _resolveCatalogAtSource(
+          track,
+          source,
+          pending,
+          requireOfficial: requireOfficial,
+        ).timeout(_searchTimeout + _resolveTimeout, onTimeout: () => null);
         if (match == null || !pending()) return;
-        if (_matchCache.length >= 200) {
-          _matchCache.remove(_matchCache.keys.first);
+        final assessment = RecordingAuthenticity.assess(
+          match.track,
+          isrcOfOriginal: track.isrc,
+        );
+        if (assessment.isOfficial && !assessment.spam) {
+          _rememberMatch(key, match.track);
+          winner.complete(match.stream);
+          return;
         }
-        _matchCache[key] = match.track;
-        winner.complete(match.stream);
+        if (!allowUnverified) return;
+        final score = scoreCandidate(
+          track,
+          match.track,
+          plays: _playCount(match.track),
+        );
+        if (fallback == null || score > fallbackScore) {
+          fallback = match;
+          fallbackScore = score;
+        }
+        fallbackTimer ??= Timer(_officialGrace, acceptFallback);
       } catch (error) {
-        PlaybackDiagnostics.record('catalog.failed', source: source.name, error: error);
+        PlaybackDiagnostics.record(
+          'catalog.failed',
+          source: source.name,
+          error: error,
+        );
       } finally {
         finished = true;
         if (source == preferred && !releaseFallbacks.isCompleted) {
           timer?.cancel();
           releaseFallbacks.complete();
         }
-        if (--remaining == 0 && !winner.isCompleted) winner.complete(null);
+        if (--remaining == 0 && !winner.isCompleted) {
+          fallbackTimer?.cancel();
+          final chosen = fallback;
+          if (chosen != null && active()) {
+            _rememberMatch(key, chosen.track);
+            winner.complete(chosen.stream);
+          } else {
+            winner.complete(null);
+          }
+        }
       }
     }
 
     for (final source in sources) {
       unawaited(run(source));
     }
-    return winner.future;
+    try {
+      return await winner.future;
+    } finally {
+      timer?.cancel();
+      fallbackTimer?.cancel();
+    }
   }
 
   Future<({MediaTrack track, ResolvedStream stream})?> _resolveCatalogAtSource(
     MediaTrack target,
     TrackSource source,
-    bool Function() active,
-  ) async {
+    bool Function() active, {
+    bool requireOfficial = false,
+  }) async {
     final tried = <String>{};
     Future<({MediaTrack track, ResolvedStream stream})?> tryCandidates(
       Iterable<MediaTrack> candidates,
@@ -1242,7 +1802,13 @@ class StreamResolver {
                 (candidate) =>
                     candidate.source == source &&
                     !_isBadMatch(candidate) &&
-                    isPlayableMatch(target, candidate),
+                    !isReportedReupload(candidate) &&
+                    isPlayableMatch(target, candidate) &&
+                    (!requireOfficial ||
+                        RecordingAuthenticity.assess(
+                          candidate,
+                          isrcOfOriginal: target.isrc,
+                        ).isOfficial),
               )
               .toList()
             ..sort(
@@ -1256,7 +1822,11 @@ class StreamResolver {
         if (!active()) return null;
         if (!tried.add(_matchKey(candidate))) continue;
         try {
-          final resolved = await resolveStream(candidate)
+          // Catalog sources already compete here. Do not start a second
+          // YouTube search through SoundCloud or retry an excluded provider.
+          final resolved = await (source == TrackSource.soundcloud
+                  ? _soundCloudStream(candidate)
+                  : resolveStream(candidate))
               .timeout(_resolveTimeout);
           if (resolved != null && !resolved.isEmpty && active()) {
             final duration = resolved.duration;
@@ -1295,39 +1865,66 @@ class StreamResolver {
       '${target.artist} ${target.title}'.trim(),
       if (source == TrackSource.youtubeMusic) '$compact audio',
     };
-    final batches = await Future.wait(
+    // A provider may stall on the "audio" variant despite returning an exact
+    // recording for the artist and title. Start resolving as batches arrive.
+    // The shared tried set prevents duplicate loads across variants.
+    final batches = Stream.fromFutures(
       queries.map((query) async {
         try {
-          return await _searchSource(source, query).timeout(_searchTimeout);
+          return (
+            query,
+            await _searchSource(source, query).timeout(_searchTimeout),
+          );
         } catch (error) {
           PlaybackDiagnostics.record(
             'catalog.search.failed',
             source: source.name,
             error: error,
           );
-          return <MediaTrack>[];
+          return (query, <MediaTrack>[]);
         }
       }),
     );
-    if (!active()) return null;
-    final candidates = batches.expand((batch) => batch).toList();
-    PlaybackDiagnostics.record(
-      'catalog.candidates',
-      source: source.name,
-      count: candidates.length,
-    );
-    PlaybackDiagnostics.record(
-      'catalog.matches',
-      source: source.name,
-      count: candidates
-          .where(
-            (candidate) =>
-                candidate.source == source &&
-                isPlayableMatch(target, candidate),
-          )
-          .length,
-    );
-    return tryCandidates(candidates);
+    await for (final (query, candidates) in batches) {
+      if (!active()) return null;
+      PlaybackDiagnostics.record(
+        'catalog.candidates',
+        source: source.name,
+        count: candidates.length,
+      );
+      final match = await tryCandidates(candidates);
+      if (match != null) return match;
+      if (source != TrackSource.youtubeMusic) continue;
+      // The YouTube Music song index can answer with unrelated songs of the
+      // same artist for a fresh or region-limited release, and a non-matching
+      // answer never triggers searchTracks' own plain-search fallback. Check
+      // plain YouTube videos for this query before giving up on it.
+      final youtube = _youtubeMusicSource;
+      if (youtube == null || !active()) continue;
+      final List<MediaTrack> videos;
+      try {
+        videos = await youtube
+            .searchVideos(query, limit: 20)
+            .timeout(_searchTimeout);
+      } catch (error) {
+        PlaybackDiagnostics.record(
+          'catalog.search.failed',
+          source: source.name,
+          error: error,
+        );
+        continue;
+      }
+      if (!active()) return null;
+      if (videos.isEmpty) continue;
+      PlaybackDiagnostics.record(
+        'catalog.video_candidates',
+        source: source.name,
+        count: videos.length,
+      );
+      final videoMatch = await tryCandidates(videos);
+      if (videoMatch != null) return videoMatch;
+    }
+    return null;
   }
 
   /// Gets related SoundCloud tracks for a seed, resolving a catalog seed to
@@ -1347,10 +1944,12 @@ class StreamResolver {
   Future<MediaTrack?> _findSoundCloudMatch(MediaTrack track) async {
     final query = '${_primaryArtist(track.artist)} ${_cleanTitle(track.title)}'
         .trim();
-    final candidates = await _scExtractor.searchTracks(query, limit: 12);
+    final candidates = await _scExtractor.searchTracks(query, limit: 20);
     final usable = candidates.where(
       (candidate) =>
-          !_isBadMatch(candidate) && isPlayableMatch(track, candidate),
+          !_isBadMatch(candidate) &&
+          !isReportedReupload(candidate) &&
+          isPlayableMatch(track, candidate),
     );
     MediaTrack? best;
     var bestScore = double.negativeInfinity;
@@ -1370,6 +1969,9 @@ class StreamResolver {
 
   void dispose() {
     _disposed = true;
+    _matchSaveTimer?.cancel();
+    _matchSaveTimer = null;
+    unawaited(_flushMatchCache());
     _scExtractor.close();
     _spotifyCatalog.close();
     for (final source in _additionalSources) {

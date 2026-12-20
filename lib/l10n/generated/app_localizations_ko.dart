@@ -10,6 +10,69 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get quickPlaylist => '목록에 추가';
+
+  @override
+  String get trackShare => '공유';
+
+  @override
+  String get saveMoment => '북마크';
+
+  @override
+  String get savedMoments => '내 북마크';
+
+  @override
+  String get trackAlbum => '앨범 열기';
+
+  @override
+  String get trackVersions => '다른 버전';
+
+  @override
+  String get switchSource => '음원 변경';
+
+  @override
+  String get trackDetails => '곡 정보';
+
+  @override
+  String get hideSong => '이 곡 추천 안 함';
+
+  @override
+  String get restoreSong => '다시 추천';
+
+  @override
+  String get reportSong => '문제 신고';
+
+  @override
+  String get wrongSong => '다른 곡 재생';
+
+  @override
+  String get poorAudio => '낮은 음질';
+
+  @override
+  String get cannotPlay => '재생 안 됨';
+
+  @override
+  String get shareFrom => '시작 지점';
+
+  @override
+  String get audioProvider => '음원';
+
+  @override
+  String get audioFormat => '형식';
+
+  @override
+  String get audioBitrate => '비트 전송률';
+
+  @override
+  String get trackDuration => '재생 시간';
+
+  @override
+  String get noOtherSource => '일치하는 음원이 없습니다';
+
+  @override
+  String get audioControls => '사운드 설정';
+
+  @override
   String get recognizeMusic => '음악 찾기';
 
   @override
@@ -132,6 +195,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get equalizerLive => '변경 사항이 즉시 적용되고 이 기기에 저장됩니다.';
+
+  @override
+  String get equalizerCompare => '비교';
+
+  @override
+  String get equalizerCompareHint => '길게 눌러 원음 듣기';
+
+  @override
+  String get equalizerSpeech => '음성';
+
+  @override
+  String get equalizerNight => '야간';
+
+  @override
+  String get equalizerCurveHint => '점을 드래그해 밴드를 조절하고, 두 번 탭하면 밴드가 초기화됩니다';
+
+  @override
+  String get equalizerOutput => '게인과 헤드룸';
+
+  @override
+  String equalizerReduction(String db) {
+    return '볼륨 감소: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint => '처리가 꺼져 있음 — 켜면 설정이 적용됩니다.';
+
+  @override
+  String get equalizerMyPresets => '내 프리셋';
+
+  @override
+  String get equalizerSavePreset => '프리셋 저장';
+
+  @override
+  String get equalizerPresetName => '프리셋 이름';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      '같은 이름의 프리셋이 이미 있습니다 — 저장하면 대체됩니다.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return '프리셋은 최대 $count개까지 저장할 수 있습니다.';
+  }
+
+  @override
+  String get equalizerRenamePreset => '이름 변경';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '“$name” 삭제할까요?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube 계정';
@@ -1254,25 +1369,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sourceServer => '서버';
 
   @override
-  String get serverResolver => '리졸버 서버';
-
-  @override
-  String get serverResolverCaption =>
-      '전체 오디오 스트림을 해석하는 선택적 자체 호스팅 서버. 앱이 검색어나 트랙 ID를 보내면 서버가 재생 URL을 돌려줍니다. 계약과 참조 구현은 docs/REMOTE_RESOLVER.md에 있습니다.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => '구성되지 않음';
-
-  @override
-  String get serverSave => '저장';
-
-  @override
-  String get serverDisable => '비활성화';
-
-  @override
   String get onboardingWelcomeTitle => 'Hook에 오신 것을 환영합니다';
 
   @override
@@ -1526,47 +1622,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playbackSettings => '재생';
-
-  @override
-  String get cookieStatus => 'YouTube 쿠키';
-
-  @override
-  String get cookieStatusReady => '로그인됨 — 18+ 트랙을 재생할 수 있습니다';
-
-  @override
-  String get cookieStatusVisitor => '로그인 안 됨 — 18+ 트랙이 거부됩니다';
-
-  @override
-  String get cookieStatusUnknown => '아직 확인하지 않음';
-
-  @override
-  String get cookieStatusCheck => '확인';
-
-  @override
-  String get cookieStatusChecking => '확인 중…';
-
-  @override
-  String get cookieStatusUpload => '쿠키 업로드';
-
-  @override
-  String get cookieStatusUploading => '업로드 중…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '쿠키 $cookies개 업로드됨 — 18+ 트랙이 활성화되었습니다';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return '서버가 파일을 거부했습니다: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      '이 내보내기는 로그인 세션이 아니므로 18+ 트랙은 여전히 재생되지 않습니다. 연령 인증된 계정으로 YouTube에 로그인한 뒤 다시 내보내세요.';
-
-  @override
-  String get cookieStatusUnreachable => '서버가 응답하지 않았습니다';
 
   @override
   String get errorAccountSetup =>
@@ -1969,4 +2024,57 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => '추천 품질';
+
+  @override
+  String get recommendationQualityOriginalsOnly => '오리지널만';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      '확인된 공식 릴리스만 제공합니다. 검증되지 않은 업로드는 표시되지 않습니다.';
+
+  @override
+  String get recommendationQualityPreferOriginals => '오리지널 우선';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      '공식 녹음을 먼저 사용하고, 오리지널이 없을 때만 제3자 사본을 사용합니다.';
+
+  @override
+  String get recommendationQualityAllVersions => '모든 버전';
+
+  @override
+  String get recommendationQualityAllVersionsHint => '리믹스, 커버 등 다른 버전도 표시합니다.';
+
+  @override
+  String get reportReupload => '재업로드입니다';
+
+  @override
+  String get reuploadReportedNotice =>
+      '재업로드로 표시했습니다. 이 녹음은 더 이상 자동으로 선택되지 않습니다.';
+
+  @override
+  String get reuploadUndo => '표시 취소';
+
+  @override
+  String get reuploadFindOriginal => '오리지널 찾기';
+
+  @override
+  String get reuploadSwitchOriginal => '오리지널로 전환';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return '오리지널 발견: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal => '아직 확인된 오리지널을 찾지 못했습니다. 이 녹음은 제외됩니다.';
+
+  @override
+  String get reuploadSwitched => '오리지널 녹음으로 전환했습니다';
+
+  @override
+  String get reuploadFindingOriginal => '오리지널을 찾는 중…';
 }

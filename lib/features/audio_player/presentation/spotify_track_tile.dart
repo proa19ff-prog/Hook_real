@@ -12,6 +12,7 @@ import '../../library/presentation/library_provider.dart';
 import '../../search/presentation/artist_screen.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
+import 'beat_bars.dart';
 import 'player_state_provider.dart';
 import 'sleep_timer_provider.dart';
 import 'track_downloads_provider.dart';
@@ -143,7 +144,7 @@ class SpotifyTrackTile extends ConsumerWidget {
             padding: effectivePadding,
             decoration: BoxDecoration(
               color: isPlayingTrack
-                  ? colors.primary.withValues(alpha: 0.09)
+                  ? colors.accent.withValues(alpha: 0.10)
                   : selected
                   ? colors.primary.withValues(alpha: 0.14)
                   : Colors.transparent,
@@ -182,17 +183,34 @@ class SpotifyTrackTile extends ConsumerWidget {
                           Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.46),
+                                color: Colors.black.withValues(alpha: 0.58),
                                 borderRadius: BorderRadius.circular(
                                   artworkRadius,
                                 ),
                               ),
                               child: Center(
-                                child: Icon(
-                                  HookIcons.waveform,
-                                  size: compact ? 17 : 20,
-                                  color: colors.primary,
-                                ),
+                                child: ref.watch(isTrackLoadingProvider)
+                                    ? SizedBox.square(
+                                        dimension: compact ? 16 : 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                          semanticsLabel: strings.loading,
+                                        ),
+                                      )
+                                    : MediaQuery.disableAnimationsOf(context)
+                                    ? (ref.watch(isPlayingProvider)
+                                          ? Icon(
+                                              HookIcons.waveform,
+                                              size: compact ? 17 : 20,
+                                              color: Colors.white,
+                                            )
+                                          : const SizedBox.shrink())
+                                    : BeatBars(
+                                        playing: ref.watch(isPlayingProvider),
+                                        color: Colors.white,
+                                        height: compact ? 28 : 34,
+                                      ),
                               ),
                             ),
                           ),
@@ -211,9 +229,7 @@ class SpotifyTrackTile extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isPlayingTrack
-                              ? colors.primary
-                              : colors.textPrimary,
+                          color: colors.textPrimary,
                           fontSize: compact ? HookType.body - 1 : HookType.body,
                           height: 1.2,
                           fontWeight: isPlayingTrack
@@ -541,7 +557,7 @@ Future<void> showSpotifyTrackActions(
                   label: strings.addToPlaylist,
                   onTap: () async {
                     Navigator.of(sheetContext).pop();
-                    await _choosePlaylist(context, ref, theme, track);
+                    await chooseTrackPlaylist(context, ref, theme, track);
                   },
                 ),
                 HookActionItem(
@@ -604,8 +620,10 @@ Future<void> showSpotifyTrackActions(
                 HookActionItem(
                   icon: HookIcons.dice,
                   label: strings.sleepTimer,
-                  onTap: () =>
-                      _showSleepTimerSheet(context, sheetContext, strings),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    showSleepTimerSheet(context, strings);
+                  },
                 ),
                 HookActionItem(
                   icon: HookIcons.thumbDown,
@@ -637,12 +655,10 @@ Future<void> showSpotifyTrackActions(
 
 /// Sleep timer options in a compact modal: presets plus "until the track
 /// ends", with the running countdown shown as the sheet's subtitle.
-void _showSleepTimerSheet(
+void showSleepTimerSheet(
   BuildContext context,
-  BuildContext sheetContext,
   AppLocalizations strings,
 ) {
-  Navigator.of(sheetContext).pop();
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -657,14 +673,16 @@ void _showSleepTimerSheet(
           const Duration(hours: 1),
         ];
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  remaining == null
+                  timer.untilEnd
+                      ? strings.sleepUntilTrackEnd
+                      : remaining == null
                       ? strings.sleepTimer
                       : '${strings.sleepTimer} · '
                           '${remaining.inMinutes}:${(remaining.inSeconds % 60).toString().padLeft(2, '0')}',
@@ -718,7 +736,7 @@ void _showSleepTimerSheet(
   );
 }
 
-Future<void> _choosePlaylist(
+Future<void> chooseTrackPlaylist(
   BuildContext context,
   WidgetRef ref,
   HookTheme theme,

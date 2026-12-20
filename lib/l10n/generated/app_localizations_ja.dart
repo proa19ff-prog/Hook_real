@@ -10,6 +10,69 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get quickPlaylist => 'リストに追加';
+
+  @override
+  String get trackShare => '共有';
+
+  @override
+  String get saveMoment => 'マーク';
+
+  @override
+  String get savedMoments => 'マイマーク';
+
+  @override
+  String get trackAlbum => 'アルバムを開く';
+
+  @override
+  String get trackVersions => '別のバージョン';
+
+  @override
+  String get switchSource => '音源を切り替え';
+
+  @override
+  String get trackDetails => '曲の詳細';
+
+  @override
+  String get hideSong => 'この曲をおすすめしない';
+
+  @override
+  String get restoreSong => '再びおすすめに表示';
+
+  @override
+  String get reportSong => '問題を報告';
+
+  @override
+  String get wrongSong => '違う曲が流れる';
+
+  @override
+  String get poorAudio => '音質が悪い';
+
+  @override
+  String get cannotPlay => '再生できない';
+
+  @override
+  String get shareFrom => '開始位置';
+
+  @override
+  String get audioProvider => '音源';
+
+  @override
+  String get audioFormat => '形式';
+
+  @override
+  String get audioBitrate => 'ビットレート';
+
+  @override
+  String get trackDuration => '長さ';
+
+  @override
+  String get noOtherSource => '一致する音源がありません';
+
+  @override
+  String get audioControls => 'サウンド設定';
+
+  @override
   String get recognizeMusic => '曲を認識';
 
   @override
@@ -131,6 +194,57 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get equalizerLive => '変更は即座に適用され、この端末に保存されます。';
+
+  @override
+  String get equalizerCompare => '比較';
+
+  @override
+  String get equalizerCompareHint => '長押しでオリジナルを試聴';
+
+  @override
+  String get equalizerSpeech => 'スピーチ';
+
+  @override
+  String get equalizerNight => 'ナイト';
+
+  @override
+  String get equalizerCurveHint => 'ドットをドラッグして帯域を調整、ダブルタップでリセット';
+
+  @override
+  String get equalizerOutput => 'ゲインとヘッドルーム';
+
+  @override
+  String equalizerReduction(String db) {
+    return '音量の低下：$db';
+  }
+
+  @override
+  String get equalizerDisabledHint => '処理はオフです — オンにすると設定が反映されます。';
+
+  @override
+  String get equalizerMyPresets => 'マイプリセット';
+
+  @override
+  String get equalizerSavePreset => 'プリセットを保存';
+
+  @override
+  String get equalizerPresetName => 'プリセット名';
+
+  @override
+  String get equalizerPresetNameDuplicate => '同じ名前のプリセットがあります — 保存すると置き換わります。';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return '保存できるプリセットは最大 $count 個です。';
+  }
+
+  @override
+  String get equalizerRenamePreset => '名前を変更';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '「$name」を削除しますか？';
+  }
 
   @override
   String get youtubeAccount => 'YouTube アカウント';
@@ -1260,25 +1374,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceServer => 'サーバー';
 
   @override
-  String get serverResolver => 'リゾルバサーバー';
-
-  @override
-  String get serverResolverCaption =>
-      '完全なオーディオストリームを解決する任意の自前サーバー。アプリは検索語またはトラック ID を送り、サーバーは再生 URL を返します。契約とリファレンス実装は docs/REMOTE_RESOLVER.md にあります。';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => '未設定';
-
-  @override
-  String get serverSave => '保存';
-
-  @override
-  String get serverDisable => '無効にする';
-
-  @override
   String get onboardingWelcomeTitle => 'Hook へようこそ';
 
   @override
@@ -1532,47 +1627,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get playbackSettings => '再生';
-
-  @override
-  String get cookieStatus => 'YouTube Cookie';
-
-  @override
-  String get cookieStatusReady => 'サインイン済み — 18+ の曲を再生できます';
-
-  @override
-  String get cookieStatusVisitor => '未サインイン — 18+ の曲は再生できません';
-
-  @override
-  String get cookieStatusUnknown => 'まだ確認していません';
-
-  @override
-  String get cookieStatusCheck => '確認';
-
-  @override
-  String get cookieStatusChecking => '確認中…';
-
-  @override
-  String get cookieStatusUpload => 'Cookie をアップロード';
-
-  @override
-  String get cookieStatusUploading => 'アップロード中…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return 'Cookie を $cookies 件アップロードしました — 18+ の曲が利用できます';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'サーバーがファイルを拒否しました: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'このエクスポートはサインイン済みのセッションではないため、18+ の曲は再生できません。年齢確認済みのアカウントで YouTube にサインインし、再度エクスポートしてください。';
-
-  @override
-  String get cookieStatusUnreachable => 'サーバーが応答しません';
 
   @override
   String get errorAccountSetup =>
@@ -1973,4 +2027,56 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'おすすめの品質';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'オリジナルのみ';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      '確認済みの公式リリースのみ。未確認のアップロードは表示されません。';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'オリジナルを優先';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      '公式音源を優先し、オリジナルがない場合のみ第三者のコピーを使用します。';
+
+  @override
+  String get recommendationQualityAllVersions => 'すべてのバージョン';
+
+  @override
+  String get recommendationQualityAllVersionsHint => 'リミックス、カバーなどのバージョンも表示します。';
+
+  @override
+  String get reportReupload => 'これは再アップロードです';
+
+  @override
+  String get reuploadReportedNotice => '再アップロードとして記録しました。この音源は自動選択されなくなります。';
+
+  @override
+  String get reuploadUndo => '記録を取り消す';
+
+  @override
+  String get reuploadFindOriginal => 'オリジナルを探す';
+
+  @override
+  String get reuploadSwitchOriginal => 'オリジナルに切り替え';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'オリジナルが見つかりました：$source';
+  }
+
+  @override
+  String get reuploadNoOriginal => '確認済みのオリジナルはまだ見つかりません。この音源は除外されます。';
+
+  @override
+  String get reuploadSwitched => 'オリジナル音源に切り替えました';
+
+  @override
+  String get reuploadFindingOriginal => 'オリジナルを探しています…';
 }

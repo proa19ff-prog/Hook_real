@@ -10,6 +10,69 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get quickPlaylist => 'Danh sách';
+
+  @override
+  String get trackShare => 'Chia sẻ';
+
+  @override
+  String get saveMoment => 'Đánh dấu';
+
+  @override
+  String get savedMoments => 'Dấu trang của tôi';
+
+  @override
+  String get trackAlbum => 'Mở album';
+
+  @override
+  String get trackVersions => 'Phiên bản khác';
+
+  @override
+  String get switchSource => 'Đổi nguồn';
+
+  @override
+  String get trackDetails => 'Thông tin bài hát';
+
+  @override
+  String get hideSong => 'Không đề xuất bài này';
+
+  @override
+  String get restoreSong => 'Đề xuất lại';
+
+  @override
+  String get reportSong => 'Báo lỗi';
+
+  @override
+  String get wrongSong => 'Sai bài hát';
+
+  @override
+  String get poorAudio => 'Âm thanh kém';
+
+  @override
+  String get cannotPlay => 'Không phát được';
+
+  @override
+  String get shareFrom => 'Từ';
+
+  @override
+  String get audioProvider => 'Nguồn';
+
+  @override
+  String get audioFormat => 'Định dạng';
+
+  @override
+  String get audioBitrate => 'Tốc độ bit';
+
+  @override
+  String get trackDuration => 'Thời lượng';
+
+  @override
+  String get noOtherSource => 'Không có bản ghi phù hợp';
+
+  @override
+  String get audioControls => 'Cài đặt âm thanh';
+
+  @override
   String get recognizeMusic => 'Nhận diện bài hát';
 
   @override
@@ -141,6 +204,60 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Thay đổi áp dụng ngay và được lưu trên thiết bị này.';
+
+  @override
+  String get equalizerCompare => 'So sánh';
+
+  @override
+  String get equalizerCompareHint => 'Giữ để nghe bản gốc';
+
+  @override
+  String get equalizerSpeech => 'Giọng nói';
+
+  @override
+  String get equalizerNight => 'Ban đêm';
+
+  @override
+  String get equalizerCurveHint =>
+      'Kéo các điểm để chỉnh dải tần; chạm đúp để đặt lại một dải';
+
+  @override
+  String get equalizerOutput => 'Khuếch đại và dự phòng';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Giảm âm lượng: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'Xử lý đang tắt — cài đặt sẽ áp dụng khi bạn bật nó.';
+
+  @override
+  String get equalizerMyPresets => 'Bộ cài sẵn của tôi';
+
+  @override
+  String get equalizerSavePreset => 'Lưu bộ cài sẵn';
+
+  @override
+  String get equalizerPresetName => 'Tên bộ cài sẵn';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Đã có bộ cài sẵn trùng tên — lưu sẽ thay thế nó.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'Bạn có thể giữ tối đa $count bộ cài sẵn.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Đổi tên';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return 'Xóa “$name”?';
+  }
 
   @override
   String get youtubeAccount => 'Tài khoản YouTube';
@@ -1297,25 +1414,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sourceServer => 'Máy chủ';
 
   @override
-  String get serverResolver => 'Máy chủ phân giải';
-
-  @override
-  String get serverResolverCaption =>
-      'Máy chủ tự vận hành tùy chọn để phân giải luồng âm thanh đầy đủ. Ứng dụng gửi truy vấn tìm kiếm hoặc ID bản nhạc; máy chủ trả về URL phát. Bản cam kết và hiện thực tham khảo nằm trong docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Chưa cấu hình';
-
-  @override
-  String get serverSave => 'Lưu';
-
-  @override
-  String get serverDisable => 'Tắt';
-
-  @override
   String get onboardingWelcomeTitle => 'Chào mừng đến với Hook';
 
   @override
@@ -1574,47 +1672,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Phát lại';
-
-  @override
-  String get cookieStatus => 'Cookie YouTube';
-
-  @override
-  String get cookieStatusReady => 'Đã đăng nhập — phát được bản nhạc 18+';
-
-  @override
-  String get cookieStatusVisitor => 'Chưa đăng nhập — bản nhạc 18+ bị từ chối';
-
-  @override
-  String get cookieStatusUnknown => 'Chưa kiểm tra';
-
-  @override
-  String get cookieStatusCheck => 'Kiểm tra';
-
-  @override
-  String get cookieStatusChecking => 'Đang kiểm tra…';
-
-  @override
-  String get cookieStatusUpload => 'Tải cookie lên';
-
-  @override
-  String get cookieStatusUploading => 'Đang tải lên…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return 'Đã tải lên $cookies cookie — bản nhạc 18+ đã bật';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Máy chủ từ chối tệp: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Tệp này không phải phiên đã đăng nhập, nên bản nhạc 18+ vẫn không phát được. Đăng nhập YouTube bằng tài khoản đã xác minh tuổi rồi xuất lại.';
-
-  @override
-  String get cookieStatusUnreachable => 'Máy chủ không phản hồi';
 
   @override
   String get errorAccountSetup =>
@@ -2023,4 +2080,59 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'Chất lượng gợi ý';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Chỉ bản gốc';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Chỉ các bản phát hành chính thức đã xác minh. Không đề xuất các bản tải lên chưa xác minh.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'Ưu tiên bản gốc';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Bản thu chính thức trước; bản sao của bên thứ ba chỉ khi không có bản gốc.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Tất cả phiên bản';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Cũng hiển thị remix, cover và các phiên bản khác.';
+
+  @override
+  String get reportReupload => 'Đây là bản tải lại';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Đã đánh dấu là bản tải lại. Bản thu này sẽ không được tự động chọn nữa.';
+
+  @override
+  String get reuploadUndo => 'Bỏ đánh dấu';
+
+  @override
+  String get reuploadFindOriginal => 'Tìm bản gốc';
+
+  @override
+  String get reuploadSwitchOriginal => 'Chuyển sang bản gốc';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Đã tìm thấy bản gốc: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Chưa tìm thấy bản gốc đã xác minh. Bản thu này sẽ bị loại.';
+
+  @override
+  String get reuploadSwitched => 'Đã chuyển sang bản thu gốc';
+
+  @override
+  String get reuploadFindingOriginal => 'Đang tìm bản gốc…';
 }

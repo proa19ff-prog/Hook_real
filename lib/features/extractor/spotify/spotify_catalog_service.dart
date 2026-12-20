@@ -79,6 +79,8 @@ class SpotifyCatalogService {
             artworkUrl: highResArt,
             source: TrackSource.spotify,
             artistId: item['artistId']?.toString(),
+            releaseDate: item['releaseDate'] as String?,
+            officialVia: 'catalog',
           ),
         );
       }
@@ -356,6 +358,8 @@ class SpotifyCatalogService {
       artworkUrl: rawArt.replaceAll('100x100bb', '600x600bb'),
       source: TrackSource.spotify,
       artistId: item['artistId']?.toString(),
+      releaseDate: item['releaseDate'] as String?,
+      officialVia: 'catalog',
     );
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -70,6 +71,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
       : const Duration(milliseconds: 33);
 
   late final Ticker _ticker;
+  Timer? _mobileTimer;
   final ValueNotifier<double> _time = ValueNotifier(0);
   Duration _lastFrame = Duration.zero;
   double _accumulatedTime = 0.0;
@@ -91,7 +93,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick);
-    _loadShader();
+    if (widget.theme.styling.shaderMeshEnabled) _loadShader();
     _updatePalette();
   }
 
@@ -118,7 +120,20 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
         TickerMode.valuesOf(context).enabled &&
         !MediaQuery.disableAnimationsOf(context) &&
         widget.theme.styling.shaderMeshEnabled;
-    if (animate && !_ticker.isActive) {
+    if (Platform.isAndroid || Platform.isIOS) {
+      // Skipping work inside a Ticker still schedules a frame on every vsync.
+      // Wake up only when the ambient animation actually needs a new frame.
+      if (animate) {
+        _mobileTimer ??= Timer.periodic(_frameInterval, (timer) {
+          _accumulatedTime +=
+              _frameInterval.inMilliseconds / 1000 * widget.flowSpeed;
+          _time.value = _accumulatedTime;
+        });
+      } else {
+        _mobileTimer?.cancel();
+        _mobileTimer = null;
+      }
+    } else if (animate && !_ticker.isActive) {
       _lastFrame = Duration.zero;
       _ticker.start();
     } else if (!animate && _ticker.isActive) {
@@ -137,6 +152,11 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   @override
   void didUpdateWidget(covariant DynamicShaderBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.theme.styling.shaderMeshEnabled &&
+        !oldWidget.theme.styling.shaderMeshEnabled &&
+        _program == null) {
+      _loadShader();
+    }
     if (oldWidget.artworkUrl != widget.artworkUrl ||
         oldWidget.theme != widget.theme) {
       _updatePalette();
@@ -257,7 +277,9 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _mobileTimer?.cancel();
     _ticker.dispose();
+    _meshPainter?.dispose();
     _time.dispose();
     super.dispose();
   }
@@ -265,7 +287,25 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   @override
   Widget build(BuildContext context) {
     final Widget background;
-    if (_shaderActive) {
+    if (!widget.theme.styling.shaderMeshEnabled &&
+        (Platform.isAndroid || Platform.isIOS)) {
+      // The static phone background needs just one opaque pass per scroll
+      // frame. Blend the ambient colours once, outside the paint loop.
+      final bg = widget.theme.colors.background;
+      background = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(bg, _c1, 0.26)!,
+              Color.lerp(bg, Color.lerp(_c1, _c2, 0.42), 0.46)!,
+              Color.lerp(bg, _c3, 0.22)!,
+            ],
+          ),
+        ),
+      );
+    } else if (_shaderActive) {
       final cached = _meshPainter;
       if (cached == null ||
           cached.program != _program ||
@@ -273,6 +313,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
           cached.c2 != _c2 ||
           cached.c3 != _c3 ||
           cached.c4 != _c4) {
+        cached?.dispose();
         _meshPainter = _MeshShaderPainter(
           program: _program!,
           time: _time,
@@ -434,6 +475,8 @@ class _MeshShaderPainter extends CustomPainter {
   final Color c3;
   final Color c4;
   final ui.FragmentShader _shader;
+  ui.Image? _texture;
+  double? _textureTime;
 
   _MeshShaderPainter({
     required this.program,
@@ -447,6 +490,37 @@ class _MeshShaderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      _drawMesh(canvas, size);
+      return;
+    }
+    // The mesh has only broad colour transitions. Sample it at a small
+    // fixed resolution and reuse that texture across intervening scrolls.
+    const side = 96;
+    const extent = Size.square(96);
+    if (_texture == null || _textureTime != time.value) {
+      final recorder = ui.PictureRecorder();
+      _drawMesh(Canvas(recorder), extent);
+      final picture = recorder.endRecording();
+      _texture?.dispose();
+      _texture = picture.toImageSync(side, side);
+      picture.dispose();
+      _textureTime = time.value;
+    }
+    canvas.drawImageRect(
+      _texture!,
+      Offset.zero & extent,
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+  }
+
+  void dispose() {
+    _texture?.dispose();
+    _shader.dispose();
+  }
+
+  void _drawMesh(Canvas canvas, Size size) {
     _shader.setFloat(0, size.width);
     _shader.setFloat(1, size.height);
     _shader.setFloat(2, time.value);

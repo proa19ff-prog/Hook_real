@@ -6,14 +6,15 @@ import 'player_state_provider.dart';
 
 /// Sleep timer state: null end time means the timer is off.
 class SleepTimerState {
-  const SleepTimerState({this.endAt});
+  const SleepTimerState({this.endAt, this.untilEnd = false});
 
+  final bool untilEnd;
   final DateTime? endAt;
 
-  bool get active => endAt != null && endAt!.isAfter(DateTime.now());
+  bool get active => untilEnd || (endAt != null && endAt!.isAfter(DateTime.now()));
 
   Duration? get remaining =>
-      active ? endAt!.difference(DateTime.now()) : null;
+      active ? endAt?.difference(DateTime.now()) : null;
 }
 
 /// Counts down to an automated, faded-out pause. Session-only: a sleep
@@ -26,24 +27,29 @@ class SleepTimerNotifier extends StateNotifier<SleepTimerState> {
   final Ref _ref;
   late final Timer _ticker;
   bool _firing = false;
+  void Function()? _detach;
 
   void start(Duration duration) {
     if (duration <= Duration.zero) return;
+    _detach?.call();
     _firing = false;
     state = SleepTimerState(endAt: DateTime.now().add(duration));
   }
 
-  /// "Until the track ends": the remaining time of whatever is playing.
+  /// Follow actual completion, including pauses, seeking and speed changes.
   void startUntilTrackEnd() {
+    _detach?.call();
     final service = _ref.read(audioPlayerServiceProvider);
-    final duration = service.rawPlayer.duration;
-    if (duration == null) return;
-    final left =
-        duration - service.rawPlayer.position + const Duration(seconds: 2);
-    start(left <= Duration.zero ? const Duration(seconds: 5) : left);
+    service.sleepAtTrackEnd = cancel;
+    _detach = () {
+      service.sleepAtTrackEnd = null;
+      _detach = null;
+    };
+    state = const SleepTimerState(untilEnd: true);
   }
 
   void cancel() {
+    _detach?.call();
     _firing = false;
     state = const SleepTimerState();
   }
@@ -65,6 +71,7 @@ class SleepTimerNotifier extends StateNotifier<SleepTimerState> {
 
   @override
   void dispose() {
+    _detach?.call();
     _ticker.cancel();
     super.dispose();
   }

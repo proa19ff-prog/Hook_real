@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:hook/features/extractor/models/media_track.dart';
 import 'package:hook/features/extractor/models/resolved_stream.dart';
 import 'package:hook/features/extractor/soundcloud/soundcloud_extractor.dart';
@@ -353,6 +354,187 @@ void main() {
 
       final stream = await resolver.resolveDownloadStream(_scTrack);
       expect(stream?.url, 'https://yt.example/audio.m4a');
+    });
+  });
+
+  test('artist shelf keeps the video and races only matching releases', () async {
+    const song = MediaTrack(
+      id: 'channel',
+      title: 'вклубе',
+      artist: 'тёмный принц',
+      album: 'мрачные треды',
+      duration: Duration.zero,
+      artworkUrl: '',
+      source: TrackSource.youtubeMusic,
+    );
+    final catalog = song.copyWith(
+      id: 'release',
+      duration: const Duration(milliseconds: 99682),
+      source: TrackSource.spotify,
+    );
+    final copy = catalog.copyWith(id: 'original', source: TrackSource.soundcloud);
+    final pending = Completer<ResolvedStream?>();
+    final youtube = FakeMusicSource(
+      TrackSource.youtubeMusic,
+      onResolve: (_) => pending.future,
+    );
+    final sc = FakeSoundCloud(
+      onSearch: (_) => [
+        copy.copyWith(id: 'tour', duration: const Duration(seconds: 111)),
+        copy.copyWith(id: 'edit', title: 'вклубе (slowed)'),
+        copy,
+      ],
+      onResolve: (_) => 'https://sc.example/original',
+    );
+    final resolver = StreamResolver(
+      scExtractor: sc,
+      additionalSources: [youtube],
+      catalogHeadStart: Duration.zero,
+    );
+    addTearDown(resolver.dispose);
+    addTearDown(() => pending.complete(null));
+    for (final other in [
+      catalog.copyWith(artist: 'другой'),
+      catalog.copyWith(album: 'другой'),
+      catalog.copyWith(title: 'вклубе (Remix)'),
+      catalog.copyWith(duration: Duration.zero),
+    ]) {
+      expect(resolver.artistSong(song, [other]), same(song));
+    }
+    final chosen = resolver.artistSong(song, [catalog]);
+    expect(chosen, same(catalog));
+    final result = await resolver.resolveStream(chosen).timeout(
+      const Duration(seconds: 1),
+    );
+    expect(youtube.resolved.single.id, song.id);
+    expect(sc.resolved, ['original']);
+    expect(result?.source, TrackSource.soundcloud);
+  });
+
+  group('Age-restricted YouTube fallback', () {
+    const ageTrack = MediaTrack(
+      id: 'tRAmPLYjbGg',
+      title: 'так похуй',
+      artist: 'madk1d',
+      duration: Duration(seconds: 108),
+      artworkUrl: '',
+      source: TrackSource.youtubeMusic,
+    );
+    const soundCloudCopy = MediaTrack(
+      id: '2301921164',
+      title: 'так похуй',
+      artist: 'madk1d',
+      duration: Duration(seconds: 108),
+      artworkUrl: '',
+      source: TrackSource.soundcloud,
+      playbackCount: 5000,
+    );
+
+    setUp(() {
+      RemoteResolverSource.endpoint = null;
+      RemoteResolverSource.fetchOverride = null;
+      RemoteResolverSource.resetRotation();
+    });
+    tearDown(() {
+      RemoteResolverSource.endpoint = null;
+      RemoteResolverSource.fetchOverride = null;
+      RemoteResolverSource.resetRotation();
+    });
+
+    test('plays the matching SoundCloud upload without waiting for a server',
+        () async {
+      final youtube = FakeMusicSource(
+        TrackSource.youtubeMusic,
+        onResolve: (_) => throw const AgeRestrictedStreamException(
+          'age_restricted',
+          detail: 'This video may be inappropriate for some users.',
+        ),
+      );
+      final sc = FakeSoundCloud(
+        onSearch: (_) => [
+          // A slowed edit matches the title words but is a different recording.
+          soundCloudCopy.copyWith(
+            id: 'slowed',
+            title: 'так похуй (slowed + reverb)',
+            duration: const Duration(seconds: 135),
+          ),
+          // A fan re-upload with a different length is not the release either.
+          soundCloudCopy.copyWith(
+            id: 'fan',
+            artist: 'fan upload',
+            duration: const Duration(seconds: 117),
+          ),
+          soundCloudCopy,
+        ],
+        onResolve: (id) =>
+            id == soundCloudCopy.id ? 'https://sc.example/audio.m3u8' : null,
+      );
+      final resolver = StreamResolver(
+        scExtractor: sc,
+        spotifyCatalog: FakeCatalog(),
+        additionalSources: [youtube],
+      );
+      addTearDown(resolver.dispose);
+
+      final stream = await resolver.resolveStream(ageTrack);
+      expect(stream?.url, 'https://sc.example/audio.m3u8');
+      expect(stream?.source, TrackSource.soundcloud);
+      expect(stream?.duration, const Duration(seconds: 108));
+      expect(sc.resolved, [soundCloudCopy.id]);
+      expect(youtube.resolved, hasLength(1));
+    });
+
+    test('keeps the honest age-gate error when SoundCloud has no match',
+        () async {
+      final youtube = FakeMusicSource(
+        TrackSource.youtubeMusic,
+        onResolve: (_) => throw const AgeRestrictedStreamException(
+          'age_restricted',
+        ),
+      );
+      final sc = FakeSoundCloud(
+        onSearch: (_) => [soundCloudCopy.copyWith(id: 'slowed', title: 'так похуй slowed')],
+        onResolve: (_) => 'https://sc.example/wrong.m3u8',
+      );
+      final resolver = StreamResolver(
+        scExtractor: sc,
+        spotifyCatalog: FakeCatalog(),
+        additionalSources: [youtube],
+      );
+      addTearDown(resolver.dispose);
+
+      await expectLater(
+        resolver.resolveStream(ageTrack),
+        throwsA(isA<AgeRestrictedStreamException>()),
+      );
+      expect(sc.resolved, isEmpty);
+    });
+
+    test('a server age refusal also falls back to the SoundCloud copy',
+        () async {
+      final youtube = FakeMusicSource(
+        TrackSource.youtubeMusic,
+        onResolve: (_) => throw const SocketException('reset'),
+      );
+      RemoteResolverSource.fetchOverride = (uri) async => http.Response(
+        '{"error":"age_restricted","detail":"cookies"}',
+        403,
+        headers: const {'content-type': 'application/json'},
+      );
+      final sc = FakeSoundCloud(
+        onSearch: (_) => [soundCloudCopy],
+        onResolve: (_) => 'https://sc.example/audio.m3u8',
+      );
+      final resolver = StreamResolver(
+        scExtractor: sc,
+        spotifyCatalog: FakeCatalog(),
+        additionalSources: [youtube, RemoteResolverSource()],
+      );
+      addTearDown(resolver.dispose);
+
+      final stream = await resolver.resolveStream(ageTrack);
+      expect(stream?.url, 'https://sc.example/audio.m3u8');
+      expect(stream?.source, TrackSource.soundcloud);
     });
   });
 

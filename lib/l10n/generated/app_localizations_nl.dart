@@ -10,6 +10,69 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get quickPlaylist => 'Afspeellijst';
+
+  @override
+  String get trackShare => 'Delen';
+
+  @override
+  String get saveMoment => 'Markeer';
+
+  @override
+  String get savedMoments => 'Mijn markeringen';
+
+  @override
+  String get trackAlbum => 'Album openen';
+
+  @override
+  String get trackVersions => 'Andere versies';
+
+  @override
+  String get switchSource => 'Bron wijzigen';
+
+  @override
+  String get trackDetails => 'Nummerdetails';
+
+  @override
+  String get hideSong => 'Nummer niet aanbevelen';
+
+  @override
+  String get restoreSong => 'Opnieuw aanbevelen';
+
+  @override
+  String get reportSong => 'Probleem melden';
+
+  @override
+  String get wrongSong => 'Verkeerd nummer';
+
+  @override
+  String get poorAudio => 'Slechte geluidskwaliteit';
+
+  @override
+  String get cannotPlay => 'Speelt niet af';
+
+  @override
+  String get shareFrom => 'Vanaf';
+
+  @override
+  String get audioProvider => 'Bron';
+
+  @override
+  String get audioFormat => 'Formaat';
+
+  @override
+  String get audioBitrate => 'Bitsnelheid';
+
+  @override
+  String get trackDuration => 'Duur';
+
+  @override
+  String get noOtherSource => 'Geen passende opname';
+
+  @override
+  String get audioControls => 'Geluidsinstellingen';
+
+  @override
   String get recognizeMusic => 'Muziek herkennen';
 
   @override
@@ -143,6 +206,60 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Wijzigingen werken direct en worden op dit apparaat opgeslagen.';
+
+  @override
+  String get equalizerCompare => 'Vergelijken';
+
+  @override
+  String get equalizerCompareHint => 'Houd ingedrukt om het origineel te horen';
+
+  @override
+  String get equalizerSpeech => 'Spraak';
+
+  @override
+  String get equalizerNight => 'Nacht';
+
+  @override
+  String get equalizerCurveHint =>
+      'Sleep de punten om de banden af te stellen; dubbeltik zet een band terug';
+
+  @override
+  String get equalizerOutput => 'Versterking en reserve';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Volumeverlaging: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'Verwerking staat uit — instellingen gelden zodra je die inschakelt.';
+
+  @override
+  String get equalizerMyPresets => 'Mijn presets';
+
+  @override
+  String get equalizerSavePreset => 'Preset opslaan';
+
+  @override
+  String get equalizerPresetName => 'Presetnaam';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Er bestaat al een preset met deze naam — opslaan vervangt die.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'Je kunt maximaal $count presets bewaren.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Naam wijzigen';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '“$name” verwijderen?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube-account';
@@ -1307,25 +1424,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sourceServer => 'Server';
 
   @override
-  String get serverResolver => 'Resolver-server';
-
-  @override
-  String get serverResolverCaption =>
-      'Optionele zelfgehoste server die volledige audiostreams oplost. De app stuurt een zoekopdracht of nummer-ID; de server geeft een afspeel-URL terug. Het contract en een referentie-implementatie staan in docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Niet geconfigureerd';
-
-  @override
-  String get serverSave => 'Opslaan';
-
-  @override
-  String get serverDisable => 'Uitschakelen';
-
-  @override
   String get onboardingWelcomeTitle => 'Welkom bij Hook';
 
   @override
@@ -1590,48 +1688,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Weergave';
-
-  @override
-  String get cookieStatus => 'YouTube-cookies';
-
-  @override
-  String get cookieStatusReady => 'Aangemeld — nummers van 18+ kunnen spelen';
-
-  @override
-  String get cookieStatusVisitor =>
-      'Niet aangemeld — nummers van 18+ worden geweigerd';
-
-  @override
-  String get cookieStatusUnknown => 'Nog niet gecontroleerd';
-
-  @override
-  String get cookieStatusCheck => 'Controleren';
-
-  @override
-  String get cookieStatusChecking => 'Controleren…';
-
-  @override
-  String get cookieStatusUpload => 'Cookies uploaden';
-
-  @override
-  String get cookieStatusUploading => 'Uploaden…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '$cookies cookies geüpload — nummers van 18+ zijn vrij';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Server weigerde het bestand: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Deze export is geen aangemelde sessie, dus nummers van 18+ spelen nog steeds niet. Meld je aan bij YouTube met een geverifieerd account en exporteer opnieuw.';
-
-  @override
-  String get cookieStatusUnreachable => 'De server antwoordde niet';
 
   @override
   String get errorAccountSetup =>
@@ -2041,4 +2097,59 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'Kwaliteit van aanbevelingen';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Alleen originelen';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Alleen bevestigde officiële releases. Ongeverifieerde uploads worden niet aangeboden.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'Originelen verkiezen';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Officiële opnames eerst; kopieën van derden alleen als er geen origineel is.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Alle versies';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Toont ook remixes, covers en andere versies.';
+
+  @override
+  String get reportReupload => 'Dit is een reupload';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Gemarkeerd als reupload. Deze opname wordt niet meer automatisch gekozen.';
+
+  @override
+  String get reuploadUndo => 'Markering ongedaan maken';
+
+  @override
+  String get reuploadFindOriginal => 'Origineel zoeken';
+
+  @override
+  String get reuploadSwitchOriginal => 'Overschakelen naar origineel';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Origineel gevonden: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Nog geen bevestigd origineel gevonden. De opname wordt gewoon uitgesloten.';
+
+  @override
+  String get reuploadSwitched => 'Originele opname wordt afgespeeld';
+
+  @override
+  String get reuploadFindingOriginal => 'Origineel zoeken…';
 }

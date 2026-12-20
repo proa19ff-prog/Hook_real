@@ -35,6 +35,9 @@ class _Resolver extends Fake implements StreamResolver {
   final List<MediaTrack> tracks;
 
   @override
+  MediaTrack artistSong(MediaTrack song, Iterable<MediaTrack> releases) => song;
+
+  @override
   Future<List<MediaTrack>> artistTracks(
     String artistName, {
     int limit = 50,

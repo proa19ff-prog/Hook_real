@@ -140,16 +140,16 @@ class HookColors {
 
   /// Foreground for content drawn on [primary]-colored fills. Beige/light
   /// primaries need dark ink — hardcoded white turned unreadable on them.
-  Color get onPrimary =>
-      primary.computeLuminance() > 0.6
-      ? const Color(0xFF141419)
-      : Colors.white;
+  Color get onPrimary => inkOn(primary);
 
   /// Foreground for content drawn on [accent]-colored fills (chips, buttons).
-  Color get onAccent =>
-      accent.computeLuminance() > 0.6
-      ? const Color(0xFF141419)
-      : Colors.white;
+  Color get onAccent => inkOn(accent);
+
+  static Color inkOn(Color fill) {
+    final luminance = fill.computeLuminance();
+    if (luminance >= 0.21) return const Color(0xFF141419);
+    return luminance > 0.18 ? Colors.black : Colors.white;
+  }
 
   /// Errors and destructive actions. Derived from the background's brightness
   /// rather than stored in the palette, so existing theme JSON keeps working

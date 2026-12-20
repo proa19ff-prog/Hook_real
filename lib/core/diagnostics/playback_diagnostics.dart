@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 
 /// Local, opt-in diagnostics. Never log signed URLs, query strings, headers,
 /// cookies, response bodies or the raw exception (which can contain all of them).
@@ -39,6 +40,12 @@ class PlaybackDiagnostics {
   }) {
     final output = sink;
     if (output == null) return;
+    // Even opt-in device builds only need the stage, provider and timing.
+    // Details can contain recording identifiers and server responses.
+    if (kReleaseMode) {
+      url = null;
+      detail = null;
+    }
     final host = url == null ? null : Uri.tryParse(url)?.host;
     output(
       '[HookAudio] ${jsonEncode({'stage': stage, 'source': source, if (detail != null) 'detail': detail, if (host != null && host.isNotEmpty) 'host': host, if (error != null) 'failure': failureLabel(error), if (count != null) 'count': count, if (durationMs != null) 'durationMs': durationMs})}',

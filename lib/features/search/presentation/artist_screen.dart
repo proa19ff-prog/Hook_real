@@ -705,8 +705,12 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     final resolvedTracks = results[0] as List<MediaTrack>;
     final profile = results[1] as InnertubeArtistProfile?;
 
+    final resolver = ref.read(streamResolverProvider);
     final merged = _mergeArtistTracks(
-      profile?.topSongs ?? const [],
+      [
+        for (final song in profile?.topSongs ?? const <MediaTrack>[])
+          resolver.artistSong(song, resolvedTracks),
+      ],
       resolvedTracks,
     );
 

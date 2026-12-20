@@ -10,6 +10,69 @@ class AppLocalizationsUk extends AppLocalizations {
   AppLocalizationsUk([String locale = 'uk']) : super(locale);
 
   @override
+  String get quickPlaylist => 'У плейліст';
+
+  @override
+  String get trackShare => 'Поділитися';
+
+  @override
+  String get saveMoment => 'Момент';
+
+  @override
+  String get savedMoments => 'Мої моменти';
+
+  @override
+  String get trackAlbum => 'Відкрити альбом';
+
+  @override
+  String get trackVersions => 'Інші версії';
+
+  @override
+  String get switchSource => 'Змінити джерело';
+
+  @override
+  String get trackDetails => 'Про трек';
+
+  @override
+  String get hideSong => 'Не радити трек';
+
+  @override
+  String get restoreSong => 'Знову радити';
+
+  @override
+  String get reportSong => 'Повідомити про проблему';
+
+  @override
+  String get wrongSong => 'Грає інший трек';
+
+  @override
+  String get poorAudio => 'Низька якість звуку';
+
+  @override
+  String get cannotPlay => 'Не відтворюється';
+
+  @override
+  String get shareFrom => 'З моменту';
+
+  @override
+  String get audioProvider => 'Джерело';
+
+  @override
+  String get audioFormat => 'Формат';
+
+  @override
+  String get audioBitrate => 'Бітрейт';
+
+  @override
+  String get trackDuration => 'Тривалість';
+
+  @override
+  String get noOtherSource => 'Запис не знайдено';
+
+  @override
+  String get audioControls => 'Налаштування звуку';
+
+  @override
   String get recognizeMusic => 'Розпізнати трек';
 
   @override
@@ -141,6 +204,60 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Зміни застосовуються миттєво та зберігаються на цьому пристрої.';
+
+  @override
+  String get equalizerCompare => 'Порівняти';
+
+  @override
+  String get equalizerCompareHint => 'Утримуй, щоб почути оригінал';
+
+  @override
+  String get equalizerSpeech => 'Мовлення';
+
+  @override
+  String get equalizerNight => 'Ніч';
+
+  @override
+  String get equalizerCurveHint =>
+      'Перетягуй точки, щоб налаштувати смуги; подвійний дотик скидає смугу';
+
+  @override
+  String get equalizerOutput => 'Підсилення та запас';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Зниження гучності: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'Обробку вимкнено — налаштування застосуються після ввімкнення.';
+
+  @override
+  String get equalizerMyPresets => 'Мої пресети';
+
+  @override
+  String get equalizerSavePreset => 'Зберегти пресет';
+
+  @override
+  String get equalizerPresetName => 'Назва пресету';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Пресет із такою назвою вже є — збереження замінить його.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'Можна зберегти до $count пресетів.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Перейменувати';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return 'Видалити «$name»?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube-акаунт';
@@ -1306,25 +1423,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sourceServer => 'Сервер';
 
   @override
-  String get serverResolver => 'Сервер-резолвер';
-
-  @override
-  String get serverResolverCaption =>
-      'Необов\'язковий власний сервер, який знаходить повні аудіопотоки. Програма надсилає пошуковий запит або ID трека; сервер повертає адресу відтворення. Контракт і зразок реалізації — у docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Не налаштовано';
-
-  @override
-  String get serverSave => 'Зберегти';
-
-  @override
-  String get serverDisable => 'Вимкнути';
-
-  @override
   String get onboardingWelcomeTitle => 'Вітаємо в Hook';
 
   @override
@@ -1587,48 +1685,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Відтворення';
-
-  @override
-  String get cookieStatus => 'Куки YouTube';
-
-  @override
-  String get cookieStatusReady => 'Акаунт підключено — треки 18+ доступні';
-
-  @override
-  String get cookieStatusVisitor =>
-      'Акаунт не підключено — треки 18+ недоступні';
-
-  @override
-  String get cookieStatusUnknown => 'Ще не перевірялося';
-
-  @override
-  String get cookieStatusCheck => 'Перевірити';
-
-  @override
-  String get cookieStatusChecking => 'Перевіряємо…';
-
-  @override
-  String get cookieStatusUpload => 'Завантажити куки';
-
-  @override
-  String get cookieStatusUploading => 'Завантажуємо…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return 'Завантажено кук: $cookies — треки 18+ доступні';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Сервер відхилив файл: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Цей експорт — не вхід в акаунт, тому треки 18+ все одно не заграють. Увійдіть у YouTube під акаунтом, що пройшов перевірку віку, і експортуйте ще раз.';
-
-  @override
-  String get cookieStatusUnreachable => 'Сервер не відповів';
 
   @override
   String get errorAccountSetup =>
@@ -2037,4 +2093,60 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'Якість рекомендацій';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Тільки оригінали';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Лише підтверджені офіційні релізи. Неперевірені завантаження не пропонуються.';
+
+  @override
+  String get recommendationQualityPreferOriginals =>
+      'Віддавати перевагу оригіналам';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Спочатку офіційні записи; сторонні копії — лише якщо оригіналу немає.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Усі версії';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Також показувати ремікси, кавери та інші версії.';
+
+  @override
+  String get reportReupload => 'Це перезалив';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Позначено як перезалив. Цей запис більше не вибирається автоматично.';
+
+  @override
+  String get reuploadUndo => 'Скасувати позначку';
+
+  @override
+  String get reuploadFindOriginal => 'Знайти оригінал';
+
+  @override
+  String get reuploadSwitchOriginal => 'Перейти до оригіналу';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Знайдено оригінал: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Підтвердженого оригіналу не знайдено. Запис просто буде виключено.';
+
+  @override
+  String get reuploadSwitched => 'Увімкнено оригінальний запис';
+
+  @override
+  String get reuploadFindingOriginal => 'Шукаю оригінал…';
 }

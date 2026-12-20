@@ -2,17 +2,18 @@
 
 ## Equalizer
 
-Open the fullscreen player's three-dot menu, then **Equalizer**. Start a track first so Android can provide its audio session. Enable sound processing to use:
+Open the fullscreen player's controls menu (speed, pitch and **Equalizer**), or the equalizer shortcut on the volume panel. Start a track first so Android can provide its audio session. On wide screens (900 px and up) the equalizer opens as a centered dialog; on phones it is a draggable sheet. The mixer contains:
 
-- device-native frequency bands, labelled with their actual centre frequencies and gain in dB;
-- Original, Deep bass, Vocals, Rock, Electronic and Soft profiles, plus custom adjustments;
-- optional native BassBoost on devices that implement it;
-- preamp attenuation from -12 to 0 dB;
-- automatic output headroom when boosting bands/bass (enabled by default).
+- an enable switch for sound processing; bands and presets stay editable while it is off, with a note that settings apply once it is turned on;
+- an interactive response curve with one draggable dot per device-native band on a log-frequency, linear-dB grid. Dragging vertically snaps to 0.5 dB, a double tap resets the band to 0 dB, the active dot shows its frequency and gain and exposes an adjustable slider to screen readers;
+- sound profiles: Original, Deep bass, Vocals, Rock, Electronic, Soft, Speech and Night, plus a Custom state as soon as a band is edited. Changing the profile keeps the bass boost amount;
+- **My presets**: save the current curve under a name (up to 12 presets, 24 characters; saving the same name replaces it), long-press a chip to rename or delete it, tap to apply. Curves are stored at the five anchor frequencies in 0.5 dB steps and sanitized on load;
+- **Compare**: press and hold to bypass processing temporarily and hear the original; releasing restores the settings. Bypass is never persisted and is cleared when processing is switched off or the mixer closes;
+- gain and headroom: optional native BassBoost on devices that implement it, preamp from -12 to 0 dB, automatic output headroom (enabled by default) and a live “Volume reduction” readout.
 
-Controls are saved on the device and reapplied when the player audio session changes, including when switching to a downloaded file. The effect plugin lives with the Flutter audio engine, not the Activity, so backgrounding the player does not release its effects. They affect only Hook's audio session, not all phone audio. Android's actual Equalizer uses 100 millibels per dB. BassBoost's 0–100% control represents native strength, not a measured dB gain.
+Controls are saved on the device (`hook_equalizer_v1`, plus `hook_app_volume` for the player volume) and reapplied when the player audio session changes, including when switching to a downloaded file. The effect plugin lives with the Flutter audio engine, not the Activity, so backgrounding the player does not release its effects. They affect only Hook's audio session, not all phone audio. Android's actual Equalizer uses 100 millibels per dB; the Dart channel sends plain dB and the native side converts. BassBoost's 0–100% control represents native strength, not a measured dB gain.
 
-Automatic headroom reduces player output; it is **not** a hard limiter or a guarantee against distortion. Avoid extreme boosts and excessive listening volume. Other platforms show an unsupported message instead of pretending to process sound. Devices that reject audio effect control can continue playback without effects and offer a reconnect action.
+Automatic headroom reduces player output only for positive boosts (band gains and bass boost); attenuating bands never raises the level. It combines with the preamp to set the applied attenuation. Headroom is **not** a hard limiter or a guarantee against distortion. Avoid extreme boosts and excessive listening volume. Other platforms show an unsupported message instead of pretending to process sound. Devices that reject audio effect control can continue playback without effects and offer a reconnect action.
 
 ## Download fallback
 

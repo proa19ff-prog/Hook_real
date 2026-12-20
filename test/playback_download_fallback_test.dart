@@ -210,6 +210,34 @@ void main() {
     expect(service.currentTrack, same(original));
   });
 
+  test('a catalog entry with no matched recording fails once without a second match pass', () async {
+    resolver.noNativeStream = true;
+    const catalogTrack = MediaTrack(
+      id: 'sp_6815845944',
+      title: 'Honey Bunny (Numb)',
+      artist: '9mice',
+      duration: Duration(seconds: 158),
+      artworkUrl: '',
+      source: TrackSource.spotify,
+      officialVia: 'catalog',
+    );
+    final errors = <AudioPlaybackError?>[];
+    final subscription = service.errorStream.listen(errors.add);
+
+    await service.playTrack(catalogTrack);
+    await Future<void>.delayed(Duration.zero);
+
+    // resolveDownloadStream would repeat the same catalog match that just
+    // came back empty, so it must not run as a "download fallback".
+    expect(resolver.resolutions, 1);
+    expect(resolver.downloadResolutions, 0);
+    final reported = errors.whereType<AudioPlaybackError>().single;
+    expect(reported.track, same(catalogTrack));
+    expect(reported.kind, AudioPlaybackErrorKind.catalogUnavailable);
+    expect(service.currentTrack, isNull);
+    await subscription.cancel();
+  });
+
   test('runtime stream error recovers at the same timestamp without resetting lyrics identity', () async {
     player.failRemote = false;
     await service.setQueue([original]);

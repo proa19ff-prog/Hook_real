@@ -8,12 +8,14 @@ import 'package:hook/core/storage/audio_cache_manager.dart';
 import 'package:hook/core/storage/local_storage_service.dart';
 import 'package:hook/core/ui/hook_icons.dart';
 import 'package:hook/core/ui/hook_tokens.dart';
+import 'package:hook/features/artwork/artwork_service.dart';
 import 'package:hook/features/audio_player/data/audio_player_service.dart';
 import 'package:hook/features/audio_player/presentation/player_state_provider.dart';
 import 'package:hook/features/extractor/models/media_track.dart';
 import 'package:hook/features/extractor/sources/youtube_innertube.dart';
 import 'package:hook/features/extractor/stream_resolver.dart';
 import 'package:hook/features/home/presentation/home_screen.dart';
+import 'package:hook/features/home/presentation/wave_card.dart';
 import 'package:hook/features/library/presentation/library_provider.dart';
 import 'package:hook/features/recommendations/recommendation_service.dart';
 import 'package:hook/features/search/presentation/artist_portrait.dart';
@@ -52,7 +54,25 @@ class _TestAudioPlayerService extends AudioPlayerService {
   }
 }
 
+class _NoCoverLookup extends ArtworkService {
+  @override
+  Future<String?> resolve({
+    required String artist,
+    required String title,
+    Duration? duration,
+  }) async => null;
+}
+
 class _IdleAudioService extends Fake implements AudioPlayerService {
+  MediaTrack? startedWave;
+  int toggles = 0;
+
+  @override
+  Future<void> startWave(MediaTrack seed) async => startedWave = seed;
+
+  @override
+  Future<void> togglePlayPause() async => toggles++;
+
   @override
   bool get waveActive => false;
 
@@ -110,13 +130,14 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester,
     Widget screen, {
+    AudioPlayerService? service,
     List<Override> overrides = const [],
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          audioPlayerServiceProvider.overrideWithValue(_IdleAudioService()),
+          audioPlayerServiceProvider.overrideWithValue(service ?? _IdleAudioService()),
           audioCacheManagerProvider.overrideWithValue(_EmptyCache()),
           currentTrackProvider.overrideWithValue(null),
           streamResolverProvider.overrideWithValue(resolver),
@@ -194,6 +215,62 @@ void main() {
   });
 
   group('HomeScreen Random Button UI', () {
+    setUp(() => ArtworkService.instance = _NoCoverLookup());
+    tearDown(ArtworkService.resetInstance);
+
+    testWidgets('the record starts the seed and an active wave toggles in place', (tester) async {
+      final service = _IdleAudioService();
+      final seed = _track('wave', artist: 'VILLIAN');
+      final active = StateProvider<bool>((_) => false);
+      final loading = StateProvider<bool>((_) => false);
+      final card = WaveCard(theme: theme, seed: seed, onOpenSearch: () {});
+      await pumpScreen(tester, Scaffold(body: card), service: service, overrides: [
+        waveActiveProvider.overrideWith((ref) => ref.watch(active)),
+        isPlayingProvider.overrideWith((ref) => ref.watch(active)),
+        isTrackLoadingProvider.overrideWith((ref) => ref.watch(loading)),
+      ]);
+      final scope = ProviderScope.containerOf(tester.element(find.byType(WaveCard)));
+      final button = find.byKey(const ValueKey('home-wave-button'));
+      expect(find.text('В стиле VILLIAN'), findsOneWidget);
+      await tester.tapAt(tester.getTopRight(button) + const Offset(-60, 60));
+      await tester.pump();
+      expect(service.startedWave, seed);
+      scope.read(active.notifier).state = true;
+      scope.read(loading.notifier).state = true;
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(button);
+      expect(service.toggles, 0);
+      scope.read(loading.notifier).state = false;
+      await tester.pump();
+      expect(find.byIcon(HookIcons.pause), findsOneWidget);
+      // Playback must not keep scheduling frames when the card is stationary.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.tap(button);
+      expect(service.toggles, 1);
+    });
+
+    testWidgets('wave fits small phones, long artists and large text', (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final scale in [1.0, 2.0]) {
+        await pumpScreen(tester, MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale), disableAnimations: true),
+          child: Scaffold(body: WaveCard(
+            theme: theme,
+            seed: _track('1', artist: 'Длинное имя исполнителя ' * 6),
+            onOpenSearch: () {},
+          )),
+        ));
+        expect(find.text('Ваша волна'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('home screen displays shuffle random button next to search', (
       tester,
     ) async {

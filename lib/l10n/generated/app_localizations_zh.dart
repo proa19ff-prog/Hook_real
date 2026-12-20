@@ -10,6 +10,69 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get quickPlaylist => '加入歌单';
+
+  @override
+  String get trackShare => '分享';
+
+  @override
+  String get saveMoment => '标记';
+
+  @override
+  String get savedMoments => '我的标记';
+
+  @override
+  String get trackAlbum => '打开专辑';
+
+  @override
+  String get trackVersions => '其他版本';
+
+  @override
+  String get switchSource => '切换音源';
+
+  @override
+  String get trackDetails => '歌曲详情';
+
+  @override
+  String get hideSong => '不再推荐此歌曲';
+
+  @override
+  String get restoreSong => '恢复推荐';
+
+  @override
+  String get reportSong => '反馈问题';
+
+  @override
+  String get wrongSong => '播放了其他歌曲';
+
+  @override
+  String get poorAudio => '音质差';
+
+  @override
+  String get cannotPlay => '无法播放';
+
+  @override
+  String get shareFrom => '从此处开始';
+
+  @override
+  String get audioProvider => '音源';
+
+  @override
+  String get audioFormat => '格式';
+
+  @override
+  String get audioBitrate => '比特率';
+
+  @override
+  String get trackDuration => '时长';
+
+  @override
+  String get noOtherSource => '没有匹配的录音';
+
+  @override
+  String get audioControls => '音效设置';
+
+  @override
   String get recognizeMusic => '识别歌曲';
 
   @override
@@ -130,6 +193,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get equalizerLive => '更改立即生效并保存在此设备上。';
+
+  @override
+  String get equalizerCompare => '对比';
+
+  @override
+  String get equalizerCompareHint => '按住以试听原声';
+
+  @override
+  String get equalizerSpeech => '语音';
+
+  @override
+  String get equalizerNight => '夜间';
+
+  @override
+  String get equalizerCurveHint => '拖动圆点调整频段；双击圆点重置该频段';
+
+  @override
+  String get equalizerOutput => '增益与余量';
+
+  @override
+  String equalizerReduction(String db) {
+    return '音量衰减：$db';
+  }
+
+  @override
+  String get equalizerDisabledHint => '处理已关闭——开启后设置才会生效。';
+
+  @override
+  String get equalizerMyPresets => '我的预设';
+
+  @override
+  String get equalizerSavePreset => '保存预设';
+
+  @override
+  String get equalizerPresetName => '预设名称';
+
+  @override
+  String get equalizerPresetNameDuplicate => '已有同名预设——保存将覆盖它。';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return '最多可保存 $count 个预设。';
+  }
+
+  @override
+  String get equalizerRenamePreset => '重命名';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '删除“$name”？';
+  }
 
   @override
   String get youtubeAccount => 'YouTube 账号';
@@ -1237,25 +1351,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceServer => '服务器';
 
   @override
-  String get serverResolver => '解析服务器';
-
-  @override
-  String get serverResolverCaption =>
-      '可选的自托管服务器，用于解析完整音频流。应用发送搜索词或曲目 ID；服务器返回播放地址。契约与参考实现在 docs/REMOTE_RESOLVER.md。';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => '未配置';
-
-  @override
-  String get serverSave => '保存';
-
-  @override
-  String get serverDisable => '停用';
-
-  @override
   String get onboardingWelcomeTitle => '欢迎来到 Hook';
 
   @override
@@ -1504,47 +1599,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playbackSettings => '播放';
-
-  @override
-  String get cookieStatus => 'YouTube Cookie';
-
-  @override
-  String get cookieStatusReady => '已登录 — 可播放 18+ 曲目';
-
-  @override
-  String get cookieStatusVisitor => '未登录 — 18+ 曲目会被拒绝';
-
-  @override
-  String get cookieStatusUnknown => '尚未检查';
-
-  @override
-  String get cookieStatusCheck => '检查';
-
-  @override
-  String get cookieStatusChecking => '检查中…';
-
-  @override
-  String get cookieStatusUpload => '上传 Cookie';
-
-  @override
-  String get cookieStatusUploading => '上传中…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '已上传 $cookies 个 Cookie — 18+ 曲目已启用';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return '服务器拒绝了该文件：$reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      '该导出不是已登录会话，18+ 曲目仍然无法播放。请用已完成年龄验证的账号登录 YouTube 后重新导出。';
-
-  @override
-  String get cookieStatusUnreachable => '服务器没有响应';
 
   @override
   String get errorAccountSetup =>
@@ -1944,4 +1998,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => '推荐质量';
+
+  @override
+  String get recommendationQualityOriginalsOnly => '仅原版';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      '仅提供已确认的官方发行。不提供未经验证的上传。';
+
+  @override
+  String get recommendationQualityPreferOriginals => '优先原版';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      '优先使用官方录音；仅在没有原版时使用第三方副本。';
+
+  @override
+  String get recommendationQualityAllVersions => '所有版本';
+
+  @override
+  String get recommendationQualityAllVersionsHint => '同时显示混音、翻唱和其他版本。';
+
+  @override
+  String get reportReupload => '这是重上传';
+
+  @override
+  String get reuploadReportedNotice => '已标记为重上传。此录音将不再被自动选中。';
+
+  @override
+  String get reuploadUndo => '撤销标记';
+
+  @override
+  String get reuploadFindOriginal => '查找原版';
+
+  @override
+  String get reuploadSwitchOriginal => '切换到原版';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return '找到原版：$source';
+  }
+
+  @override
+  String get reuploadNoOriginal => '暂未找到已确认的原版。该录音将被排除。';
+
+  @override
+  String get reuploadSwitched => '已切换到原版录音';
+
+  @override
+  String get reuploadFindingOriginal => '正在查找原版…';
 }

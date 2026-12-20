@@ -53,6 +53,16 @@ class AudiusSource implements MusicSource {
       return null;
     }
     final artwork = item['artwork'];
+    final verified = user is Map && user['is_verified'] == true;
+    final userId = user is Map ? user['id']?.toString() : null;
+    String? text(Object? raw) {
+      if (raw is! String) return null;
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final isrc = text(item['isrc']);
+    final releaseDate = text(item['release_date']);
     return MediaTrack(
       id: id,
       title: title,
@@ -62,6 +72,14 @@ class AudiusSource implements MusicSource {
           ? (artwork['480x480'] ?? artwork['150x150'] ?? '').toString()
           : '',
       source: TrackSource.audius,
+      artistId: verified && userId != null && userId.isNotEmpty
+          ? 'audius_$userId'
+          : null,
+      isrc: isrc,
+      releaseDate: releaseDate,
+      // Audius marks label/artist-run accounts with is_verified; anyone can
+      // upload otherwise, so unverified accounts stay unclassified.
+      officialVia: verified ? 'audius' : null,
     );
   }
 

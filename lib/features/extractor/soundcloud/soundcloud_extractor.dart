@@ -63,6 +63,12 @@ class SoundCloudExtractor {
         !(full > 45000 && duration > 0 && duration <= 35000);
   }
 
+  static String? _nonEmptyText(Object? raw) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   String get clientId => _clientId;
 
   void updateClientId(String newClientId) {
@@ -70,17 +76,71 @@ class SoundCloudExtractor {
   }
 
   /// Concurrent searches share a refresh instead of retrying with the stale ID.
+  /// Returns null when no fresh ID could be obtained.
   Future<String?> refreshClientId() => _refreshingKey ??= _refreshClientId()
       .whenComplete(() => _refreshingKey = null);
 
+  static const _mobileUserAgent =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
+  static final _mobileClientIdPattern = RegExp(
+    r'clientId"\s*:\s*"([a-zA-Z0-9]{32})"',
+  );
+  static final _scriptClientIdPattern = RegExp(
+    r'client_id[=:][\s"]*([a-zA-Z0-9]{32})',
+  );
+
   Future<String?> _refreshClientId() async {
+    // Desktop soundcloud.com gets its TLS handshake reset on many carrier
+    // networks, while the mobile site loads and embeds its live client id in
+    // the Next.js runtimeConfig. Try that first; the desktop script scrape
+    // stays as a fallback for networks where only the main site loads.
+    final fromMobile = await _refreshFromMobileSite();
+    if (fromMobile != null) return fromMobile;
+    final fromScripts = await _refreshFromDesktopScripts();
+    if (fromScripts != null) return fromScripts;
+    // Null (never the stale id): callers cool SoundCloud down instead of
+    // retrying a refused request on every search.
+    return null;
+  }
+
+  String? _adoptClientId(RegExp pattern, String body) {
+    final match = pattern.firstMatch(body);
+    final discovered = match?.group(1);
+    if (discovered == null || discovered.isEmpty) return null;
+    _clientId = discovered;
+    return discovered;
+  }
+
+  Future<String?> _refreshFromMobileSite() async {
+    try {
+      final res = await _dio
+          .get<String>(
+            'https://m.soundcloud.com/',
+            options: Options(
+              responseType: ResponseType.plain,
+              headers: {
+                'User-Agent': _mobileUserAgent,
+                'Accept': 'text/html,application/xhtml+xml',
+              },
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      return _adoptClientId(_mobileClientIdPattern, res.data ?? '');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> _refreshFromDesktopScripts() async {
     try {
       final res = await _dio
           .get<String>(
             'https://soundcloud.com',
             options: Options(
+              responseType: ResponseType.plain,
               headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                'User-Agent': ApiConstants.streamUserAgent,
               },
             ),
           )
@@ -103,20 +163,17 @@ class SoundCloudExtractor {
               )
               .timeout(const Duration(seconds: 6));
 
-          final sBody = sRes.data ?? '';
-          final cidRegex = RegExp(r'client_id[=:][\s"]*([a-zA-Z0-9]{32})');
-          final match = cidRegex.firstMatch(sBody);
-          if (match != null) {
-            final discoveredId = match.group(1)!;
-            _clientId = discoveredId;
-            return discoveredId;
-          }
+          final discovered = _adoptClientId(
+            _scriptClientIdPattern,
+            sRes.data ?? '',
+          );
+          if (discovered != null) return discovered;
         } catch (_) {}
       }
     } catch (_) {
-      // Keep existing client ID on failure; a refresh is not guaranteed.
+      // Both hosts unreachable: no refresh is possible right now.
     }
-    return _clientId;
+    return null;
   }
 
   /// Searches tracks on SoundCloud API v2
@@ -195,11 +252,22 @@ class SoundCloudExtractor {
         // The permalink lets the server-side downloader (yt-dlp) reach this
         // exact upload — the numeric API id is meaningless to it.
         final permalink = item['permalink_url'] as String? ?? '';
+        final verified = user?['verified'] == true;
+        final publisherMeta = item['publisher_metadata'];
+        final publisherMap = publisherMeta is Map ? publisherMeta : null;
+        final albumTitle = publisherMap?['album_title']?.toString().trim();
+        final releaseDate = _nonEmptyText(publisherMap?['release_date']) ??
+            _nonEmptyText(item['display_date']) ??
+            _nonEmptyText(item['created_at']);
+        final userId = user?['id']?.toString();
         tracks.add(
           MediaTrack(
             id: id,
             title: title,
             artist: artist,
+            album: (albumTitle != null && albumTitle.isNotEmpty)
+                ? albumTitle
+                : null,
             duration: Duration(
               milliseconds: fullDurationMs > 0 ? fullDurationMs : durationMs,
             ),
@@ -210,19 +278,31 @@ class SoundCloudExtractor {
                 ? permalink
                 : null,
             playbackCount: _playCounts[id] ?? 0,
+            artistId: verified && userId != null && userId.isNotEmpty
+                ? 'sc_$userId'
+                : null,
+            isrc: _nonEmptyText(publisherMap?['isrc']),
+            releaseDate: releaseDate,
+            officialVia: verified ? 'soundcloud' : null,
           ),
         );
       }
 
       return tracks;
     } on DioException catch (dioErr) {
-      if (!isRetry && dioErr.response?.statusCode == 401) {
-        final newKey = await refreshClientId();
-        if (newKey != null && newKey.isNotEmpty) {
-          return searchTracks(query, limit: limit, isRetry: true);
+      if (dioErr.response?.statusCode == 401) {
+        if (!isRetry) {
+          final newKey = await refreshClientId();
+          if (newKey != null && newKey.isNotEmpty) {
+            return searchTracks(query, limit: limit, isRetry: true);
+          }
         }
+        // A refused client ID that cannot be refreshed will not start working
+        // on the next query: back off instead of paying the timeout each time.
+        _blockForCooldown();
+      } else if (dioErr.response == null) {
+        _blockForCooldown();
       }
-      if (dioErr.response == null) _blockForCooldown();
       PlaybackDiagnostics.record(
         'soundcloud.search.failed',
         source: TrackSource.soundcloud.name,
@@ -282,6 +362,15 @@ class SoundCloudExtractor {
             '';
         artwork = artwork.replaceAll('-large.', '-t500x500.');
         _playCounts[id] = (item['playback_count'] as num?)?.toInt() ?? 0;
+        final verified = user?['verified'] == true;
+        final publisherMap = item['publisher_metadata'] is Map
+            ? item['publisher_metadata'] as Map
+            : null;
+        final albumTitle = publisherMap?['album_title']?.toString().trim();
+        final releaseDate = _nonEmptyText(publisherMap?['release_date']) ??
+            _nonEmptyText(item['display_date']) ??
+            _nonEmptyText(item['created_at']);
+        final userId = user?['id']?.toString();
         final media = item['media'];
         if (media is Map &&
             (media['transcodings'] as List?)?.isNotEmpty == true) {
@@ -300,22 +389,35 @@ class SoundCloudExtractor {
             id: id,
             title: title,
             artist: artist,
+            album: (albumTitle != null && albumTitle.isNotEmpty)
+                ? albumTitle
+                : null,
             duration: Duration(milliseconds: duration),
             artworkUrl: artwork,
             source: TrackSource.soundcloud,
             playbackCount: _playCounts[id] ?? 0,
+            artistId: verified && userId != null && userId.isNotEmpty
+                ? 'sc_$userId'
+                : null,
+            isrc: _nonEmptyText(publisherMap?['isrc']),
+            releaseDate: releaseDate,
+            officialVia: verified ? 'soundcloud' : null,
           ),
         );
       }
       return tracks;
     } on DioException catch (error) {
-      if (!isRetry && error.response?.statusCode == 401) {
-        final key = await refreshClientId();
-        if (key != null && key.isNotEmpty) {
-          return relatedTracks(trackId, limit: limit, isRetry: true);
+      if (error.response?.statusCode == 401) {
+        if (!isRetry) {
+          final key = await refreshClientId();
+          if (key != null && key.isNotEmpty) {
+            return relatedTracks(trackId, limit: limit, isRetry: true);
+          }
         }
+        _blockForCooldown();
+      } else if (error.response == null) {
+        _blockForCooldown();
       }
-      if (error.response == null) _blockForCooldown();
       return const [];
     } catch (_) {
       _blockForCooldown();
@@ -370,17 +472,21 @@ class SoundCloudExtractor {
         fullFileOnly: fullFileOnly,
       );
     } on DioException catch (dioErr) {
-      if (!isRetry && dioErr.response?.statusCode == 401) {
-        final newKey = await refreshClientId();
-        if (newKey != null && newKey.isNotEmpty) {
-          return resolveAudioStream(
-            trackId,
-            isRetry: true,
-            fullFileOnly: fullFileOnly,
-          );
+      if (dioErr.response?.statusCode == 401) {
+        if (!isRetry) {
+          final newKey = await refreshClientId();
+          if (newKey != null && newKey.isNotEmpty) {
+            return resolveAudioStream(
+              trackId,
+              isRetry: true,
+              fullFileOnly: fullFileOnly,
+            );
+          }
         }
+        _blockForCooldown();
+      } else if (dioErr.response == null) {
+        _blockForCooldown();
       }
-      if (dioErr.response == null) _blockForCooldown();
       Error.throwWithStackTrace(
         StateError('SoundCloud stream resolve failed for $trackId: $dioErr'),
         StackTrace.current,

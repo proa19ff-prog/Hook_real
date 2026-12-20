@@ -44,9 +44,10 @@ class ArtistPortrait extends StatelessWidget {
     );
     Widget image(String src) => Image.network(
       src,
+      cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
       fit: BoxFit.cover,
       alignment: const Alignment(0, -0.15),
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.low,
       errorBuilder: (_, __, ___) =>
           src != original ? image(original) : fallback,
       frameBuilder: (_, child, frame, __) => frame == null ? fallback : child,

@@ -1,5 +1,26 @@
 {
   "@@locale": "en",
+  "quickPlaylist": "Playlist",
+  "trackShare": "Share",
+  "saveMoment": "Bookmark",
+  "savedMoments": "My bookmarks",
+  "trackAlbum": "Open album",
+  "trackVersions": "Other versions",
+  "switchSource": "Switch source",
+  "trackDetails": "Track details",
+  "hideSong": "Don’t recommend this track",
+  "restoreSong": "Recommend again",
+  "reportSong": "Report a problem",
+  "wrongSong": "Wrong track",
+  "poorAudio": "Poor audio quality",
+  "cannotPlay": "Doesn’t play",
+  "shareFrom": "From",
+  "audioProvider": "Source",
+  "audioFormat": "Format",
+  "audioBitrate": "Bitrate",
+  "trackDuration": "Duration",
+  "noOtherSource": "No matching recording",
+  "audioControls": "Sound settings",
   "recognizeMusic": "Identify music",
   "recognitionHint": "Tap the microphone. Hook listens for 11 seconds, sends only a fingerprint to Shazam and plays the song from the matched position.",
   "recognitionSilent": "Almost no sound. Check your microphone and move closer to the music.",
@@ -40,6 +61,42 @@
   "equalizerFailed": "This device could not enable audio effects. Music can still play without them.",
   "equalizerRetry": "Reconnect effects",
   "equalizerLive": "Changes apply immediately and are saved on this device.",
+  "equalizerCompare": "Compare",
+  "equalizerCompareHint": "Hold to hear the original",
+  "equalizerSpeech": "Speech",
+  "equalizerNight": "Night",
+  "equalizerCurveHint": "Drag the dots to adjust the bands; double-tap a dot to reset it",
+  "equalizerOutput": "Gain and headroom",
+  "equalizerReduction": "Volume reduction: {db}",
+  "@equalizerReduction": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "equalizerDisabledHint": "Processing is off — settings apply once you turn it on.",
+  "equalizerMyPresets": "My presets",
+  "equalizerSavePreset": "Save preset",
+  "equalizerPresetName": "Preset name",
+  "equalizerPresetNameDuplicate": "A preset with this name already exists — saving replaces it.",
+  "equalizerPresetLimit": "You can keep up to {count} presets.",
+  "@equalizerPresetLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "equalizerRenamePreset": "Rename",
+  "equalizerDeletePresetQuestion": "Delete “{name}”?",
+  "@equalizerDeletePresetQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "youtubeAccount": "YouTube account",
   "youtubeAccountReadOnly": "Read-only playlist access. Signing in does not guarantee audio availability.",
   "youtubeAccountCompatibility": "Compatibility and privacy",
@@ -577,12 +634,6 @@
   "sourceYouTube": "YouTube",
   "sourceAudius": "Audius",
   "sourceServer": "Server",
-  "serverResolver": "Resolver server",
-  "serverResolverCaption": "Optional self-hosted server that resolves full audio streams. The app sends a search query or track ID; the server returns a playback URL. The contract and a reference implementation live in docs/REMOTE_RESOLVER.md.",
-  "serverResolverHint": "https://hook-resolver.example.com",
-  "serverResolverDisabled": "Not configured",
-  "serverSave": "Save",
-  "serverDisable": "Disable",
   "onboardingWelcomeTitle": "Welcome to Hook",
   "onboardingWelcomeCaption": "Music, lyrics and your own visual style. Pick a language to begin — you can change it later in settings.",
   "onboardingSkip": "Skip",
@@ -758,64 +809,6 @@
   "@playbackSettings": {
     "description": "Settings section heading for the playback and feedback switches."
   },
-  "cookieStatus": "YouTube cookies",
-  "@cookieStatus": {
-    "description": "Settings row showing the resolver server cookie state."
-  },
-  "cookieStatusReady": "Signed in — age-restricted (18+) tracks can play",
-  "@cookieStatusReady": {
-    "description": "Cookie row state when the server can play age-restricted tracks."
-  },
-  "cookieStatusVisitor": "Not signed in — age-restricted (18+) tracks are refused",
-  "@cookieStatusVisitor": {
-    "description": "Cookie row state when the server jar is a visitor-only jar."
-  },
-  "cookieStatusUnknown": "Not checked yet",
-  "@cookieStatusUnknown": {
-    "description": "Cookie row state before the live check has run."
-  },
-  "cookieStatusCheck": "Check",
-  "@cookieStatusCheck": {
-    "description": "Button that runs the live cookie check."
-  },
-  "cookieStatusChecking": "Checking…",
-  "@cookieStatusChecking": {
-    "description": "Label while the live cookie check runs."
-  },
-  "cookieStatusUpload": "Upload cookies",
-  "@cookieStatusUpload": {
-    "description": "Button that sends a cookies.txt export to the resolver server."
-  },
-  "cookieStatusUploading": "Uploading…",
-  "@cookieStatusUploading": {
-    "description": "Label while the cookie export is being sent to the server."
-  },
-  "cookieUploadAccepted": "Uploaded {cookies} cookies — age-restricted tracks are enabled",
-  "@cookieUploadAccepted": {
-    "description": "Confirmation after a cookie export unlocked age-restricted tracks.",
-    "placeholders": {
-      "cookies": {
-        "type": "int"
-      }
-    }
-  },
-  "cookieUploadRejected": "Server rejected the file: {reason}",
-  "@cookieUploadRejected": {
-    "description": "Shown when the server refused the uploaded cookie file; the reason is the server message.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "cookieUploadApology": "The export is not a signed-in session, so 18+ tracks still will not play. Sign in to YouTube on an age-verified account and export again.",
-  "@cookieUploadApology": {
-    "description": "Explains that an upload succeeded but the export was made while signed out."
-  },
-  "cookieStatusUnreachable": "Resolver server did not answer",
-  "@cookieStatusUnreachable": {
-    "description": "Shown when the cookie check could not reach the resolver at all."
-  },
   "errorAccountSetup": "Accounts are not enabled on the server. In Supabase, turn off Authentication → Sign In / Providers → Email → «Confirm email», then try again.",
   "errorRateLimited": "Too many attempts. Wait a minute and try again.",
   "syllableSyncUpper": "SYLLABLE-BY-SYLLABLE SYNC",
@@ -977,5 +970,22 @@
   "addedToPlaylist": "Added to playlist",
   "compactLists": "Compact lists",
   "compactListsDescription": "Denser track rows — more songs fit on screen",
-  "libraryNoMatches": "Nothing matches your search"
+  "libraryNoMatches": "Nothing matches your search",
+  "recommendationQuality": "Recommendation quality",
+  "recommendationQualityOriginalsOnly": "Originals only",
+  "recommendationQualityOriginalsOnlyHint": "Only confirmed official releases. Unverified uploads are not offered.",
+  "recommendationQualityPreferOriginals": "Prefer originals",
+  "recommendationQualityPreferOriginalsHint": "Official recordings come first; third-party copies only when there is no original.",
+  "recommendationQualityAllVersions": "All versions",
+  "recommendationQualityAllVersionsHint": "Also shows remixes, covers and other versions.",
+  "reportReupload": "This is a reupload",
+  "reuploadReportedNotice": "Marked as a reupload. This recording won’t be chosen automatically.",
+  "reuploadUndo": "Undo mark",
+  "reuploadFindOriginal": "Find the original",
+  "reuploadSwitchOriginal": "Switch to original",
+  "reuploadOriginalFound": "Original found: {source}",
+  "reuploadNoOriginal": "No confirmed original found yet. This recording will simply be excluded.",
+  "reuploadSwitched": "Switched to the original recording",
+  "reuploadFindingOriginal": "Looking for the original…",
+  "@reuploadOriginalFound": {"placeholders":{"source":{"type":"String"}}}
 }

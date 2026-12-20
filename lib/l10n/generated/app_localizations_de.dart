@@ -10,6 +10,69 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get quickPlaylist => 'Playlist';
+
+  @override
+  String get trackShare => 'Teilen';
+
+  @override
+  String get saveMoment => 'Merken';
+
+  @override
+  String get savedMoments => 'Lesezeichen';
+
+  @override
+  String get trackAlbum => 'Album öffnen';
+
+  @override
+  String get trackVersions => 'Andere Versionen';
+
+  @override
+  String get switchSource => 'Quelle wechseln';
+
+  @override
+  String get trackDetails => 'Titeldetails';
+
+  @override
+  String get hideSong => 'Titel nicht empfehlen';
+
+  @override
+  String get restoreSong => 'Wieder empfehlen';
+
+  @override
+  String get reportSong => 'Problem melden';
+
+  @override
+  String get wrongSong => 'Falscher Titel';
+
+  @override
+  String get poorAudio => 'Schlechter Klang';
+
+  @override
+  String get cannotPlay => 'Spielt nicht ab';
+
+  @override
+  String get shareFrom => 'Ab';
+
+  @override
+  String get audioProvider => 'Quelle';
+
+  @override
+  String get audioFormat => 'Format';
+
+  @override
+  String get audioBitrate => 'Bitrate';
+
+  @override
+  String get trackDuration => 'Dauer';
+
+  @override
+  String get noOtherSource => 'Keine passende Aufnahme';
+
+  @override
+  String get audioControls => 'Toneinstellungen';
+
+  @override
   String get recognizeMusic => 'Musik erkennen';
 
   @override
@@ -142,6 +205,61 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Änderungen wirken sofort und werden auf diesem Gerät gespeichert.';
+
+  @override
+  String get equalizerCompare => 'Vergleichen';
+
+  @override
+  String get equalizerCompareHint =>
+      'Zum Vergleich gedrückt halten, um das Original zu hören';
+
+  @override
+  String get equalizerSpeech => 'Sprache';
+
+  @override
+  String get equalizerNight => 'Nacht';
+
+  @override
+  String get equalizerCurveHint =>
+      'Punkte ziehen, um die Bänder einzustellen; Doppeltippen setzt ein Band zurück';
+
+  @override
+  String get equalizerOutput => 'Verstärkung und Reserve';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Lautstärkeabsenkung: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'Verarbeitung ist aus — Einstellungen gelten, sobald du sie einschaltest.';
+
+  @override
+  String get equalizerMyPresets => 'Meine Presets';
+
+  @override
+  String get equalizerSavePreset => 'Preset speichern';
+
+  @override
+  String get equalizerPresetName => 'Preset-Name';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Ein Preset mit diesem Namen existiert bereits — Speichern ersetzt es.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'Du kannst bis zu $count Presets speichern.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Umbenennen';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '„$name“ löschen?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube-Konto';
@@ -1305,25 +1423,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sourceServer => 'Server';
 
   @override
-  String get serverResolver => 'Resolver-Server';
-
-  @override
-  String get serverResolverCaption =>
-      'Optionaler, selbst gehosteter Server, der vollständige Audiostreams auflöst. Die App sendet eine Suchanfrage oder Titel-ID; der Server antwortet mit einer Wiedergabe-URL. Vertrag und Referenzimplementierung liegen in docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Nicht konfiguriert';
-
-  @override
-  String get serverSave => 'Speichern';
-
-  @override
-  String get serverDisable => 'Deaktivieren';
-
-  @override
   String get onboardingWelcomeTitle => 'Willkommen bei Hook';
 
   @override
@@ -1588,49 +1687,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Wiedergabe';
-
-  @override
-  String get cookieStatus => 'YouTube-Cookies';
-
-  @override
-  String get cookieStatusReady =>
-      'Angemeldet — Titel ab 18 können abgespielt werden';
-
-  @override
-  String get cookieStatusVisitor =>
-      'Nicht angemeldet — Titel ab 18 werden abgelehnt';
-
-  @override
-  String get cookieStatusUnknown => 'Noch nicht geprüft';
-
-  @override
-  String get cookieStatusCheck => 'Prüfen';
-
-  @override
-  String get cookieStatusChecking => 'Wird geprüft…';
-
-  @override
-  String get cookieStatusUpload => 'Cookies hochladen';
-
-  @override
-  String get cookieStatusUploading => 'Wird hochgeladen…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '$cookies Cookies hochgeladen — Titel ab 18 sind freigeschaltet';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Server hat die Datei abgelehnt: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Der Export ist keine angemeldete Sitzung, daher laufen Titel ab 18 weiterhin nicht. Melde dich bei YouTube mit einem altersverifizierten Konto an und exportiere erneut.';
-
-  @override
-  String get cookieStatusUnreachable => 'Der Resolver hat nicht geantwortet';
 
   @override
   String get errorAccountSetup =>
@@ -2041,4 +2097,59 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'Empfehlungsqualität';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Nur Originale';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Nur bestätigte offizielle Veröffentlichungen. Ungeprüfte Uploads werden nicht angeboten.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'Originale bevorzugen';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Offizielle Aufnahmen zuerst; Kopien Dritter nur, wenn es kein Original gibt.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Alle Versionen';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Zeigt auch Remixe, Cover und andere Versionen.';
+
+  @override
+  String get reportReupload => 'Das ist ein Reupload';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Als Reupload markiert. Diese Aufnahme wird nicht mehr automatisch gewählt.';
+
+  @override
+  String get reuploadUndo => 'Markierung aufheben';
+
+  @override
+  String get reuploadFindOriginal => 'Original finden';
+
+  @override
+  String get reuploadSwitchOriginal => 'Zum Original wechseln';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Original gefunden: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Kein bestätigtes Original gefunden. Die Aufnahme wird einfach ausgeschlossen.';
+
+  @override
+  String get reuploadSwitched => 'Originalaufnahme wird abgespielt';
+
+  @override
+  String get reuploadFindingOriginal => 'Suche nach dem Original…';
 }

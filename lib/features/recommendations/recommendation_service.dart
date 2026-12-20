@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../core/storage/local_storage_service.dart';
 import '../extractor/artist_identity.dart';
 import '../extractor/models/media_track.dart';
+import '../extractor/recording_authenticity.dart';
 import '../extractor/stream_resolver.dart';
 
 /// Listening taste distilled from the device's own signals: favorites,
@@ -248,7 +249,7 @@ class RecommendationService {
     // Block history tracks by BOTH provider id AND (artist|title) key so a
     // Spotify-history version still suppresses a SoundCloud re-post.
     final blockedIds = <String>{};
-    final blockedKeys = <String>{};
+    final blockedKeys = _storage.getHiddenSongs();
     for (final track in history) {
       blockedIds.add(_providerKey(track));
       blockedKeys.add(_titleArtistKey(track));
@@ -296,7 +297,13 @@ class RecommendationService {
       } catch (_) {}
     }
 
-    final eligible = candidatePool
+    // Taste picks the compositions; canonical official releases are what
+    // actually reaches the queue.
+    final canonical = await _resolver.officialCardsForBatch(
+      candidatePool,
+      maxChecks: 16,
+    );
+    final eligible = canonical
         .where(
           (track) => _isRecommendable(
             track,
@@ -332,7 +339,7 @@ class RecommendationService {
     // Never hand back an exact favorite again, nor anything the listener has
     // recently heard (matched by provider id and by recording identity).
     final blockedIds = <String>{};
-    final blockedKeys = <String>{};
+    final blockedKeys = _storage.getHiddenSongs();
     for (final track in favorites) {
       blockedIds.add(_providerKey(track));
     }
@@ -404,7 +411,14 @@ class RecommendationService {
       if (anchor == null) return;
       try {
         final related = await _resolver.relatedTracks(anchor, limit: 24);
-        addCandidates(related);
+        // A related feed suggests compositions; it never puts its own
+        // uploads into the queue. Only official cards of those compositions
+        // get through (or nothing when no official release exists).
+        final cards = await _resolver.officialCardsForBatch(
+          related,
+          maxChecks: 12,
+        );
+        addCandidates(cards);
       } catch (_) {}
     }
 
@@ -413,7 +427,11 @@ class RecommendationService {
       collectDiscovery(),
     ]);
 
-    if (candidatePool.length < 10) {
+    var canonicalPool = await _resolver.officialCardsForBatch(
+      candidatePool,
+      maxChecks: 16,
+    );
+    if (canonicalPool.length < 10) {
       for (final starter in _genericStarters) {
         try {
           final fallbacks = await _resolver.search(
@@ -425,9 +443,13 @@ class RecommendationService {
         } catch (_) {}
         if (candidatePool.length >= 25) break;
       }
+      canonicalPool = await _resolver.officialCardsForBatch(
+        candidatePool,
+        maxChecks: 16,
+      );
     }
 
-    final eligible = candidatePool
+    final eligible = canonicalPool
         .where(
           (track) => _isRecommendable(
             track,
@@ -574,10 +596,25 @@ class RecommendationService {
   }) {
     final disliked = _dislikedKeys();
     final profile = _buildProfile(DateTime.now());
-    final seen = {...queue.map(_titleArtistKey), ..._storage.getHistory().map(_titleArtistKey)};
-    final pool = candidates.where((track) =>
-        !_artistKeysOf(track).any(disliked.contains) &&
-        seen.add(_titleArtistKey(track))).toList();
+    final seen = {
+      ..._storage.getHiddenSongs(),
+      ...queue.map(_titleArtistKey),
+      ..._storage.getHistory().map(_titleArtistKey),
+    };
+    final quality = RecommendationQuality.current;
+    final pool = candidates.where((track) {
+      if (_resolver.isReportedReupload(track)) return false;
+      final assessment = RecordingAuthenticity.assess(track);
+      if (!RecordingAuthenticity.isAcceptableForRecommendation(
+        assessment,
+        quality: quality,
+        allowVariant: true,
+      )) {
+        return false;
+      }
+      return !_artistKeysOf(track).any(disliked.contains) &&
+          seen.add(_titleArtistKey(track));
+    }).toList();
     final recent = queue.reversed.take(3).map(_artistKeysOf).toList();
     final batch = <MediaTrack>[];
     while (batch.length < limit && pool.isNotEmpty) {
@@ -607,7 +644,7 @@ class RecommendationService {
   }
 
   /// Final quality gate shared by every recommendation path.
-  static bool _isRecommendable(
+  bool _isRecommendable(
     MediaTrack track, {
     required Set<String> dislikedArtists,
     required Set<String> blockedIds,
@@ -625,7 +662,19 @@ class RecommendationService {
     // Self-titled recordings ("Villian" by Villian) answer a seed query
     // perfectly yet carry no discovery value.
     if (ArtistIdentity.isSelfTitled(track)) return false;
-    if (StreamResolver.looksLikeJunkTitle(track.title)) return false;
+    if (_resolver.isReportedReupload(track)) return false;
+    final quality = RecommendationQuality.current;
+    final assessment = RecordingAuthenticity.assess(track);
+    if (!RecordingAuthenticity.isAcceptableForRecommendation(
+      assessment,
+      quality: quality,
+    )) {
+      return false;
+    }
+    if (quality != RecommendationQuality.allVersions &&
+        StreamResolver.looksLikeJunkTitle(track.title)) {
+      return false;
+    }
     final seconds = track.duration.inSeconds;
     if (seconds > 0 && (seconds < 45 || seconds > 600)) return false;
     return true;
@@ -711,7 +760,9 @@ class RecommendationService {
   /// the sorted performer keys, used to de-dup cross-provider copies and
   /// suppress tracks the listener already heard. Tags keep filler cuts
   /// ("Song (Cover)", "Song Slowed") from colliding with the original.
-  static String _titleArtistKey(MediaTrack track) {
+  static String _titleArtistKey(MediaTrack track) => songKey(track);
+
+  static String songKey(MediaTrack track) {
     final artists = _artistKeysOf(track).toList()..sort();
     final tags = StreamResolver.variantTags(track.title).toList()..sort();
     return '${ArtistIdentity.titleKey(track.title)}'

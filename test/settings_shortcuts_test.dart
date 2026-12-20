@@ -136,62 +136,26 @@ void main() {
     AudioPlayerService.prefetchEnabled = true;
   });
 
-  testWidgets('the cookie row starts unknown and survives a failed check', (
+  testWidgets('the server resolver and cookie controls are gone from settings', (
     tester,
   ) async {
     await pumpSettings(tester);
 
-    final row = find.byKey(const ValueKey('cookie-status-subtitle'));
+    final accountTile = find.byKey(
+      const ValueKey('youtube-account-general-settings'),
+    );
     await tester.scrollUntilVisible(
-      row,
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    // Nothing has been asked of the server yet, so the row must not claim
-    // either verdict.
-    expect(
-      tester.widget<Text>(row).data,
-      AppLocalizations.of(
-        tester.element(row),
-      ).cookieStatusUnknown,
-    );
-
-    await tester.tap(find.byKey(const ValueKey('cookie-status-check')));
-    await tester.pumpAndSettle();
-    // Widget tests answer every request with 400, so the check reports nothing
-    // rather than pretending the jar is fine.
-    expect(
-      tester.widget<Text>(row).data,
-      AppLocalizations.of(tester.element(row)).cookieStatusUnknown,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('upload button reports a missing picker instead of throwing', (
-    tester,
-  ) async {
-    await pumpSettings(tester);
-
-    final upload = find.byKey(const ValueKey('cookie-status-upload'));
-    await tester.scrollUntilVisible(
-      upload,
+      accountTile,
       240,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
 
-    // No plugin is registered in a widget test, so the picker answers null.
-    // Tapping must be a no-op, not a crash: the row keeps its state and the
-    // buttons stay usable.
-    await tester.tap(upload);
-    await tester.pumpAndSettle();
+    expect(accountTile, findsOneWidget);
+    expect(find.byKey(const ValueKey('remote-resolver-setting')), findsNothing);
+    expect(find.byKey(const ValueKey('cookie-status-subtitle')), findsNothing);
+    expect(find.text('Резолвер-сервер'), findsNothing);
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('cookie-status-message')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('cookie-status-subtitle')),
-      findsOneWidget,
-    );
   });
 
   testWidgets('lyrics performer, sections, and auto-intro switches persist cleanly', (

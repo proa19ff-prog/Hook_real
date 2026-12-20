@@ -17,6 +17,7 @@ import 'features/audio_player/presentation/mini_player.dart';
 import 'features/audio_player/presentation/player_state_provider.dart';
 import 'features/audio_player/presentation/playlist_downloads_provider.dart';
 import 'features/audio_player/presentation/track_downloads_provider.dart';
+import 'features/audio_player/presentation/track_actions_sheet.dart';
 import 'features/artwork/artwork_service.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/onboarding/onboarding_provider.dart';
@@ -46,6 +47,7 @@ class HookApp extends ConsumerWidget {
     ref.watch(hapticsEnabledProvider);
     ref.watch(backgroundPrefetchProvider);
     ref.watch(compactListsProvider);
+    ref.watch(recommendationQualityProvider);
     final reduceMotion = ref.watch(reduceMotionProvider);
 
     return MaterialApp(
@@ -147,6 +149,35 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
   int _currentIndex = 0;
   int _searchFocusRequest = 0;
   bool _youtubeWarningDismissed = false;
+  final _tabScroll = List.generate(4, (_) => ScrollController());
+
+  @override
+  void dispose() {
+    for (final controller in _tabScroll) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _selectTab(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (index != _currentIndex) {
+      setState(() => _currentIndex = index);
+      return;
+    }
+    if (index == 1) {
+      _openSearch();
+      return;
+    }
+    final controller = _tabScroll[index];
+    if (controller.positions.length != 1) return;
+    final top = controller.position.minScrollExtent;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      controller.jumpTo(top);
+    } else {
+      controller.animateTo(top, duration: HookMotion.slow, curve: HookMotion.enter);
+    }
+  }
 
   void _openSearch() {
     setState(() {
@@ -213,11 +244,18 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
             duration: const Duration(seconds: 5),
             // An action makes SnackBar persist by default; keep the timeout.
             persist: false,
+            // Manual play failed: offer the other sources instead of leaving
+            // the listener with no way to pick an alternative recording.
             action: SnackBarAction(
-              label: strings.retry,
+              label: strings.switchSource,
               textColor: theme.colors.onDanger,
-              onPressed: () =>
-                  ref.read(audioPlayerServiceProvider).playTrack(error.track),
+              onPressed: () => showTrackActionsSheet(
+                context,
+                ref,
+                theme,
+                error.track,
+                openSources: true,
+              ),
             ),
           ),
         );
@@ -343,7 +381,10 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
                       ? 0
                       : (index < _currentIndex ? -0.035 : 0.035),
                   duration: reduceMotion ? Duration.zero : HookMotion.base,
-                  child: screens[index],
+                  child: PrimaryScrollController(
+                    controller: _tabScroll[index],
+                    child: screens[index],
+                  ),
                 ),
             ],
           ),
@@ -381,7 +422,10 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
         title: currentTrack?.title,
       ),
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        // Anchor text and controls to the chosen theme even with bright art.
+        backgroundColor: theme.colors.background.withValues(
+          alpha: theme.styling.shaderMeshEnabled ? 0.52 : 0.80,
+        ),
         bottomNavigationBar: desktop || keyboardOpen
             ? null
             : PlaybackDock(theme: theme, navigation: _buildNavigationBar(theme)),
@@ -391,10 +435,7 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
                   _DesktopRail(
                     theme: theme,
                     index: _currentIndex,
-                    onSelect: (index) {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      setState(() => _currentIndex = index);
-                    },
+                    onSelect: _selectTab,
                     onOpenSettings: () => _push(
                       SettingsScreen(),
                     ),
@@ -498,16 +539,15 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
       child: HookGlassContainer(
         theme: theme,
         borderRadius: BorderRadius.circular(22),
-        blurSigma: 24,
+        // The dock reserves its own space. Only the background is behind it.
+        blurSigma: 0,
         tintOpacity: isLight ? 0.80 : 0.72,
         child: NavigationBarTheme(
           data: NavigationBarThemeData(
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
-            indicatorColor: isLight
-                ? Colors.black.withValues(alpha: 0.08)
-                : Colors.white.withValues(alpha: 0.14),
+            indicatorColor: colors.accent,
             indicatorShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -525,7 +565,7 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
             iconTheme: WidgetStateProperty.resolveWith(
               (states) => IconThemeData(
                 color: states.contains(WidgetState.selected)
-                    ? colors.textPrimary
+                    ? colors.onAccent
                     : colors.textSecondary,
                 size: 22,
               ),
@@ -536,9 +576,8 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
             selectedIndex: _currentIndex,
             backgroundColor: Colors.transparent,
             onDestinationSelected: (index) {
-              FocusManager.instance.primaryFocus?.unfocus();
               HookHaptics.tap();
-              setState(() => _currentIndex = index);
+              _selectTab(index);
             },
             destinations: [
               NavigationDestination(

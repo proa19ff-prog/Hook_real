@@ -13,6 +13,9 @@ import 'package:just_audio/just_audio.dart';
 import 'support/fake_music_sources.dart';
 
 class RecordingPlayer extends AudioPlayer {
+  Duration? testPosition;
+  @override
+  Duration get position => testPosition ?? super.position;
   final urls = <String>[];
   final requestHeaders = <Map<String, String>?>[];
   Duration Function(int load)? durationForLoad;
@@ -110,6 +113,103 @@ const track = MediaTrack(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('changing source retains queue, pause and position and rejects stale picks', () async {
+    final player = RecordingPlayer();
+    final original = track.copyWith(source: TrackSource.youtubeMusic);
+    final copy = track.copyWith(id: 'copy', source: TrackSource.soundcloud);
+    final youtube = FakeMusicSource(
+      TrackSource.youtubeMusic,
+      onResolve: (_) => const ResolvedStream(
+        'https://test.example/audio.m4a',
+        source: TrackSource.youtubeMusic,
+        bitrateKbps: 128,
+      ),
+    );
+    final sc = FakeSoundCloud(
+      onSearch: (_) => [
+        copy.copyWith(id: 'wrong', duration: const Duration(minutes: 5)),
+        copy,
+      ],
+      onResolve: (_) => 'https://test.example/audio.mp3',
+    );
+    final resolver = StreamResolver(
+      additionalSources: [youtube], scExtractor: sc, spotifyCatalog: FakeCatalog(),
+    );
+    final service = TestPlayerService(player, resolver);
+    addTearDown(service.dispose);
+    await service.setQueue([original]);
+    expect(service.playbackBitrate, 128);
+    expect(service.playbackFormat, 'M4A');
+    await service.pause();
+    player.testPosition = const Duration(seconds: 43);
+    expect(await service.changeSource(TrackSource.soundcloud, active: () => false), isFalse);
+    expect(player.urls, hasLength(1));
+    expect(await service.changeSource(TrackSource.soundcloud, active: () => true), isTrue);
+    expect(sc.resolved, everyElement('copy'));
+    expect(player.plays, 1);
+    expect(player.startedAt, player.testPosition);
+    expect(service.playbackFormat, 'MP3');
+    expect(service.trackQueue, [original]);
+    expect(service.currentTrack, original);
+    expect(service.publicRecording, copy);
+  });
+
+  test('next consumes its prepared manifest once, even if a tap joins the lookup', () async {
+    for (final tapEarly in [false, true]) {
+      final player = RecordingPlayer();
+      final prepared = Completer<ResolvedStream?>();
+      var requests = 0;
+      final service = TestPlayerService(player, ControlledResolver((item) {
+        if (item.id == 'next' && ++requests == 1) return prepared.future;
+        return ResolvedStream(
+          'https://audio.example/${item.id}/fresh',
+          source: TrackSource.youtubeMusic,
+        );
+      }));
+      addTearDown(service.dispose);
+      final next = track.copyWith(id: 'next', source: TrackSource.youtubeMusic);
+      await service.setQueue([track, next, track, track]);
+      await Future<void>.delayed(Duration.zero);
+      expect(requests, 1);
+      final early = tapEarly ? service.next() : null;
+      prepared.complete(const ResolvedStream(
+        'https://audio.example/prepared',
+        source: TrackSource.youtubeMusic,
+        headers: {'User-Agent': 'client'},
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await (early ?? service.next());
+      expect(player.urls.last, 'https://audio.example/prepared');
+      expect(player.requestHeaders.last, {'User-Agent': 'client'});
+      expect(requests, 1);
+      await service.playTrack(next);
+      expect(requests, 2);
+      expect(player.urls.last, 'https://audio.example/next/fresh');
+    }
+  });
+
+  test('turning off prefetch leaves the next signed URL untouched', () async {
+    final old = AudioPlayerService.prefetchEnabled;
+    AudioPlayerService.prefetchEnabled = false;
+    addTearDown(() => AudioPlayerService.prefetchEnabled = old);
+    final requests = <String>[];
+    final service = TestPlayerService(
+      RecordingPlayer(),
+      ControlledResolver((item) {
+        requests.add(item.id);
+        return ResolvedStream(
+          'https://audio.example/${item.id}',
+          source: TrackSource.youtubeMusic,
+        );
+      }),
+    );
+    addTearDown(service.dispose);
+    final next = track.copyWith(id: 'next', source: TrackSource.youtubeMusic);
+    await service.setQueue([track, next, track, track]);
+    await Future<void>.delayed(Duration.zero);
+    expect(requests, [track.id]);
+  });
 
   test('recognized track starts at the matched time without seeking the next track', () async {
     final player = RecordingPlayer();

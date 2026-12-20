@@ -10,6 +10,69 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get quickPlaylist => 'В плейлист';
+
+  @override
+  String get trackShare => 'Поделиться';
+
+  @override
+  String get saveMoment => 'Момент';
+
+  @override
+  String get savedMoments => 'Мои моменты';
+
+  @override
+  String get trackAlbum => 'Открыть альбом';
+
+  @override
+  String get trackVersions => 'Другие версии';
+
+  @override
+  String get switchSource => 'Сменить источник';
+
+  @override
+  String get trackDetails => 'О треке';
+
+  @override
+  String get hideSong => 'Не рекомендовать трек';
+
+  @override
+  String get restoreSong => 'Вернуть в рекомендации';
+
+  @override
+  String get reportSong => 'Сообщить о проблеме';
+
+  @override
+  String get wrongSong => 'Играет другой трек';
+
+  @override
+  String get poorAudio => 'Плохое качество звука';
+
+  @override
+  String get cannotPlay => 'Не запускается';
+
+  @override
+  String get shareFrom => 'С момента';
+
+  @override
+  String get audioProvider => 'Источник';
+
+  @override
+  String get audioFormat => 'Формат';
+
+  @override
+  String get audioBitrate => 'Битрейт';
+
+  @override
+  String get trackDuration => 'Длительность';
+
+  @override
+  String get noOtherSource => 'Подходящей записи нет';
+
+  @override
+  String get audioControls => 'Настройки звука';
+
+  @override
   String get recognizeMusic => 'Узнать трек';
 
   @override
@@ -141,6 +204,60 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Изменения слышны сразу и сохраняются на этом устройстве.';
+
+  @override
+  String get equalizerCompare => 'Сравнить';
+
+  @override
+  String get equalizerCompareHint => 'Удерживай, чтобы услышать оригинал';
+
+  @override
+  String get equalizerSpeech => 'Речь';
+
+  @override
+  String get equalizerNight => 'Ночь';
+
+  @override
+  String get equalizerCurveHint =>
+      'Тяни точки, чтобы настроить полосы; двойной тап сбрасывает полосу';
+
+  @override
+  String get equalizerOutput => 'Усиление и запас';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Снижение громкости: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'Обработка выключена — настройки применятся после включения.';
+
+  @override
+  String get equalizerMyPresets => 'Мои пресеты';
+
+  @override
+  String get equalizerSavePreset => 'Сохранить пресет';
+
+  @override
+  String get equalizerPresetName => 'Название пресета';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Пресет с таким именем уже есть — сохранение заменит его.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'Можно сохранить до $count пресетов.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Переименовать';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return 'Удалить «$name»?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube-аккаунт';
@@ -352,7 +469,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeSettings => 'Настройки оформления';
 
   @override
-  String get onYourAir => 'В вашем эфире';
+  String get onYourAir => 'Ваши треки';
 
   @override
   String recentSignals(int count) {
@@ -392,7 +509,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get homeSearchHint => 'Трек, артист или слова песни';
+  String get homeSearchHint => 'Трек, артист или текст';
 
   @override
   String get mixes => 'Миксы';
@@ -462,7 +579,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String continuationAfter(String artist) {
-    return 'Продолжение после $artist';
+    return 'В стиле $artist';
   }
 
   @override
@@ -492,16 +609,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get openSearch => 'Открыть поиск';
 
   @override
-  String get findYourMusic => 'Найти своё.';
+  String get findYourMusic => 'Поиск';
 
   @override
   String get importMusic => 'Импорт музыки';
 
   @override
-  String get rememberedLyricsHint => 'Слова, которые запомнились…';
+  String get rememberedLyricsHint => 'Строчка из песни';
 
   @override
-  String get trackArtistHint => 'Трек, артист — можно по-русски';
+  String get trackArtistHint => 'Трек или артист';
 
   @override
   String get clear => 'Очистить';
@@ -572,11 +689,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Полную версию подберём при воспроизведении.';
 
   @override
-  String get forgotTitle => 'Название забыли.\nМузыку — нет.';
+  String get forgotTitle => 'Что послушаем?';
 
   @override
   String get startAsYouRemember =>
-      'Имя на слух, название или строчка из песни.\nНачните так, как помните.';
+      'Попробуйте написать имя артиста на слух или найти песню по строчке из неё.';
 
   @override
   String get foreignNameExample => 'Мартин роз';
@@ -1304,25 +1421,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sourceServer => 'Сервер';
 
   @override
-  String get serverResolver => 'Резолвер-сервер';
-
-  @override
-  String get serverResolverCaption =>
-      'Необязательный собственный сервер, который находит полные аудиопотоки. Приложение отправляет поисковый запрос или ID трека, сервер возвращает ссылку на воспроизведение. Контракт и пример реализации — в docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Не настроен';
-
-  @override
-  String get serverSave => 'Сохранить';
-
-  @override
-  String get serverDisable => 'Отключить';
-
-  @override
   String get onboardingWelcomeTitle => 'Добро пожаловать в Hook';
 
   @override
@@ -1469,7 +1567,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get recentQueriesUpper => 'НЕДАВНИЕ ЗАПРОСЫ';
+  String get recentQueriesUpper => 'Недавние запросы';
 
   @override
   String get clearHistory => 'Очистить';
@@ -1584,48 +1682,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Воспроизведение';
-
-  @override
-  String get cookieStatus => 'Куки YouTube';
-
-  @override
-  String get cookieStatusReady => 'Аккаунт подключён — треки 18+ доступны';
-
-  @override
-  String get cookieStatusVisitor =>
-      'Аккаунт не подключён — треки 18+ недоступны';
-
-  @override
-  String get cookieStatusUnknown => 'Ещё не проверялось';
-
-  @override
-  String get cookieStatusCheck => 'Проверить';
-
-  @override
-  String get cookieStatusChecking => 'Проверяем…';
-
-  @override
-  String get cookieStatusUpload => 'Загрузить куки';
-
-  @override
-  String get cookieStatusUploading => 'Загружаем…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return 'Загружено кук: $cookies — треки 18+ доступны';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Сервер отклонил файл: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Этот экспорт — не вход в аккаунт, поэтому треки 18+ всё равно не заиграют. Войдите в YouTube под аккаунтом, который прошёл проверку возраста, и экспортируйте снова.';
-
-  @override
-  String get cookieStatusUnreachable => 'Сервер не ответил';
 
   @override
   String get errorAccountSetup =>
@@ -2032,4 +2088,59 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Ничего не найдено';
+
+  @override
+  String get recommendationQuality => 'Качество рекомендаций';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Только оригиналы';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Только подтверждённые официальные релизы. Непроверенные загрузки не предлагаются.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'Предпочитать оригиналы';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Сначала официальные записи; сторонние копии — только если оригинала нет.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Все версии';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Также показывать ремиксы, каверы и другие версии.';
+
+  @override
+  String get reportReupload => 'Это перезалив';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Отмечено как перезалив. Эта запись больше не выбирается автоматически.';
+
+  @override
+  String get reuploadUndo => 'Отменить отметку';
+
+  @override
+  String get reuploadFindOriginal => 'Найти оригинал';
+
+  @override
+  String get reuploadSwitchOriginal => 'Перейти к оригиналу';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Найден оригинал: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Подтверждённый оригинал не найден. Запись просто будет исключена.';
+
+  @override
+  String get reuploadSwitched => 'Включён оригинал записи';
+
+  @override
+  String get reuploadFindingOriginal => 'Ищу оригинал…';
 }

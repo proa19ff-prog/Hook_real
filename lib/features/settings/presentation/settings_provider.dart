@@ -4,7 +4,7 @@ import '../../../core/storage/local_storage_service.dart';
 import '../../../core/ui/hook_haptics.dart';
 import '../../../core/ui/hook_tokens.dart';
 import '../../audio_player/data/audio_player_service.dart';
-import '../../extractor/sources/remote_resolver_source.dart';
+import '../../extractor/recording_authenticity.dart';
 import '../../library/presentation/library_provider.dart';
 
 class LyricsAutoHideNotifier extends StateNotifier<bool> {
@@ -55,31 +55,6 @@ final lyricsAutoIntroOffsetProvider =
         (_) {},
       );
     });
-
-/// Keeps the optional resolver endpoint in storage and mirrored into the
-/// static used by [RemoteResolverSource]. The resolver reads the endpoint per
-/// call, so changes apply without rebuilding the provider tree. Stored value
-/// semantics: null = never configured (built-in default stays active),
-/// '' = disabled by the user in settings, otherwise the custom endpoint.
-class RemoteResolverNotifier extends StateNotifier<String?> {
-  RemoteResolverNotifier(this._storage)
-    : super(_storage.getRemoteResolverUrl()) {
-    RemoteResolverSource.endpoint = state;
-  }
-
-  final LocalStorageService _storage;
-
-  Future<void> setEndpoint(String? value) async {
-    state = value;
-    RemoteResolverSource.endpoint = value;
-    await _storage.saveRemoteResolverUrl(value);
-  }
-}
-
-final remoteResolverProvider =
-    StateNotifierProvider<RemoteResolverNotifier, String?>(
-      (ref) => RemoteResolverNotifier(ref.watch(localStorageServiceProvider)),
-    );
 
 /// Shared shape for the three playback switches below: the value lives in
 /// storage, and each listener also mirrors it into the static the playback
@@ -147,11 +122,35 @@ final compactListsProvider =
       );
     });
 
-/// Live cookie-jar state from the resolver. Kept lazy and manual-refresh only:
-/// the check makes a real YouTube request, so it must never run on its own
-/// during a screen build.
-final cookieHealthProvider = FutureProvider.autoDispose<CookieJarHealth?>((
-  ref,
-) {
-  return RemoteResolverSource().cookieHealth();
-});
+/// "Качество рекомендаций": originals only / prefer originals (default) /
+/// all versions. Persists across launches and mirrors the choice into the
+/// static read by the resolver, search and recommendation code.
+class RecommendationQualityNotifier
+    extends StateNotifier<RecommendationQuality> {
+  RecommendationQualityNotifier(LocalStorageService storage)
+    : _storage = storage,
+      super(
+        RecommendationQuality.tryParse(storage.getRecommendationQuality()) ??
+            RecommendationQuality.preferOriginals,
+      ) {
+    RecommendationQuality.current = state;
+  }
+
+  final LocalStorageService _storage;
+
+  Future<void> setQuality(RecommendationQuality quality) async {
+    if (quality == state) return;
+    state = quality;
+    RecommendationQuality.current = quality;
+    await _storage.saveRecommendationQuality(quality.name);
+  }
+}
+
+final recommendationQualityProvider =
+    StateNotifierProvider<
+      RecommendationQualityNotifier,
+      RecommendationQuality
+    >(
+      (ref) =>
+          RecommendationQualityNotifier(ref.watch(localStorageServiceProvider)),
+    );

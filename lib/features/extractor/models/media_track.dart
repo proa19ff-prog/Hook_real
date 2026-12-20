@@ -41,6 +41,21 @@ class MediaTrack {
   /// two different performers that happen to share a name apart.
   final String? artistId;
 
+  /// International Standard Recording Code supplied by the source, when it
+  /// publishes one. Identifies a concrete recording, not just the composition.
+  final String? isrc;
+
+  /// Release date string as published by the source (ISO-8601 when known).
+  final String? releaseDate;
+
+  /// Provenance evidence that this entry is an official publication:
+  /// 'catalog' (label/studio release in the iTunes catalog), 'ytm' (official
+  /// YouTube Music song), 'channel' (official artist/label channel or
+  /// verified artist page on another platform), 'soundcloud' (verified
+  /// SoundCloud artist/label), 'backup' (explicitly confirmed exact copy).
+  /// Null means no official evidence: never infer it from the name alone.
+  final String? officialVia;
+
   const MediaTrack({
     required this.id,
     required this.title,
@@ -53,6 +68,9 @@ class MediaTrack {
     this.isCached = false,
     this.playbackCount = 0,
     this.artistId,
+    this.isrc,
+    this.releaseDate,
+    this.officialVia,
   });
 
   MediaTrack copyWith({
@@ -67,6 +85,9 @@ class MediaTrack {
     bool? isCached,
     int? playbackCount,
     String? artistId,
+    String? isrc,
+    String? releaseDate,
+    String? officialVia,
   }) {
     return MediaTrack(
       id: id ?? this.id,
@@ -80,6 +101,9 @@ class MediaTrack {
       isCached: isCached ?? this.isCached,
       playbackCount: playbackCount ?? this.playbackCount,
       artistId: artistId ?? this.artistId,
+      isrc: isrc ?? this.isrc,
+      releaseDate: releaseDate ?? this.releaseDate,
+      officialVia: officialVia ?? this.officialVia,
     );
   }
 
@@ -96,11 +120,21 @@ class MediaTrack {
       'isCached': isCached,
       if (playbackCount > 0) 'playbackCount': playbackCount,
       if (artistId != null) 'artistId': artistId,
+      if (isrc != null) 'isrc': isrc,
+      if (releaseDate != null) 'releaseDate': releaseDate,
+      if (officialVia != null) 'officialVia': officialVia,
     };
   }
 
   factory MediaTrack.fromJson(Map<String, dynamic> json) {
     final durationValue = json['durationMs'];
+    String? text(String key) {
+      final raw = json[key];
+      if (raw is! String) return null;
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
     return MediaTrack(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Unknown title',
@@ -124,6 +158,9 @@ class MediaTrack {
           ? (json['playbackCount'] as num).toInt()
           : 0,
       artistId: json['artistId'] as String?,
+      isrc: text('isrc'),
+      releaseDate: text('releaseDate'),
+      officialVia: text('officialVia'),
     );
   }
 

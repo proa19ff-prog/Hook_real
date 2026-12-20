@@ -10,9 +10,7 @@ import '../../../core/localization/locale_provider.dart';
 import '../../../core/localization/supported_languages.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../audio_player/presentation/player_state_provider.dart';
-import '../../extractor/sources/remote_resolver_source.dart';
-import '../../import/import_file_picker.dart';
-import '../../import/music_import_service.dart';
+import '../../extractor/recording_authenticity.dart';
 import '../../lyrics/presentation/lyrics_preferences_provider.dart';
 import '../../lyrics/presentation/lyrics_source_sheet.dart';
 import '../../theme_engine/domain/hook_theme.dart';
@@ -181,6 +179,81 @@ class SettingsScreen extends ConsumerWidget {
                               .setEnabled(value),
                         ),
                         _divider(colors),
+                        ListTile(
+                          key: const ValueKey('recommendation-quality-setting'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: HookSpace.lg,
+                            vertical: HookSpace.xs,
+                          ),
+                          leading: Icon(
+                            HookIcons.checkCircle,
+                            color: colors.textPrimary,
+                          ),
+                          title: Text(strings.recommendationQuality),
+                          subtitle: Text(
+                            _qualityLabel(
+                              ref.watch(recommendationQualityProvider),
+                              strings,
+                            ),
+                          ),
+                          trailing: const Icon(HookIcons.chevron),
+                          onTap: () async {
+                            final current = ref.read(
+                              recommendationQualityProvider,
+                            );
+                            final choice = await showModalBottomSheet<
+                              RecommendationQuality
+                            >(
+                              context: context,
+                              useSafeArea: true,
+                              isScrollControlled: true,
+                              showDragHandle: true,
+                              builder: (context) => SafeArea(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        MediaQuery.sizeOf(context).height * 0.7,
+                                  ),
+                                  child: ListView(
+                                    shrinkWrap: true,
+                                    children: [
+                                      for (final option in const [
+                                        RecommendationQuality.originalsOnly,
+                                        RecommendationQuality.preferOriginals,
+                                        RecommendationQuality.allVersions,
+                                      ])
+                                        ListTile(
+                                          key: ValueKey(
+                                            'recommendation-quality-${option.name}',
+                                          ),
+                                          title: Text(
+                                            _qualityLabel(option, strings),
+                                          ),
+                                          subtitle: Text(
+                                            _qualityHint(option, strings),
+                                          ),
+                                          trailing: option == current
+                                              ? const Icon(HookIcons.check)
+                                              : null,
+                                          onTap: () =>
+                                              Navigator.pop(context, option),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                            if (choice != null && context.mounted) {
+                              await ref
+                                  .read(recommendationQualityProvider.notifier)
+                                  .setQuality(choice);
+                              if (!context.mounted) return;
+                              ref.read(homeMixesServiceProvider).clearCache();
+                              ref.invalidate(homeMixTracksProvider);
+                            }
+                          },
+                        ),
+                        _divider(colors),
                         _toggle(
                           key: 'reduce-motion-setting',
                           title: strings.reduceMotion,
@@ -332,58 +405,24 @@ class SettingsScreen extends ConsumerWidget {
                     color: colors.surface,
                     borderRadius: HookRadius.lgAll,
                     clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ListTile(
-                          key: const ValueKey(
-                            'youtube-account-general-settings',
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: HookSpace.lg,
-                            vertical: HookSpace.xs,
-                          ),
-                          leading: Icon(
-                            HookIcons.accountCircle,
-                            color: colors.textPrimary,
-                          ),
-                          title: Text(strings.youtubeAccount),
-                          subtitle: Text(strings.youtubeAccountSubtitle),
-                          trailing: const Icon(HookIcons.chevron),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  YouTubeAccountScreen(theme: theme),
-                            ),
-                          ),
+                    child: ListTile(
+                      key: const ValueKey('youtube-account-general-settings'),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: HookSpace.lg,
+                        vertical: HookSpace.xs,
+                      ),
+                      leading: Icon(
+                        HookIcons.accountCircle,
+                        color: colors.textPrimary,
+                      ),
+                      title: Text(strings.youtubeAccount),
+                      subtitle: Text(strings.youtubeAccountSubtitle),
+                      trailing: const Icon(HookIcons.chevron),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => YouTubeAccountScreen(theme: theme),
                         ),
-                        _divider(colors),
-                        ListTile(
-                          key: const ValueKey('remote-resolver-setting'),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: HookSpace.lg,
-                            vertical: HookSpace.xs,
-                          ),
-                          leading: Icon(
-                            HookIcons.server,
-                            color: colors.textPrimary,
-                          ),
-                          title: Text(strings.serverResolver),
-                          subtitle: Text(
-                            _resolverSubtitle(ref, strings),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: const Icon(HookIcons.chevron),
-                          onTap: () =>
-                              _editRemoteResolver(context, ref, colors),
-                        ),
-                        if (RemoteResolverSource.enabled)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: _CookieStatusRow(theme: theme),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: HookSpace.xxl),
@@ -478,329 +517,27 @@ class SettingsScreen extends ConsumerWidget {
     value: value,
     onChanged: onChanged,
   );
-
-  String _resolverSubtitle(WidgetRef ref, AppLocalizations strings) {
-    final stored = ref.watch(remoteResolverProvider);
-    if (stored == null) return RemoteResolverSource.defaultEndpoint;
-    if (stored.trim().isEmpty) return strings.serverResolverDisabled;
-    return stored;
-  }
-
-  void _editRemoteResolver(
-    BuildContext context,
-    WidgetRef ref,
-    HookColors colors,
-  ) {
-    final strings = AppLocalizations.of(context);
-    final stored = ref.read(remoteResolverProvider);
-    final controller = TextEditingController(
-      text: stored ?? RemoteResolverSource.defaultEndpoint,
-    );
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: colors.surface,
-          title: Text(strings.serverResolver),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                strings.serverResolverCaption,
-                style: TextStyle(
-                  color: colors.textSecondary,
-                  fontSize: HookType.bodySmall,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: HookSpace.md),
-              TextField(
-                key: const ValueKey('remote-resolver-input'),
-                controller: controller,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                enableSuggestions: false,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: HookType.body,
-                ),
-                decoration: InputDecoration(
-                  hintText: strings.serverResolverHint,
-                  hintStyle: TextStyle(color: colors.textSecondary),
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                // Empty string, not null: null means "never configured",
-                // which keeps the built-in default endpoint active.
-                ref.read(remoteResolverProvider.notifier).setEndpoint('');
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(strings.serverDisable),
-            ),
-            TextButton(
-              key: const ValueKey('remote-resolver-save'),
-              onPressed: () {
-                ref
-                    .read(remoteResolverProvider.notifier)
-                    .setEndpoint(controller.text.trim());
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(strings.serverSave),
-            ),
-          ],
-        );
-      },
-    );
-  }
 }
 
-/// The server's YouTube cookie state, with an on-demand live check.
-///
-/// Deliberately manual: `/cookies/verify` makes a real request to YouTube, so
-/// running it on every settings visit would be both slow and wasteful. The row
-/// explains itself without a tap, and the button answers "is it still true?".
-class _CookieStatusRow extends ConsumerStatefulWidget {
-  const _CookieStatusRow({required this.theme});
-
-  final HookTheme theme;
-
-  @override
-  ConsumerState<_CookieStatusRow> createState() => _CookieStatusRowState();
-}
-
-class _CookieStatusRowState extends ConsumerState<_CookieStatusRow> {
-  CookieJarHealth? _health;
-  bool _checking = false;
-  bool _uploading = false;
-
-  /// The last upload's outcome, shown until the next check or upload. Kept
-  /// separate from [_health] because a rejection is not a jar state: the old
-  /// jar is still in place and still answering.
-  String? _uploadMessage;
-  bool _uploadMessageIsError = false;
-
-  Future<void> _check() async {
-    if (_checking || _uploading) return;
-    setState(() {
-      _checking = true;
-      _uploadMessage = null;
-    });
-    final health = await ref.read(cookieHealthProvider.future);
-    if (!mounted) return;
-    setState(() {
-      _health = health;
-      _checking = false;
-    });
-  }
-
-  /// Picks a Netscape export and posts it to the resolver.
-  ///
-  /// The file is never touched locally: it goes straight to the server, which
-  /// validates it before swapping, so a bad pick cannot break playback.
-  Future<void> _upload() async {
-    if (_checking || _uploading) return;
-    final source = RemoteResolverSource();
-    ImportTextFile? file;
-    try {
-      file = await ImportFilePicker.pick();
-    } on MusicImportFileException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _uploadMessage = _pickError(
-          strings: AppLocalizations.of(context),
-          error: error,
-        );
-        _uploadMessageIsError = true;
-      });
-      return;
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _uploadMessage = AppLocalizations.of(context)
-            .cookieUploadRejected('file picker is unavailable');
-        _uploadMessageIsError = true;
-      });
-      return;
-    }
-    if (file == null) return; // Dialog dismissed.
-    if (!mounted) return;
-    setState(() {
-      _uploading = true;
-      _uploadMessage = null;
-    });
-    final result = await source.uploadCookies(file.text);
-    if (!mounted) return;
-    final strings = AppLocalizations.of(context);
-    setState(() {
-      _uploading = false;
-      _uploadMessageIsError = result.isError || !result.ready;
-      if (result.isError) {
-        _uploadMessage = strings.cookieUploadRejected(result.error!);
-      } else if (result.ready) {
-        _uploadMessage = strings.cookieUploadAccepted(result.cookies);
-        _health = const CookieJarHealth(
-          configured: true,
-          healthy: true,
-          signedIn: true,
-          ageRestrictedReady: true,
-          detail: '',
-        );
-      } else {
-        // Accepted but still a visitor jar: say so plainly instead of leaving
-        // the user with a track that silently refuses to play.
-        _uploadMessage = strings.cookieUploadApology;
-      }
-    });
-  }
-
-  static String _pickError({
-    required AppLocalizations strings,
-    required MusicImportFileException error,
-  }) {
-    final reason = switch (error.kind) {
-      ImportFileError.tooLarge => 'file too large',
-      ImportFileError.unsupported => 'choose a .txt file',
-      ImportFileError.invalidEncoding => 'not UTF-8 text',
-      // Any other kind is a CSV import problem; it cannot come from a
-      // cookies.txt pick, so it only needs a truthful generic answer.
-      _ => 'not a cookie export',
+String _qualityLabel(RecommendationQuality quality, AppLocalizations strings) =>
+    switch (quality) {
+      RecommendationQuality.originalsOnly =>
+        strings.recommendationQualityOriginalsOnly,
+      RecommendationQuality.preferOriginals =>
+        strings.recommendationQualityPreferOriginals,
+      RecommendationQuality.allVersions =>
+        strings.recommendationQualityAllVersions,
     };
-    return strings.cookieUploadRejected(reason);
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = widget.theme.colors;
-    final strings = AppLocalizations.of(context);
-    final health = _health;
-    final ready = health?.ageRestrictedReady ?? false;
-    final busy = _checking || _uploading;
-    final subtitle = _checking
-        ? strings.cookieStatusChecking
-        : _uploading
-        ? strings.cookieStatusUploading
-        : health == null
-        ? strings.cookieStatusUnknown
-        : ready
-        ? strings.cookieStatusReady
-        : strings.cookieStatusVisitor;
-
-    return Padding(
-      padding: const EdgeInsets.only(left: HookSpace.xl, bottom: HookSpace.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Icon(
-                  ready ? HookIcons.check : HookIcons.warning,
-                  size: 16,
-                  color: ready ? colors.textPrimary : colors.danger,
-                ),
-              ),
-              const SizedBox(width: HookSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.cookieStatus,
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: HookType.body,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      key: const ValueKey('cookie-status-subtitle'),
-                      style: TextStyle(
-                        color: colors.textSecondary,
-                        fontSize: HookType.bodySmall,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          // Both actions under the text, not beside it: at 320 px with 2× text
-          // two labels and the title cannot share a row without clipping.
-          Padding(
-            padding: const EdgeInsets.only(left: 24),
-            child: Wrap(
-              spacing: HookSpace.xs,
-              runSpacing: HookSpace.xs,
-              children: [
-                TextButton(
-                  key: const ValueKey('cookie-status-check'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 40),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: busy ? null : _check,
-                  child: Text(
-                    strings.cookieStatusCheck,
-                    style: TextStyle(color: colors.textPrimary),
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('cookie-status-upload'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 40),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  // Only Android and Windows have a text-file picker wired up;
-                  // elsewhere the other platforms would only produce an error.
-                  onPressed: busy || !ImportFilePicker.isSupported
-                      ? null
-                      : _upload,
-                  child: Text(
-                    strings.cookieStatusUpload,
-                    style: TextStyle(color: colors.textPrimary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_uploadMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(
-                left: 24,
-                right: HookSpace.sm,
-                top: 2,
-              ),
-              child: Text(
-                _uploadMessage!,
-                key: const ValueKey('cookie-status-message'),
-                style: TextStyle(
-                  color: _uploadMessageIsError
-                      ? colors.danger
-                      : colors.textSecondary,
-                  fontSize: HookType.bodySmall,
-                  height: 1.4,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
+String _qualityHint(RecommendationQuality quality, AppLocalizations strings) =>
+    switch (quality) {
+      RecommendationQuality.originalsOnly =>
+        strings.recommendationQualityOriginalsOnlyHint,
+      RecommendationQuality.preferOriginals =>
+        strings.recommendationQualityPreferOriginalsHint,
+      RecommendationQuality.allVersions =>
+        strings.recommendationQualityAllVersionsHint,
+    };
 
 /// Reference sheet for the global shortcuts bound in `app.dart`.
 ///

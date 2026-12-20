@@ -10,6 +10,69 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get quickPlaylist => 'Listeye ekle';
+
+  @override
+  String get trackShare => 'Paylaş';
+
+  @override
+  String get saveMoment => 'İşaretle';
+
+  @override
+  String get savedMoments => 'İşaretlerim';
+
+  @override
+  String get trackAlbum => 'Albümü aç';
+
+  @override
+  String get trackVersions => 'Diğer sürümler';
+
+  @override
+  String get switchSource => 'Kaynağı değiştir';
+
+  @override
+  String get trackDetails => 'Parça bilgileri';
+
+  @override
+  String get hideSong => 'Bu parçayı önerme';
+
+  @override
+  String get restoreSong => 'Yeniden öner';
+
+  @override
+  String get reportSong => 'Sorun bildir';
+
+  @override
+  String get wrongSong => 'Yanlış parça';
+
+  @override
+  String get poorAudio => 'Ses kalitesi düşük';
+
+  @override
+  String get cannotPlay => 'Çalmıyor';
+
+  @override
+  String get shareFrom => 'Başlangıç';
+
+  @override
+  String get audioProvider => 'Kaynak';
+
+  @override
+  String get audioFormat => 'Biçim';
+
+  @override
+  String get audioBitrate => 'Bit hızı';
+
+  @override
+  String get trackDuration => 'Süre';
+
+  @override
+  String get noOtherSource => 'Eşleşen kayıt yok';
+
+  @override
+  String get audioControls => 'Ses ayarları';
+
+  @override
   String get recognizeMusic => 'Şarkıyı tanı';
 
   @override
@@ -140,6 +203,60 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Değişiklikler anında uygulanır ve bu cihazda saklanır.';
+
+  @override
+  String get equalizerCompare => 'Karşılaştır';
+
+  @override
+  String get equalizerCompareHint => 'Orijinali dinlemek için basılı tut';
+
+  @override
+  String get equalizerSpeech => 'Konuşma';
+
+  @override
+  String get equalizerNight => 'Gece';
+
+  @override
+  String get equalizerCurveHint =>
+      'Bantları ayarlamak için noktaları sürükle; çift dokunma bandı sıfırlar';
+
+  @override
+  String get equalizerOutput => 'Kazanç ve pay';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Ses azaltma: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'İşleme kapalı — ayarlar açtığında uygulanır.';
+
+  @override
+  String get equalizerMyPresets => 'Presetlerim';
+
+  @override
+  String get equalizerSavePreset => 'Preset kaydet';
+
+  @override
+  String get equalizerPresetName => 'Preset adı';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Bu adla bir preset zaten var — kaydetmek onu değiştirir.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'En fazla $count preset saklayabilirsin.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Yeniden adlandır';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return '“$name” silinsin mi?';
+  }
 
   @override
   String get youtubeAccount => 'YouTube hesabı';
@@ -1298,25 +1415,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sourceServer => 'Sunucu';
 
   @override
-  String get serverResolver => 'Çözümleyici sunucu';
-
-  @override
-  String get serverResolverCaption =>
-      'Tam ses akışlarını çözen, isteğe bağlı kendi sunucunuz. Uygulama bir arama veya parça kimliği gönderir; sunucu bir çalma URL\'si döndürür. Sözleşme ve örnek uygulama docs/REMOTE_RESOLVER.md içinde.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Yapılandırılmadı';
-
-  @override
-  String get serverSave => 'Kaydet';
-
-  @override
-  String get serverDisable => 'Devre dışı bırak';
-
-  @override
   String get onboardingWelcomeTitle => 'Hook\'a hoş geldiniz';
 
   @override
@@ -1577,47 +1675,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Oynatma';
-
-  @override
-  String get cookieStatus => 'YouTube çerezleri';
-
-  @override
-  String get cookieStatusReady => 'Oturum açık — 18+ parçalar oynatılabilir';
-
-  @override
-  String get cookieStatusVisitor => 'Oturum yok — 18+ parçalar reddediliyor';
-
-  @override
-  String get cookieStatusUnknown => 'Henüz denetlenmedi';
-
-  @override
-  String get cookieStatusCheck => 'Denetle';
-
-  @override
-  String get cookieStatusChecking => 'Denetleniyor…';
-
-  @override
-  String get cookieStatusUpload => 'Çerezleri yükle';
-
-  @override
-  String get cookieStatusUploading => 'Yükleniyor…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '$cookies çerez yüklendi — 18+ parçalar açık';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Sunucu dosyayı reddetti: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Bu dışa aktarım oturum açmış bir oturum değil, bu yüzden 18+ parçalar yine çalmaz. Yaş doğrulaması yapılmış bir hesapla YouTube\'a giriş yapıp yeniden dışa aktarın.';
-
-  @override
-  String get cookieStatusUnreachable => 'Sunucu yanıt vermedi';
 
   @override
   String get errorAccountSetup =>
@@ -2027,4 +2084,59 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'Öneri kalitesi';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Yalnızca orijinaller';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Yalnızca doğrulanmış resmi yayınlar. Doğrulanmamış yüklemeler sunulmaz.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'Orijinalleri tercih et';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Önce resmi kayıtlar; üçüncü taraf kopyaları yalnızca orijinal yoksa.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Tüm sürümler';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Remiksleri, cover’ları ve diğer sürümleri de gösterir.';
+
+  @override
+  String get reportReupload => 'Bu bir yeniden yükleme';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Yeniden yükleme olarak işaretlendi. Bu kayıt artık otomatik seçilmeyecek.';
+
+  @override
+  String get reuploadUndo => 'İşareti geri al';
+
+  @override
+  String get reuploadFindOriginal => 'Orijinali bul';
+
+  @override
+  String get reuploadSwitchOriginal => 'Orijinale geç';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Orijinal bulundu: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Henüz onaylanmış bir orijinal bulunamadı. Kayıt yalnızca dışarıda bırakılacak.';
+
+  @override
+  String get reuploadSwitched => 'Orijinal kayda geçildi';
+
+  @override
+  String get reuploadFindingOriginal => 'Orijinal aranıyor…';
 }

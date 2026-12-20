@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hook/core/diagnostics/playback_diagnostics.dart';
 import 'package:hook/features/extractor/sources/audio_stream_probe.dart';
+import 'package:hook/features/extractor/sources/youtube_innertube.dart';
 
 void main() {
   late HttpServer server;
@@ -16,6 +17,24 @@ void main() {
   tearDown(() async {
     client.close(force: true);
     await server.close(force: true);
+  });
+
+  test('a rejected range fails promptly even if the other never answers', () async {
+    server.listen((request) async {
+      if (request.headers.value('range')!.startsWith('bytes=0-')) return;
+      request.response.statusCode = HttpStatus.forbidden;
+      await request.response.close();
+    });
+    final stream = YouTubeInnertube.verifyPlayable(
+      client,
+      uri.toString(),
+      const {},
+      contentLength: 4 * 1024 * 1024,
+    );
+    await expectLater(
+      stream.timeout(const Duration(seconds: 1)),
+      throwsA(isA<HttpException>()),
+    );
   });
 
   test(

@@ -26,6 +26,7 @@ import 'playback_controls.dart';
 import 'player_state_provider.dart';
 import 'spotify_track_tile.dart';
 import 'swipe_track_transition.dart';
+import 'track_actions_sheet.dart';
 import 'track_downloads_provider.dart';
 
 /// Shared Hero tag linking the mini-player thumbnail and the fullscreen
@@ -54,8 +55,6 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer>
   late bool _showLyrics = widget.initialLyrics;
   bool _lyricsFullscreen = false;
   bool _isChangingTrack = false;
-  bool _randomBusy = false;
-  final Set<String> _recentRandomKeys = <String>{};
   String? _refreshedDownloadKey;
   final _trackTransitionKey = GlobalKey<SwipeTrackTransitionState>();
   double _sheetDrag = 0;
@@ -184,35 +183,6 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer>
 
   String _trackKey(MediaTrack? track) =>
       track == null ? 'empty' : '${track.source.name}:${track.id}';
-
-  /// Rolls the dice over the listener's personalized pool and starts a wave
-  /// from the winner, so the music keeps flowing after the picked track.
-  Future<void> _playRandomPick() async {
-    if (_randomBusy) return;
-    setState(() => _randomBusy = true);
-    try {
-      final pool = await ref
-          .read(recommendationServiceProvider)
-          .getPersonalizedRecommendations(limit: 40)
-          .timeout(const Duration(seconds: 20));
-      final track = pickRandomTrack(
-        pool,
-        current: ref.read(currentTrackProvider),
-        avoidKeys: _recentRandomKeys,
-      );
-      if (track == null || !mounted) return;
-      final key = '${track.source.name}:${track.id}';
-      if (_recentRandomKeys.length >= 6) {
-        _recentRandomKeys.remove(_recentRandomKeys.first);
-      }
-      _recentRandomKeys.add(key);
-      await ref.read(queueProvider.notifier).startWave(track);
-    } catch (_) {
-      // The profile is unreachable right now; the player stays as it was.
-    } finally {
-      if (mounted) setState(() => _randomBusy = false);
-    }
-  }
 
   void _showQueueSheet() {
     final strings = AppLocalizations.of(context);
@@ -743,96 +713,21 @@ class _FullscreenPlayerState extends ConsumerState<FullscreenPlayer>
                                           )
                                         : null,
                                   ),
-                                  PopupMenuButton<String>(
-                                    tooltip: strings.moreActions,
-                                    icon: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: isLight
-                                            ? Colors.black.withValues(
-                                                alpha: 0.07,
-                                              )
-                                            : Colors.white.withValues(
-                                                alpha: 0.13,
-                                              ),
-                                        border: Border.all(
-                                          color: isLight
-                                              ? Colors.black.withValues(
-                                                  alpha: 0.10,
-                                                )
-                                              : Colors.white.withValues(
-                                                  alpha: 0.16,
-                                                ),
-                                          width: 0.75,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        HookIcons.more,
-                                        color: text,
-                                        size: 20,
+                                  if (track != null)
+                                    HookGlassCircleButton(
+                                      tooltip: strings.moreActions,
+                                      icon: HookIcons.more,
+                                      color: text,
+                                      diameter: 40,
+                                      iconSize: 20,
+                                      isLightBackdrop: isLight,
+                                      onPressed: () => showTrackActionsSheet(
+                                        context,
+                                        ref,
+                                        widget.theme,
+                                        track,
                                       ),
                                     ),
-                                    onSelected: (value) {
-                                      if (value == 'artist' && track != null) {
-                                        showArtistPickerOrOpen(
-                                          context,
-                                          widget.theme,
-                                          track.artist,
-                                          artistId: ytArtistIdOf(track),
-                                        );
-                                      }
-                                      if (value == 'queue') _showQueueSheet();
-                                      if (value == 'random') _playRandomPick();
-                                    },
-                                    itemBuilder: (menuContext) => [
-                                      if (track != null)
-                                        PopupMenuItem(
-                                          value: 'artist',
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                HookIcons.social,
-                                                size: 18,
-                                                color: colors.textSecondary,
-                                              ),
-                                              const SizedBox(width: HookSpace.md),
-                                              Text(strings.goToArtist),
-                                            ],
-                                          ),
-                                        ),
-                                      PopupMenuItem(
-                                        value: 'queue',
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              HookIcons.queue,
-                                              size: 18,
-                                              color: colors.textSecondary,
-                                            ),
-                                            const SizedBox(width: HookSpace.md),
-                                            Text(strings.queue),
-                                          ],
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'random',
-                                        enabled: !_randomBusy,
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              HookIcons.dice,
-                                              size: 18,
-                                              color: colors.textSecondary,
-                                            ),
-                                            const SizedBox(width: HookSpace.md),
-                                            Text(strings.randomPick),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ],
                               ),
                             ],

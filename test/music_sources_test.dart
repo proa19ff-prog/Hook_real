@@ -410,4 +410,167 @@ void main() {
     );
     expect(track.source, TrackSource.youtubeMusic);
   });
+
+  test('songs-tab search results are catalog evidence even without a type chip', () {
+    final json = {
+      'contents': {
+        'musicShelfRenderer': {
+          'contents': [
+            {
+              'musicResponsiveListItemRenderer': {
+                'playlistItemData': {'videoId': 'aaaaaaaaaaa'},
+                'flexColumns': [
+                  {
+                    'musicResponsiveListItemFlexColumnRenderer': {
+                      'text': {
+                        'runs': [
+                          {'text': 'Honey Bunny (Numb)'},
+                        ],
+                      },
+                    },
+                  },
+                  {
+                    'musicResponsiveListItemFlexColumnRenderer': {
+                      'text': {
+                        'runs': [
+                          {'text': '9mice'},
+                          {'text': ' • '},
+                          {'text': 'Honey Bunny (Numb) - Single'},
+                          {'text': ' • '},
+                          {'text': '2:38'},
+                        ],
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    final tracks = YouTubeInnertube.parseMusicSearch(json);
+    expect(tracks, hasLength(1));
+    expect(tracks.single.artist, '9mice');
+    expect(tracks.single.duration, const Duration(minutes: 2, seconds: 38));
+    expect(tracks.single.officialVia, 'ytm');
+  });
+
+  test('age-gated YouTube refusals are told apart from generic unavailable ones', () {
+    const generic = InnertubeUnplayableException(
+      'UNPLAYABLE',
+      'This video is unavailable',
+    );
+    // VISIONOS reports an 18+ video like a deleted one; another client may
+    // still name the real reason, so this one is worth retrying.
+    expect(generic.isClientSpecific, isTrue);
+    expect(generic.isAgeRestricted, isFalse);
+
+    const removed = InnertubeUnplayableException(
+      'UNPLAYABLE',
+      'This video has been removed by the uploader',
+    );
+    expect(removed.isClientSpecific, isFalse);
+
+    for (final reason in [
+      'This video may be inappropriate for some users.',
+      'Sign in to confirm your age',
+    ]) {
+      const status = 'LOGIN_REQUIRED';
+      final refusal = InnertubeUnplayableException(status, reason);
+      expect(refusal.isAgeRestricted, isTrue, reason: reason);
+      expect(refusal.isClientSpecific, isTrue, reason: reason);
+    }
+    expect(
+      const InnertubeUnplayableException(
+        'LOGIN_REQUIRED',
+        "Sign in to confirm you're not a bot",
+      ).isAgeRestricted,
+      isFalse,
+    );
+  });
+
+  test('SoundCloud refreshes an expired client id from the mobile site', () async {
+    const freshId = 'KKzJxmw11tYpCs6T24P4uUYhqmjalG6M';
+    final adapter = FakeHttpAdapter((request) {
+      if (request.uri.host == 'api-v2.soundcloud.com') {
+        if (request.uri.queryParameters['client_id'] != freshId) {
+          return jsonResponse({'error': 'unauthorized'}, status: 401);
+        }
+        return jsonResponse({
+          'collection': [
+            {
+              'id': 2301921164,
+              'title': 'так похуй',
+              'user': {'username': 'madk1d'},
+              'duration': 108000,
+              'full_duration': 108088,
+              'streamable': true,
+              'policy': 'ALLOW',
+              'permalink_url': 'https://soundcloud.com/madkiddddd/tak-po',
+              'media': {
+                'transcodings': [
+                  {
+                    'url': 'https://api.example/full',
+                    'format': {
+                      'protocol': 'hls',
+                      'mime_type': 'audio/mpeg',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      }
+      if (request.uri.host == 'm.soundcloud.com') {
+        return ResponseBody.fromString(
+          '<html><script>self.__next_f.push({"runtimeConfig":'
+          '{"apiWebHost":"api-mobi.soundcloud.com","clientId":"$freshId"}})'
+          '</script></html>',
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['text/html; charset=utf-8'],
+          },
+        );
+      }
+      return jsonResponse({'error': 'unexpected'}, status: 404);
+    });
+    final source = SoundCloudExtractor(
+      dio: Dio()..httpClientAdapter = adapter,
+      clientId: 'stale0000000000000000000000000000',
+    );
+    addTearDown(source.close);
+
+    final tracks = await source.searchTracks('madk1d так похуй');
+    expect(tracks.single.id, '2301921164');
+    expect(tracks.single.artist, 'madk1d');
+    expect(source.clientId, freshId);
+    expect(adapter.requests.map((r) => r.uri.host).toList(), [
+      'api-v2.soundcloud.com',
+      'm.soundcloud.com',
+      'api-v2.soundcloud.com',
+    ]);
+  });
+
+  test('a refused client id that cannot be refreshed cools SoundCloud down', () async {
+    final adapter = FakeHttpAdapter((request) {
+      if (request.uri.host == 'api-v2.soundcloud.com') {
+        return jsonResponse({'error': 'unauthorized'}, status: 401);
+      }
+      return ResponseBody.fromString('blocked', 503);
+    });
+    final source = SoundCloudExtractor(
+      dio: Dio()..httpClientAdapter = adapter,
+      clientId: 'stale0000000000000000000000000000',
+    );
+    addTearDown(source.close);
+
+    expect(await source.searchTracks('first'), isEmpty);
+    expect(source.isTemporarilyUnavailable, isTrue);
+    final requests = adapter.requests.length;
+    expect(await source.searchTracks('second'), isEmpty);
+    expect(adapter.requests.length, requests);
+  });
 }

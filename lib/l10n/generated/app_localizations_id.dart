@@ -10,6 +10,69 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
+  String get quickPlaylist => 'Playlist';
+
+  @override
+  String get trackShare => 'Bagikan';
+
+  @override
+  String get saveMoment => 'Tandai';
+
+  @override
+  String get savedMoments => 'Penanda saya';
+
+  @override
+  String get trackAlbum => 'Buka album';
+
+  @override
+  String get trackVersions => 'Versi lain';
+
+  @override
+  String get switchSource => 'Ganti sumber';
+
+  @override
+  String get trackDetails => 'Detail lagu';
+
+  @override
+  String get hideSong => 'Jangan sarankan lagu ini';
+
+  @override
+  String get restoreSong => 'Sarankan lagi';
+
+  @override
+  String get reportSong => 'Laporkan masalah';
+
+  @override
+  String get wrongSong => 'Lagu salah';
+
+  @override
+  String get poorAudio => 'Kualitas audio buruk';
+
+  @override
+  String get cannotPlay => 'Tidak bisa diputar';
+
+  @override
+  String get shareFrom => 'Mulai dari';
+
+  @override
+  String get audioProvider => 'Sumber';
+
+  @override
+  String get audioFormat => 'Format';
+
+  @override
+  String get audioBitrate => 'Laju bit';
+
+  @override
+  String get trackDuration => 'Durasi';
+
+  @override
+  String get noOtherSource => 'Rekaman tidak ditemukan';
+
+  @override
+  String get audioControls => 'Pengaturan suara';
+
+  @override
   String get recognizeMusic => 'Kenali lagu';
 
   @override
@@ -140,6 +203,60 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get equalizerLive =>
       'Perubahan langsung diterapkan dan disimpan di perangkat ini.';
+
+  @override
+  String get equalizerCompare => 'Bandingkan';
+
+  @override
+  String get equalizerCompareHint => 'Tahan untuk mendengar aslinya';
+
+  @override
+  String get equalizerSpeech => 'Suara';
+
+  @override
+  String get equalizerNight => 'Malam';
+
+  @override
+  String get equalizerCurveHint =>
+      'Seret titik untuk mengatur pita; ketuk dua kali untuk mereset pita';
+
+  @override
+  String get equalizerOutput => 'Penguatan dan cadangan';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'Pengurangan volume: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'Pemrosesan mati — pengaturan berlaku setelah kamu menyalakannya.';
+
+  @override
+  String get equalizerMyPresets => 'Preset saya';
+
+  @override
+  String get equalizerSavePreset => 'Simpan preset';
+
+  @override
+  String get equalizerPresetName => 'Nama preset';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'Preset dengan nama ini sudah ada — menyimpan akan menggantinya.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'Kamu bisa menyimpan hingga $count preset.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'Ganti nama';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return 'Hapus “$name”?';
+  }
 
   @override
   String get youtubeAccount => 'Akun YouTube';
@@ -1298,25 +1415,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get sourceServer => 'Server';
 
   @override
-  String get serverResolver => 'Server resolusi';
-
-  @override
-  String get serverResolverCaption =>
-      'Server mandiri opsional yang menyelesaikan aliran audio penuh. Aplikasi mengirim pencarian atau ID lagu; server mengembalikan URL pemutaran. Kontrak dan implementasi acuan ada di docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'Belum dikonfigurasi';
-
-  @override
-  String get serverSave => 'Simpan';
-
-  @override
-  String get serverDisable => 'Nonaktifkan';
-
-  @override
   String get onboardingWelcomeTitle => 'Selamat datang di Hook';
 
   @override
@@ -1578,47 +1676,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get playbackSettings => 'Pemutaran';
-
-  @override
-  String get cookieStatus => 'Cookie YouTube';
-
-  @override
-  String get cookieStatusReady => 'Sudah masuk — trek 18+ dapat diputar';
-
-  @override
-  String get cookieStatusVisitor => 'Belum masuk — trek 18+ ditolak';
-
-  @override
-  String get cookieStatusUnknown => 'Belum diperiksa';
-
-  @override
-  String get cookieStatusCheck => 'Periksa';
-
-  @override
-  String get cookieStatusChecking => 'Memeriksa…';
-
-  @override
-  String get cookieStatusUpload => 'Unggah cookie';
-
-  @override
-  String get cookieStatusUploading => 'Mengunggah…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return '$cookies cookie diunggah — trek 18+ aktif';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'Server menolak berkas: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'Ekspor ini bukan sesi masuk, jadi trek 18+ tetap tidak akan diputar. Masuk ke YouTube dengan akun terverifikasi usia lalu ekspor ulang.';
-
-  @override
-  String get cookieStatusUnreachable => 'Server tidak menjawab';
 
   @override
   String get errorAccountSetup =>
@@ -2028,4 +2085,59 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'Kualitas rekomendasi';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'Hanya orisinal';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'Hanya rilis resmi terverifikasi. Unggahan tak terverifikasi tidak ditawarkan.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'Utamakan yang orisinal';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'Rekaman resmi lebih dulu; salinan pihak ketiga hanya jika tak ada yang orisinal.';
+
+  @override
+  String get recommendationQualityAllVersions => 'Semua versi';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'Juga menampilkan remix, cover, dan versi lain.';
+
+  @override
+  String get reportReupload => 'Ini unggahan ulang';
+
+  @override
+  String get reuploadReportedNotice =>
+      'Ditandai sebagai unggahan ulang. Rekaman ini tak akan dipilih otomatis lagi.';
+
+  @override
+  String get reuploadUndo => 'Batalkan tanda';
+
+  @override
+  String get reuploadFindOriginal => 'Cari yang orisinal';
+
+  @override
+  String get reuploadSwitchOriginal => 'Beralih ke yang orisinal';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'Yang orisinal ditemukan: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'Belum ada orisinal terverifikasi yang ditemukan. Rekaman ini akan dikecualikan.';
+
+  @override
+  String get reuploadSwitched => 'Beralih ke rekaman orisinal';
+
+  @override
+  String get reuploadFindingOriginal => 'Mencari yang orisinal…';
 }

@@ -229,7 +229,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      HookSpace.xxl,
+                      HookSpace.xl,
                       HookSpace.lg,
                       HookSpace.xl,
                       HookSpace.xs,
@@ -368,7 +368,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           fontSize: HookType.body,
         ),
         filled: true,
-        fillColor: colors.surface.withValues(alpha: 0.78),
+        fillColor: colors.raised,
         prefixIcon: Icon(
           HookIcons.search,
           color: colors.textSecondary,
@@ -409,7 +409,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: HookRadius.lgAll,
           borderSide: BorderSide(
-            color: colors.primary.withValues(alpha: 0.85),
+            color: colors.accent,
             width: 1.2,
           ),
         ),
@@ -435,11 +435,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             borderRadius: HookRadius.smAll,
             onTap: () => _changeMode(mode),
             child: AnimatedContainer(
-              duration: HookMotion.fast,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : HookMotion.fast,
+              padding: const EdgeInsets.symmetric(vertical: 11),
               decoration: BoxDecoration(
                 color: selected
-                    ? colors.textPrimary.withValues(alpha: 0.14)
+                    ? colors.accent
                     : Colors.transparent,
                 borderRadius: HookRadius.smAll,
               ),
@@ -447,7 +447,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: selected ? colors.textPrimary : colors.textSecondary,
+                  color: selected ? colors.onAccent : colors.textSecondary,
                   fontSize: HookType.bodySmall,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -1042,42 +1042,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (artistArt.isNotEmpty) {
       _warmArtistAvatars(artistArt.keys.take(8));
     }
+    final heading = TextStyle(
+      color: colors.textPrimary,
+      fontSize: HookType.heading,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.3,
+    );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        Text(
-          strings.forgotTitle,
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: 24,
-            height: 1.2,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -1,
+        if (history.isEmpty) ...[
+          Text(strings.forgotTitle, style: heading),
+          const SizedBox(height: HookSpace.sm),
+          Text(
+            strings.startAsYouRemember,
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: HookType.bodySmall,
+              height: 1.45,
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          strings.startAsYouRemember,
-          style: TextStyle(
-            color: colors.textSecondary,
-            fontSize: HookType.body,
-            height: 1.6,
-          ),
-        ),
-        if (history.isNotEmpty) ...[
-          const SizedBox(height: 28),
+        ] else ...[
           Row(
             children: [
               Expanded(
-                child: Text(
-                  strings.recentQueriesUpper,
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: HookType.label,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
-                ),
+                child: Text(strings.recentQueriesUpper, style: heading),
               ),
               IconButton(
                 tooltip: strings.clearHistory,
@@ -1099,7 +1088,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             children: [
               for (final query in history)
                 InputChip(
-                  label: Text(query),
+                  label: Text(query, maxLines: 1, overflow: TextOverflow.ellipsis),
                   avatar: Icon(
                     HookIcons.history,
                     size: 16,
@@ -1120,15 +1109,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ],
         ...[
           const SizedBox(height: 24),
-          Text(
-            strings.genresTitle,
-            style: TextStyle(
-              color: colors.textSecondary,
-              fontSize: HookType.label,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-            ),
-          ),
+          Text(strings.genresTitle, style: heading),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -1172,15 +1153,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ],
         if (artistArt.isNotEmpty) ...[
           const SizedBox(height: 28),
-          Text(
-            strings.yourArtistsUpper,
-            style: TextStyle(
-              color: colors.textSecondary,
-              fontSize: HookType.label,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-            ),
-          ),
+          Text(strings.homeYourArtists, style: heading),
           const SizedBox(height: 12),
           SizedBox(
             height: 124 + MediaQuery.textScalerOf(context).scale(16),

@@ -130,6 +130,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('tapping search again focuses the field and retains the query', (tester) async {
+    await mount(tester, const MainNavigationShell());
+    final search = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Поиск'),
+    );
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('music-search-field'));
+    final input = tester.widget<TextField>(field);
+    input.controller!.text = 'Hook';
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    expect(input.focusNode!.hasFocus, isTrue);
+    expect(input.controller!.text, 'Hook');
+  });
+
   testWidgets('main shell reserves player and navigation without overlap', (
     tester,
   ) async {

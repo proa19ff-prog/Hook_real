@@ -9,11 +9,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum EqualizerStatus { waiting, ready, unsupported, failed }
 
-enum EqualizerPreset { flat, bass, vocal, rock, electronic, soft, custom }
+enum EqualizerPreset {
+  flat,
+  bass,
+  vocal,
+  rock,
+  electronic,
+  soft,
+  speech,
+  night,
+  custom,
+}
 
 class EqualizerBand {
   final double frequency;
   const EqualizerBand(this.frequency);
+}
+
+class EqualizerUserPreset {
+  final String name;
+  final Map<double, double> gains;
+
+  const EqualizerUserPreset({required this.name, required this.gains});
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'gains': gains.map((key, value) => MapEntry(key.toString(), value)),
+  };
 }
 
 class EqualizerHardware {
@@ -34,12 +56,18 @@ class EqualizerHardware {
 /// saved curve adapt to a different number of bands on another output/device.
 class EqualizerSettings {
   static const anchors = [60.0, 230.0, 910.0, 3600.0, 14000.0];
+  static const maxUserPresets = 12;
+  static const maxPresetNameLength = 24;
   final bool enabled;
   final EqualizerPreset preset;
   final Map<double, double> gains;
   final double bass;
   final double preampDb;
   final bool autoHeadroom;
+
+  /// Curves saved by the listener; anchored to [anchors] so they carry over
+  /// to another device's band layout.
+  final List<EqualizerUserPreset> userPresets;
 
   const EqualizerSettings({
     this.enabled = false,
@@ -48,6 +76,7 @@ class EqualizerSettings {
     this.bass = 0,
     this.preampDb = 0,
     this.autoHeadroom = true,
+    this.userPresets = const [],
   });
 
   EqualizerSettings copyWith({
@@ -57,6 +86,7 @@ class EqualizerSettings {
     double? bass,
     double? preampDb,
     bool? autoHeadroom,
+    List<EqualizerUserPreset>? userPresets,
   }) => EqualizerSettings(
     enabled: enabled ?? this.enabled,
     preset: preset ?? this.preset,
@@ -64,22 +94,25 @@ class EqualizerSettings {
     bass: bass ?? this.bass,
     preampDb: preampDb ?? this.preampDb,
     autoHeadroom: autoHeadroom ?? this.autoHeadroom,
+    userPresets: List.unmodifiable(userPresets ?? this.userPresets),
   );
+
+  static List<double> curveFor(EqualizerPreset value) => switch (value) {
+    EqualizerPreset.bass => [6.0, 3.0, 0.0, -1.0, 0.0],
+    EqualizerPreset.vocal => [-2.0, -1.0, 3.0, 2.0, 0.0],
+    EqualizerPreset.rock => [4.0, 2.0, -1.0, 2.0, 4.0],
+    EqualizerPreset.electronic => [5.0, 2.0, -2.0, 2.0, 4.0],
+    EqualizerPreset.soft => [2.0, 1.0, 0.0, -2.0, -3.0],
+    EqualizerPreset.speech => [-4.0, -2.0, 1.0, 3.0, 2.0],
+    EqualizerPreset.night => [3.0, 2.0, 0.0, -2.0, -4.0],
+    _ => [0.0, 0.0, 0.0, 0.0, 0.0],
+  };
 
   EqualizerSettings withPreset(EqualizerPreset value) {
     if (value == EqualizerPreset.custom) return copyWith(preset: value);
-    final curve = switch (value) {
-      EqualizerPreset.bass => [6.0, 3.0, 0.0, -1.0, 0.0],
-      EqualizerPreset.vocal => [-2.0, -1.0, 3.0, 2.0, 0.0],
-      EqualizerPreset.rock => [4.0, 2.0, -1.0, 2.0, 4.0],
-      EqualizerPreset.electronic => [5.0, 2.0, -2.0, 2.0, 4.0],
-      EqualizerPreset.soft => [2.0, 1.0, 0.0, -2.0, -3.0],
-      _ => [0.0, 0.0, 0.0, 0.0, 0.0],
-    };
     return copyWith(
       preset: value,
-      gains: Map.fromIterables(anchors, curve),
-      bass: 0,
+      gains: Map.fromIterables(anchors, curveFor(value)),
     );
   }
 
@@ -106,15 +139,20 @@ class EqualizerSettings {
     'bass': bass,
     'preampDb': preampDb,
     'autoHeadroom': autoHeadroom,
+    'userPresets': [for (final preset in userPresets) preset.toJson()],
   };
 
-  factory EqualizerSettings.fromJson(Map<String, dynamic> json) {
-    double bounded(Object? value, double min, double max, double fallback) =>
-        value is num && value.isFinite
-        ? value.toDouble().clamp(min, max)
-        : fallback;
+  static double _bounded(
+    Object? value,
+    double min,
+    double max,
+    double fallback,
+  ) => value is num && value.isFinite
+      ? value.toDouble().clamp(min, max)
+      : fallback;
+
+  static Map<double, double> _parseGains(Object? raw) {
     final gains = <double, double>{};
-    final raw = json['gains'];
     if (raw is Map) {
       for (final entry in raw.entries.take(32)) {
         final frequency = double.tryParse(entry.key.toString());
@@ -122,20 +160,47 @@ class EqualizerSettings {
             frequency.isFinite &&
             frequency > 0 &&
             frequency <= 24000) {
-          gains[frequency] = bounded(entry.value, -15, 15, 0);
+          gains[frequency] = _bounded(entry.value, -15, 15, 0);
         }
       }
     }
+    return gains;
+  }
+
+  static List<EqualizerUserPreset> _parseUserPresets(Object? raw) {
+    final presets = <EqualizerUserPreset>[];
+    if (raw is! List) return presets;
+    final seen = <String>{};
+    for (final item in raw) {
+      if (presets.length >= maxUserPresets) break;
+      if (item is! Map) continue;
+      final name = item['name']?.toString().trim() ?? '';
+      if (name.isEmpty ||
+          name.length > maxPresetNameLength ||
+          !seen.add(name)) {
+        continue;
+      }
+      final curve = _parseGains(item['gains']);
+      if (curve.isEmpty) continue;
+      presets.add(
+        EqualizerUserPreset(name: name, gains: Map.unmodifiable(curve)),
+      );
+    }
+    return presets;
+  }
+
+  factory EqualizerSettings.fromJson(Map<String, dynamic> json) {
     return EqualizerSettings(
       enabled: json['enabled'] == true,
       preset: EqualizerPreset.values.firstWhere(
         (value) => value.name == json['preset'],
         orElse: () => EqualizerPreset.custom,
       ),
-      gains: Map.unmodifiable(gains),
-      bass: bounded(json['bass'], 0, 1, 0),
-      preampDb: bounded(json['preampDb'], -12, 0, 0),
+      gains: Map.unmodifiable(_parseGains(json['gains'])),
+      bass: _bounded(json['bass'], 0, 1, 0),
+      preampDb: _bounded(json['preampDb'], -12, 0, 0),
       autoHeadroom: json['autoHeadroom'] != false,
+      userPresets: _parseUserPresets(json['userPresets']),
     );
   }
 }
@@ -243,14 +308,42 @@ class EqualizerController extends ChangeNotifier {
       const [];
 
   /// A conservative output reduction, not a hard limiter or a loudness boost.
-  double get attenuationDb {
-    if (!_settings.enabled || _status != EqualizerStatus.ready) return 0;
+  ///
+  /// [projectedAttenuationDb] is what the curve would take off the output once
+  /// processing is on; [attenuationDb] is what is actually applied right now
+  /// (zero while disabled or while the A/B bypass is held).
+  double get projectedAttenuationDb {
     final peak = bandGains.fold<double>(0, math.max);
     final bassAllowance = _hardware?.bassSupported == true
         ? _settings.bass * 6
         : 0.0;
-    return _settings.preampDb -
-        (_settings.autoHeadroom ? peak + bassAllowance : 0);
+    // Only positive boosts need room; cutting bands must never raise the
+    // level above what the listener set.
+    final reduction = _settings.autoHeadroom
+        ? math.max(0.0, peak + bassAllowance)
+        : 0.0;
+    return _settings.preampDb - reduction;
+  }
+
+  double get attenuationDb {
+    if (!_settings.enabled ||
+        _bypassed ||
+        _status != EqualizerStatus.ready) {
+      return 0;
+    }
+    return projectedAttenuationDb;
+  }
+
+  bool _bypassed = false;
+
+  /// Temporary A/B bypass while the compare control is held; never persisted.
+  bool get bypassed => _bypassed;
+
+  void setBypass(bool value) {
+    if (_disposed || _bypassed == value) return;
+    _bypassed = value;
+    notifyListeners();
+    unawaited(_enqueue(_apply));
   }
 
   Future<void> attachPlayer(AudioPlayer player) => bind(
@@ -355,13 +448,14 @@ class EqualizerController extends ChangeNotifier {
 
   Future<void> _apply() async {
     if (_status != EqualizerStatus.ready) return;
-    if (_settings.enabled) await _updateVolume();
+    final enabled = _settings.enabled && !_bypassed;
+    if (enabled) await _updateVolume();
     await _backend.apply(
-      enabled: _settings.enabled,
+      enabled: enabled,
       gains: bandGains,
       bass: _hardware!.bassSupported ? _settings.bass : 0,
     );
-    if (!_settings.enabled) await _updateVolume();
+    if (!enabled) await _updateVolume();
   }
 
   void _change(EqualizerSettings value) {
@@ -373,7 +467,10 @@ class EqualizerController extends ChangeNotifier {
     _saveTimer = Timer(const Duration(milliseconds: 250), _save);
   }
 
-  void setEnabled(bool value) => _change(_settings.copyWith(enabled: value));
+  void setEnabled(bool value) {
+    if (!value) _bypassed = false;
+    _change(_settings.copyWith(enabled: value));
+  }
   void setPreset(EqualizerPreset value) => _change(_settings.withPreset(value));
   void setBass(double value) {
     if (value.isFinite) {
@@ -417,6 +514,78 @@ class EqualizerController extends ChangeNotifier {
   }
 
   void reset() => _change(EqualizerSettings(enabled: _settings.enabled));
+
+  /// Current curve sampled at the canonical anchors, so the preset works on
+  /// any device regardless of its hardware band layout.
+  Map<double, double> _curveAtAnchors() => {
+    for (final anchor in EqualizerSettings.anchors)
+      anchor: ((_settings.gainAt(anchor) * 2).round() / 2).clamp(-15.0, 15.0),
+  };
+
+  /// Saves the current curve as a user preset; an existing preset with the
+  /// same name is replaced in place.
+  void saveUserPreset(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty || clean.length > EqualizerSettings.maxPresetNameLength) {
+      return;
+    }
+    final entry = EqualizerUserPreset(name: clean, gains: _curveAtAnchors());
+    final presets = [..._settings.userPresets];
+    final index = presets.indexWhere((preset) => preset.name == clean);
+    if (index >= 0) {
+      presets[index] = entry;
+    } else {
+      if (presets.length >= EqualizerSettings.maxUserPresets) return;
+      presets.add(entry);
+    }
+    _change(_settings.copyWith(userPresets: presets));
+  }
+
+  void applyUserPreset(EqualizerUserPreset preset) {
+    _change(
+      _settings.copyWith(
+        preset: EqualizerPreset.custom,
+        gains: Map.of(preset.gains),
+      ),
+    );
+  }
+
+  void deleteUserPreset(String name) {
+    final presets = _settings.userPresets
+        .where((preset) => preset.name != name)
+        .toList(growable: false);
+    if (presets.length == _settings.userPresets.length) return;
+    _change(_settings.copyWith(userPresets: presets));
+  }
+
+  void renameUserPreset(String oldName, String newName) {
+    final clean = newName.trim();
+    if (clean.isEmpty || clean.length > EqualizerSettings.maxPresetNameLength) {
+      return;
+    }
+    final presets = [..._settings.userPresets];
+    final index = presets.indexWhere((preset) => preset.name == oldName);
+    if (index < 0) return;
+    if (clean != oldName && presets.any((preset) => preset.name == clean)) {
+      return;
+    }
+    presets[index] = EqualizerUserPreset(
+      name: clean,
+      gains: presets[index].gains,
+    );
+    _change(_settings.copyWith(userPresets: presets));
+  }
+
+  bool isUserPresetActive(EqualizerUserPreset preset) {
+    if (_settings.preset != EqualizerPreset.custom) return false;
+    final gains = _settings.gains;
+    if (gains.length != preset.gains.length) return false;
+    for (final entry in preset.gains.entries) {
+      final value = gains[entry.key];
+      if (value == null || (value - entry.value).abs() > 1e-6) return false;
+    }
+    return true;
+  }
 
   Future<void> setVolume(double value) {
     if (!value.isFinite) return Future.value();

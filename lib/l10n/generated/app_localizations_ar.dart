@@ -10,6 +10,69 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get quickPlaylist => 'قائمة تشغيل';
+
+  @override
+  String get trackShare => 'مشاركة';
+
+  @override
+  String get saveMoment => 'علامة';
+
+  @override
+  String get savedMoments => 'علاماتي';
+
+  @override
+  String get trackAlbum => 'فتح الألبوم';
+
+  @override
+  String get trackVersions => 'نسخ أخرى';
+
+  @override
+  String get switchSource => 'تغيير المصدر';
+
+  @override
+  String get trackDetails => 'تفاصيل المقطع';
+
+  @override
+  String get hideSong => 'عدم اقتراح هذا المقطع';
+
+  @override
+  String get restoreSong => 'اقتراح مجددًا';
+
+  @override
+  String get reportSong => 'الإبلاغ عن مشكلة';
+
+  @override
+  String get wrongSong => 'مقطع مختلف';
+
+  @override
+  String get poorAudio => 'جودة صوت رديئة';
+
+  @override
+  String get cannotPlay => 'لا يعمل';
+
+  @override
+  String get shareFrom => 'بدءًا من';
+
+  @override
+  String get audioProvider => 'المصدر';
+
+  @override
+  String get audioFormat => 'التنسيق';
+
+  @override
+  String get audioBitrate => 'معدل البت';
+
+  @override
+  String get trackDuration => 'المدة';
+
+  @override
+  String get noOtherSource => 'لا يوجد تسجيل مطابق';
+
+  @override
+  String get audioControls => 'إعدادات الصوت';
+
+  @override
   String get recognizeMusic => 'تعرّف على الأغنية';
 
   @override
@@ -138,6 +201,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get equalizerLive => 'تُطبَّق التغييرات فوراً وتُحفَظ على هذا الجهاز.';
+
+  @override
+  String get equalizerCompare => 'مقارنة';
+
+  @override
+  String get equalizerCompareHint => 'اضغط مطولاً لسماع الأصل';
+
+  @override
+  String get equalizerSpeech => 'كلام';
+
+  @override
+  String get equalizerNight => 'ليل';
+
+  @override
+  String get equalizerCurveHint =>
+      'اسحب النقاط لضبط النطاقات؛ اللمس المزدوج يعيد ضبط النطاق';
+
+  @override
+  String get equalizerOutput => 'الكسب والهامش';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'خفض مستوى الصوت: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'المعالجة متوقفة — ستُطبق الإعدادات عند تشغيلها.';
+
+  @override
+  String get equalizerMyPresets => 'إعداداتي المسبقة';
+
+  @override
+  String get equalizerSavePreset => 'حفظ الإعداد المسبق';
+
+  @override
+  String get equalizerPresetName => 'اسم الإعداد المسبق';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'يوجد إعداد مسبق بهذا الاسم — الحفظ سيستبدله.';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'يمكنك حفظ حتى $count إعدادات مسبقة.';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'إعادة تسمية';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return 'حذف «$name»؟';
+  }
 
   @override
   String get youtubeAccount => 'حساب YouTube';
@@ -1292,25 +1409,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourceServer => 'الخادم';
 
   @override
-  String get serverResolver => 'خادم التحليل';
-
-  @override
-  String get serverResolverCaption =>
-      'خادم ذاتي الاستضافة اختياري يحلل تدفقات صوتية كاملة. يرسل التطبيق بحثاً أو معرّف مقطوعة؛ ويعيد الخادم رابط تشغيل. العقد والتنفيذ المرجعي في docs/REMOTE_RESOLVER.md.';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'غير مضبوط';
-
-  @override
-  String get serverSave => 'حفظ';
-
-  @override
-  String get serverDisable => 'تعطيل';
-
-  @override
   String get onboardingWelcomeTitle => 'مرحباً بك في Hook';
 
   @override
@@ -1571,47 +1669,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playbackSettings => 'التشغيل';
-
-  @override
-  String get cookieStatus => 'ملفات تعريف ارتباط YouTube';
-
-  @override
-  String get cookieStatusReady => 'تم تسجيل الدخول — يمكن تشغيل المقاطع +18';
-
-  @override
-  String get cookieStatusVisitor => 'لم يتم تسجيل الدخول — تُرفض المقاطع +18';
-
-  @override
-  String get cookieStatusUnknown => 'لم يُفحص بعد';
-
-  @override
-  String get cookieStatusCheck => 'فحص';
-
-  @override
-  String get cookieStatusChecking => 'جارٍ الفحص…';
-
-  @override
-  String get cookieStatusUpload => 'تحميل ملف الكوكيز';
-
-  @override
-  String get cookieStatusUploading => 'جارٍ التحميل…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return 'تم تحميل $cookies من ملفات الكوكيز — المقاطع +18 متاحة';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'رفض الخادم الملف: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'هذا التصدير ليس جلسة مسجَّلة، لذا لن تعمل المقاطع +18. سجّل الدخول إلى YouTube بحساب موثّق العمر ثم صدّر من جديد.';
-
-  @override
-  String get cookieStatusUnreachable => 'لم يستجب الخادم';
 
   @override
   String get errorAccountSetup =>
@@ -2021,4 +2078,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'جودة التوصيات';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'الأصلية فقط';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'فقط الإصدارات الرسمية المؤكدة. لا تُعرض الملفات المرفوعة غير الموثقة.';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'تفضيل الأصلية';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'التسجيلات الرسمية أولاً؛ نسخ الطرف الثالث فقط عند عدم وجود الأصل.';
+
+  @override
+  String get recommendationQualityAllVersions => 'كل الإصدارات';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'يعرض أيضاً الرمكسات والنسخ والأغلفة وغيرها.';
+
+  @override
+  String get reportReupload => 'هذا إعادة رفع';
+
+  @override
+  String get reuploadReportedNotice =>
+      'تم التعليم كإعادة رفع. لن يتم اختيار هذا التسجيل تلقائياً بعد الآن.';
+
+  @override
+  String get reuploadUndo => 'التراجع عن التعليم';
+
+  @override
+  String get reuploadFindOriginal => 'البحث عن الأصل';
+
+  @override
+  String get reuploadSwitchOriginal => 'التبديل إلى الأصل';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'تم العثور على الأصل: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'لم يتم العثور على أصل مؤكد بعد. سيتم استبعاد هذا التسجيل فقط.';
+
+  @override
+  String get reuploadSwitched => 'تم التبديل إلى التسجيل الأصلي';
+
+  @override
+  String get reuploadFindingOriginal => 'جارٍ البحث عن الأصل…';
 }

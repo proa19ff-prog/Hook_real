@@ -231,7 +231,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer>
           child: HookGlassContainer(
             theme: theme,
             borderRadius: HookRadius.lgAll,
-            blurSigma: 24,
+            blurSigma: 0,
             tintOpacity: isLight ? 0.80 : 0.72,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -281,14 +281,14 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer>
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: colors.textPrimary,
-                                fontSize: HookType.bodySmall,
+                                  fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: -0.15,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              loading ? strings.loading : track.artist,
+                              track.artist,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -331,14 +331,18 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer>
                               )
                             : HookTapScale(
                                 scaleDown: 0.88,
-                                child: IconButton(
+                                child: IconButton.filled(
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: colors.accent,
+                                    foregroundColor: colors.onAccent,
+                                    shape: const CircleBorder(),
+                                  ),
                                   padding: EdgeInsets.zero,
                                   tooltip:
                                       playing ? strings.pause : strings.play,
                                   icon: Icon(
                                     playing ? HookIcons.pause : HookIcons.play,
-                                    color: colors.textPrimary,
-                                    size: 26,
+                                    size: 22,
                                   ),
                                   onPressed: service.togglePlayPause,
                                 ),
@@ -366,7 +370,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer>
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _MiniProgressBar(theme: theme),
+                  child: RepaintBoundary(child: _MiniProgressBar(theme: theme)),
                 ),
               ],
             ),
@@ -408,8 +412,8 @@ class _MiniProgressBar extends ConsumerWidget {
       borderRadius: HookRadius.pillAll,
       child: LinearProgressIndicator(
         value: value,
-        minHeight: 2,
-        color: theme.colors.textPrimary.withValues(alpha: 0.85),
+        minHeight: 3,
+        color: theme.colors.accent,
         backgroundColor: theme.colors.textPrimary.withValues(alpha: 0.12),
       ),
     );

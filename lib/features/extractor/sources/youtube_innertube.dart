@@ -183,7 +183,30 @@ class InnertubeUnplayableException implements Exception {
     return status == 'LOGIN_REQUIRED' ||
         text.contains('bot') ||
         text.contains('sign in') ||
-        text.contains('refresh');
+        text.contains('refresh') ||
+        // VISIONOS and embedded clients report an age-gated video as a plain
+        // "This video is unavailable"; another client still names the real
+        // reason (LOGIN_REQUIRED / "inappropriate for some users").
+        _isGenericUnavailable;
+  }
+
+  bool get _isGenericUnavailable {
+    final text = reason.toLowerCase();
+    return status == 'UNPLAYABLE' &&
+        (text.isEmpty || text.contains('video is unavailable'));
+  }
+
+  /// YouTube asks for a signed-in account because the video is age-gated.
+  bool get isAgeRestricted {
+    if (status != 'LOGIN_REQUIRED' &&
+        status != 'UNPLAYABLE' &&
+        status != 'ERROR') {
+      return false;
+    }
+    final text = reason.toLowerCase();
+    return RegExp(
+      r'\bage\b|age[- ]?(?:gate|restrict|verif|check)|inappropriate',
+    ).hasMatch(text);
   }
 
   @override
@@ -1071,6 +1094,7 @@ class YouTubeInnertube {
               renderer,
               fallbackArtist: name,
               fallbackArtistId: browseId,
+              defaultOfficialVia: 'channel',
             );
             if (track != null && seenSongs.add(track.id)) {
               topSongs.add(track);
@@ -1251,6 +1275,7 @@ class YouTubeInnertube {
           fallbackArtist: artist,
           fallbackAlbum: title,
           fallbackArtworkUrl: artworkUrl,
+          defaultOfficialVia: 'ytm',
         );
         if (track != null && seen.add(track.id)) {
           tracks.add(track);
@@ -1327,7 +1352,10 @@ class YouTubeInnertube {
       if (node is! Map) return;
       final renderer = node['musicResponsiveListItemRenderer'];
       if (renderer is Map) {
-        final track = _parseMusicItem(renderer);
+        // Everything the songs tab returns is YouTube Music's own catalog
+        // entry; its subtitle does not always repeat the "Song" type chip, so
+        // the shelf itself is the platform evidence.
+        final track = _parseMusicItem(renderer, defaultOfficialVia: 'ytm');
         if (track != null && seen.add(track.id)) {
           results.add(track);
         }
@@ -1351,6 +1379,8 @@ class YouTubeInnertube {
     'ep',
     'трек',
     'видео',
+    'песня',
+    'клип',
   };
 
   /// Extracts the artist's YouTube channel id (`UC...`) from the subtitle
@@ -1394,6 +1424,7 @@ class YouTubeInnertube {
     String? fallbackArtistId,
     String? fallbackAlbum,
     String? fallbackArtworkUrl,
+    String? defaultOfficialVia,
   }) {
     final playlistItemData = _at(renderer, 'playlistItemData');
     var videoId = _at(playlistItemData, 'videoId') as String?;
@@ -1453,8 +1484,8 @@ class YouTubeInnertube {
       }
     }
     if (duration > Duration.zero && duration.inSeconds < 45) return null;
-    if (subParts.isNotEmpty &&
-        _itemTypeMarkers.contains(subParts.first.toLowerCase())) {
+    final itemType = subParts.isNotEmpty ? subParts.first.toLowerCase() : '';
+    if (subParts.isNotEmpty && _itemTypeMarkers.contains(itemType)) {
       subParts.removeAt(0);
     }
     final artist = subParts.isNotEmpty
@@ -1498,6 +1529,37 @@ class YouTubeInnertube {
       artworkUrl = fallbackArtworkUrl;
     }
 
+    final cleanArtistId = (artistId != null && artistId.isNotEmpty)
+        ? artistId
+        : null;
+    // Official evidence comes from the item type YouTube Music itself labels
+    // (Song/Single/EP/Album on the Songs tab, Video on an artist channel) or
+    // from the artist shelf the item was read from. Plain text search hits
+    // carry nothing and stay unverified uploads.
+    String? officialVia;
+    if (itemType == 'song' ||
+        itemType == 'трек' ||
+        itemType == 'песня' ||
+        itemType == 'single' ||
+        itemType == 'ep' ||
+        itemType == 'album') {
+      officialVia = 'ytm';
+    } else if (itemType == 'video' ||
+        itemType == 'видео' ||
+        itemType == 'клип') {
+      officialVia =
+          (cleanArtistId != null && cleanArtistId.startsWith('UC'))
+          ? 'channel'
+          : null;
+    } else if (itemType.isEmpty &&
+        cleanArtistId != null &&
+        cleanArtistId.startsWith('UC') &&
+        album != null &&
+        album.isNotEmpty) {
+      officialVia = 'ytm';
+    }
+    officialVia ??= defaultOfficialVia;
+
     return MediaTrack(
       id: videoId,
       title: title,
@@ -1506,8 +1568,9 @@ class YouTubeInnertube {
       duration: duration,
       artworkUrl: artworkUrl,
       source: TrackSource.youtubeMusic,
-      artistId: (artistId != null && artistId.isNotEmpty) ? artistId : null,
+      artistId: cleanArtistId,
       playbackCount: playbackCount,
+      officialVia: officialVia,
     );
   }
 
@@ -1621,10 +1684,12 @@ class YouTubeInnertube {
     } else if (total != null && total > 64 * 1024) {
       ranges.add((total - 32 * 1024, total - 1));
     }
+    // Both ranges must pass. If one is refused, try the next format now
+    // instead of waiting for the other range's network timeout.
     await Future.wait([
       for (final (start, end) in ranges)
         _fetchRange(http, url, headers, start, end).timeout(timeout),
-    ]);
+    ], eagerError: true);
   }
 
   static Future<void> _fetchRange(

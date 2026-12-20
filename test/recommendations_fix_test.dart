@@ -22,6 +22,12 @@ MediaTrack _track(
       artworkUrl: '',
       source: source,
       artistId: artistId,
+      officialVia: switch (source) {
+        TrackSource.spotify => 'catalog',
+        TrackSource.youtubeMusic => 'ytm',
+        TrackSource.soundcloud => 'soundcloud',
+        _ => null,
+      },
     );
 
 /// Offline resolver stub: everything the recommendation and artist paths

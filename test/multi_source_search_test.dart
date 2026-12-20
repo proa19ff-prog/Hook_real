@@ -27,6 +27,73 @@ const target = MediaTrack(
     source: TrackSource.spotify);
 
 void main() {
+  test('a stalled query variant cannot hold up an exact catalog hit', () async {
+    final stalled = Completer<List<MediaTrack>>();
+    final video = target.copyWith(source: TrackSource.youtubeMusic);
+    final youtube = FakeMusicSource(
+      TrackSource.youtubeMusic,
+      onSearch: (q) => q.endsWith(' audio') ? stalled.future : [video],
+      onResolve: (_) => const ResolvedStream('https://audio.example/match'),
+    );
+    final resolver = StreamResolver(
+      scExtractor: FakeSoundCloud(),
+      additionalSources: [youtube],
+    );
+    addTearDown(resolver.dispose);
+    final stream = await resolver.resolveStream(target).timeout(
+      const Duration(seconds: 1),
+    );
+    expect(stream?.url, 'https://audio.example/match');
+    expect(youtube.queries, contains(endsWith(' audio')));
+    stalled.complete([video]);
+    await Future<void>.delayed(Duration.zero);
+    expect(youtube.resolved, [video]);
+  });
+
+  test('a stalled SoundCloud lookup can lose to an identical recording', () async {
+    final stalled = Completer<String?>();
+    final resolver = StreamResolver(
+      scExtractor: FakeSoundCloud(onResolve: (_) => stalled.future),
+      catalogHeadStart: const Duration(milliseconds: 10),
+      additionalSources: [
+        FakeMusicSource(
+          TrackSource.youtubeMusic,
+          onSearch: (_) => [target.copyWith(source: TrackSource.youtubeMusic)],
+          onResolve: (_) => const ResolvedStream('https://audio.example/match'),
+        ),
+      ],
+    );
+    addTearDown(resolver.dispose);
+    final stream = await resolver
+        .resolveStream(target.copyWith(source: TrackSource.soundcloud))
+        .timeout(const Duration(seconds: 1));
+    expect(stream?.url, 'https://audio.example/match');
+    stalled.complete(null);
+  });
+
+  test('an empty fallback cannot cancel a later direct stream', () async {
+    final direct = Completer<String?>();
+    final lookup = Completer<void>();
+    final resolver = StreamResolver(
+      scExtractor: FakeSoundCloud(onResolve: (_) => direct.future),
+      catalogHeadStart: Duration.zero,
+      additionalSources: [
+        FakeMusicSource(TrackSource.youtubeMusic, onSearch: (_) {
+          if (!lookup.isCompleted) lookup.complete();
+          return [];
+        }),
+      ],
+    );
+    addTearDown(resolver.dispose);
+    final pending = resolver.resolveStream(
+      target.copyWith(source: TrackSource.soundcloud),
+    );
+    await lookup.future.timeout(const Duration(seconds: 1));
+    await Future<void>.delayed(Duration.zero);
+    direct.complete('https://audio.example/direct');
+    expect((await pending)?.url, 'https://audio.example/direct');
+  });
+
   test('phonetics are compositional and bounded, not only a fixed song alias',
       () {
     expect(SearchQueryNormalizer.variants('  МАРТИН   РОЗ '),

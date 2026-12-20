@@ -19,6 +19,7 @@ import '../../extractor/models/media_track.dart';
 import '../../import/presentation/import_bottom_sheet.dart';
 import '../../library/presentation/library_provider.dart';
 import '../../library/presentation/playlist_detail_screen.dart';
+import '../../recommendations/recommendation_service.dart';
 import '../../search/presentation/artist_portrait.dart';
 import '../../search/presentation/artist_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -26,6 +27,7 @@ import '../../recognition/recognition_screen.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/playlist_artwork.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
+import 'wave_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   final HookTheme theme;
@@ -45,6 +47,7 @@ class HomeScreen extends ConsumerWidget {
     final history = ref.watch(historyProvider);
     final playlists = ref.watch(playlistsProvider);
     final currentTrack = ref.watch(currentTrackProvider);
+    final hiddenSongs = ref.watch(hiddenSongsProvider);
     final seen = <String>{};
     final recent =
         [if (currentTrack != null) currentTrack, ...history, ...favorites]
@@ -78,9 +81,9 @@ class HomeScreen extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
                       HookSpace.xl,
-                      HookSpace.lg,
                       HookSpace.md,
                       HookSpace.lg,
+                      HookSpace.md,
                     ),
                     child: Row(
                       children: [
@@ -121,7 +124,7 @@ class HomeScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        const SizedBox(width: HookSpace.sm),
+                        const SizedBox(width: HookSpace.xs),
                         // One way into settings. The theme editor used to sit
                         // beside it as a second identical-looking gear, which
                         // nobody could tell apart; it now lives inside
@@ -173,7 +176,7 @@ class HomeScreen extends ConsumerWidget {
                             scaleDown: 0.98,
                             child: HookGlassContainer(
                               theme: theme,
-                              borderRadius: HookRadius.pillAll,
+                              borderRadius: HookRadius.lgAll,
                               blurSigma: 0,
                               fillColor: colors.surface.withValues(alpha: 0.72),
                               borderColor: colors.border.withValues(
@@ -182,12 +185,12 @@ class HomeScreen extends ConsumerWidget {
                               child: Material(
                                 color: Colors.transparent,
                                 child: InkWell(
-                                  borderRadius: HookRadius.pillAll,
+                                  borderRadius: HookRadius.lgAll,
                                   onTap: onOpenSearch,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: HookSpace.lg,
-                                      vertical: 14,
+                                      vertical: 15,
                                     ),
                                     child: Row(
                                       children: [
@@ -223,8 +226,10 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverToBoxAdapter(
-                  child: _WaveField(
-                    seed: recent.firstOrNull,
+                  child: WaveCard(
+                    theme: theme,
+                    seed: recent.where((track) =>
+                        !hiddenSongs.contains(RecommendationService.songKey(track))).firstOrNull,
                     onOpenSearch: onOpenSearch,
                   ),
                 ),
@@ -232,14 +237,14 @@ class HomeScreen extends ConsumerWidget {
                   SliverToBoxAdapter(
                     child: _SectionHeading(
                       title: strings.onYourAir,
-                      detail: strings.recentSignals(recent.length),
+                      detail: null,
                       theme: theme,
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height:
-                          144 +
+                          132 +
                           MediaQuery.textScalerOf(context).scale(14) * 3.6,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
@@ -248,11 +253,11 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         itemCount: recent.length,
                         separatorBuilder: (_, __) =>
-                            const SizedBox(width: HookSpace.lg),
+                            const SizedBox(width: HookSpace.md),
                         itemBuilder: (context, index) {
                           final track = recent[index];
                           return SizedBox(
-                            width: 144,
+                            width: 132,
                             child: HookTapScale(
                               scaleDown: 0.96,
                               child: Material(
@@ -266,7 +271,8 @@ class HomeScreen extends ConsumerWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Container(
+                                      DecoratedBox(
+                                        position: DecorationPosition.foreground,
                                         decoration: BoxDecoration(
                                           borderRadius: HookRadius.mdAll,
                                           border: Border.all(
@@ -281,7 +287,7 @@ class HomeScreen extends ConsumerWidget {
                                           artist: track.artist,
                                           title: track.title,
                                           duration: track.duration,
-                                          size: 144,
+                                          size: 132,
                                           borderRadius: HookRadius.mdAll,
                                           placeholderColor: colors.surface,
                                           iconColor: colors.textSecondary,
@@ -409,268 +415,6 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _WaveField extends ConsumerWidget {
-  final MediaTrack? seed;
-  final VoidCallback onOpenSearch;
-
-  const _WaveField({required this.seed, required this.onOpenSearch});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final strings = AppLocalizations.of(context);
-    final active =
-        ref.watch(waveActiveProvider) &&
-        ref.watch(currentTrackProvider) != null;
-    final playing = active && ref.watch(isPlayingProvider);
-    final loading = ref.watch(isTrackLoadingProvider);
-    final track = seed;
-    final label = loading
-        ? strings.loading
-        : playing
-        ? strings.pause
-        : track == null
-        ? strings.randomPick
-        : active
-        ? strings.continueWave
-        : strings.startWave;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        HookSpace.xl,
-        HookSpace.lg,
-        HookSpace.xl,
-        0,
-      ),
-      child: Material(
-        color: const Color(0xFF101A3B),
-        borderRadius: HookRadius.xlAll,
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF362E89), Color(0xFF142450), Color(0xFF0A4357)],
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  HookSpace.xl,
-                  HookSpace.xl,
-                  HookSpace.xl,
-                  HookSpace.xs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.waveName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        fontSize: 26,
-                        height: 1.12,
-                        letterSpacing: -0.75,
-                      ),
-                    ),
-                    const SizedBox(height: HookSpace.xs),
-                    Text(
-                      track == null
-                          ? strings.homeWaveEmptyTitle
-                          : active
-                          ? '${track.artist} · ${track.title}'
-                          : strings.continuationAfter(track.artist),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFDCDEFA),
-                        fontSize: HookType.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              WaveRibbon(
-                color: const Color(0xFF73F9E2),
-                animate: playing && !loading,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  HookSpace.xl,
-                  HookSpace.xs,
-                  HookSpace.xl,
-                  HookSpace.xl,
-                ),
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: FilledButton.icon(
-                        key: const ValueKey('home-wave-button'),
-                        onPressed: loading
-                            ? null
-                            : () {
-                                HookHaptics.tap();
-                                if (active) {
-                                  ref
-                                      .read(audioPlayerServiceProvider)
-                                      .togglePlayPause();
-                                } else if (track != null) {
-                                  ref
-                                      .read(queueProvider.notifier)
-                                      .startWave(track);
-                                } else {
-                                  ref.read(queueProvider.notifier).playRandom();
-                                }
-                              },
-                        icon: loading
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                playing ? HookIcons.pause : HookIcons.play,
-                                size: 20,
-                              ),
-                        label: Text(label),
-                        style: FilledButton.styleFrom(
-                          foregroundColor: const Color(0xFF121939),
-                          backgroundColor: Colors.white,
-                          disabledForegroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.white24,
-                          minimumSize: const Size(48, 48),
-                          shape: const StadiumBorder(),
-                        ),
-                      ),
-                    ),
-                    if (track == null) ...[
-                      const SizedBox(width: HookSpace.sm),
-                      IconButton(
-                        tooltip: strings.chooseTrack,
-                        onPressed: onOpenSearch,
-                        icon: const Icon(HookIcons.search, color: Colors.white),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class WaveRibbon extends StatefulWidget {
-  const WaveRibbon({super.key, required this.color, required this.animate});
-  final Color color;
-  final bool animate;
-
-  @override
-  State<WaveRibbon> createState() => _WaveRibbonState();
-}
-
-class _WaveRibbonState extends State<WaveRibbon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _motion = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
-  );
-
-  void _updateMotion() {
-    final enabled =
-        widget.animate &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        TickerMode.valuesOf(context).enabled;
-    if (enabled && !_motion.isAnimating) {
-      _motion.repeat();
-    } else if (!enabled) {
-      _motion.stop();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _updateMotion();
-  }
-
-  @override
-  void didUpdateWidget(covariant WaveRibbon oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _updateMotion();
-  }
-
-  @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: RepaintBoundary(
-      child: SizedBox(
-        height: 84,
-        width: double.infinity,
-        child: CustomPaint(painter: _WavePainter(_motion, widget.color)),
-      ),
-    ),
-  );
-}
-
-class _WavePainter extends CustomPainter {
-  _WavePainter(this.motion, this.color) : super(repaint: motion);
-  final Animation<double> motion;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final phase = motion.value * math.pi * 2;
-    final w = size.width;
-    final h = size.height;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.25
-      ..shader = LinearGradient(
-        colors: [const Color(0xFFA48AFF), const Color(0xFF70AEFF), color],
-      ).createShader(Offset.zero & size);
-    for (var i = 0; i < 26; i++) {
-      final t = i / 25;
-      final lift = math.sin(phase + t * 2.5) * 0.14;
-      final path = Path()
-        ..moveTo(-2, h * (0.25 + 0.65 * t))
-        ..cubicTo(
-          w * 0.24,
-          h * (1.3 - t + lift),
-          w * 0.29,
-          h * (-0.62 + 1.45 * t + lift),
-          w * 0.51,
-          h * (0.49 + 0.19 * t),
-        )
-        ..cubicTo(
-          w * 0.73,
-          h * (1.6 - 1.07 * t - lift),
-          w * 0.80,
-          h * (-0.64 + t - lift),
-          w + 2,
-          h * (0.54 + 0.4 * t),
-        );
-      paint.color = Colors.white.withValues(alpha: 0.27 + t * 0.68);
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WavePainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.motion != motion;
-}
-
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({
     required this.title,
@@ -685,9 +429,9 @@ class _SectionHeading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(
       HookSpace.xl,
-      HookSpace.xxl + HookSpace.xs,
+      HookSpace.xxl,
       HookSpace.xl,
-      HookSpace.lg,
+      HookSpace.md,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,8 +440,8 @@ class _SectionHeading extends StatelessWidget {
           title,
           style: TextStyle(
             color: theme.colors.textPrimary,
-            fontSize: HookType.title,
-            fontWeight: FontWeight.w600,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
           ),
         ),
@@ -1436,7 +1180,7 @@ class _HomeRandomButtonState extends ConsumerState<_HomeRandomButton> {
           child: Tooltip(
             message: strings.randomPick,
             child: Padding(
-              padding: const EdgeInsets.all(HookSpace.lg),
+              padding: const EdgeInsets.all(14),
               child: _isLoading
                   ? SizedBox(
                       width: 22,

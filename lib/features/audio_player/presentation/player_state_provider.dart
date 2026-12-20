@@ -17,7 +17,9 @@ import '../data/audio_player_service.dart';
 
 // Core Service Singletons
 final streamResolverProvider = Provider<StreamResolver>((ref) {
-  final resolver = StreamResolver();
+  final resolver = StreamResolver(
+    storage: ref.watch(localStorageServiceProvider),
+  );
   ref.onDispose(() => resolver.dispose());
   return resolver;
 });
@@ -49,6 +51,10 @@ final lyricsClientProvider = Provider<LyricsClient>((ref) {
   ref.onDispose(client.close);
   return client;
 });
+
+final hiddenSongsProvider = Provider<Set<String>>(
+  (ref) => ref.watch(localStorageServiceProvider).getHiddenSongs(),
+);
 
 final recommendationServiceProvider = Provider<RecommendationService>((ref) {
   final storage = ref.watch(localStorageServiceProvider);
@@ -279,6 +285,10 @@ class QueueNotifier extends StateNotifier<List<MediaTrack>> {
     }
 
     final current = _service.currentTrack;
+    final hidden = ref?.read(localStorageServiceProvider).getHiddenSongs();
+    if (hidden != null && hidden.isNotEmpty) {
+      pool.removeWhere((track) => hidden.contains(RecommendationService.songKey(track)));
+    }
     final chosen = pickRandomTrack(pool, current: current);
     if (chosen != null) {
       await startWave(chosen);

@@ -2,9 +2,10 @@ class ApiConstants {
   static const String lrclibBaseUrl = 'https://lrclib.net/api';
   static const String soundCloudApiBaseUrl = 'https://api-v2.soundcloud.com';
 
-  // Public fallback client ID for SoundCloud v2 API (auto-refreshed dynamically if expired)
+  // Public fallback client ID for SoundCloud v2 API (auto-refreshed dynamically
+  // from m.soundcloud.com whenever SoundCloud starts answering 401).
   static const String soundCloudFallbackClientId =
-      'ZeISTkUY1Q4so1FsHJKZaJo898iWk0d3';
+      'KKzJxmw11tYpCs6T24P4uUYhqmjalG6M';
 
   // User-Agent used for SoundCloud API requests and CDN playback probes.
   static const String streamUserAgent =

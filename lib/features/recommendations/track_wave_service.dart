@@ -1,6 +1,7 @@
 import '../artwork/artwork_service.dart';
 import '../extractor/artist_identity.dart';
 import '../extractor/models/media_track.dart';
+import '../extractor/recording_authenticity.dart';
 import '../extractor/stream_resolver.dart';
 
 /// Builds repeat-free batches for track radio. Clean catalog tracks from the
@@ -109,46 +110,62 @@ class TrackWaveService {
         .where((t) => _eligible(t, seed, seen, protectedNames))
         .toList();
 
+    // Step two of the wave: every composition picked by taste is anchored to
+    // an official release before it can enter the queue. Related-feed uploads
+    // (third-party SoundCloud reposts and the like) are replaced by official
+    // cards of the exact same recording or dropped; a fast unverified upload
+    // never fills the queue directly.
+    final canonical = await Future.wait([
+      _resolver.officialCardsForBatch(eligibleRelated, maxChecks: 10),
+      _resolver.officialCardsForBatch(eligiblePrimary, maxChecks: 8),
+      _resolver.officialCardsForBatch(eligibleSecondary, maxChecks: 6),
+      _resolver.officialCardsForBatch(eligiblePersonal, maxChecks: 12),
+    ]);
+    final canonicalRelated = canonical[0];
+    final canonicalPrimary = canonical[1];
+    final canonicalSecondary = canonical[2];
+    final canonicalPersonal = canonical[3];
+
     final output = <MediaTrack>[];
     var rIdx = 0, pIdx = 0, sIdx = 0, persIdx = 0;
 
     while (output.length < limit &&
-        (rIdx < eligibleRelated.length ||
-            pIdx < eligiblePrimary.length ||
-            sIdx < eligibleSecondary.length ||
-            persIdx < eligiblePersonal.length)) {
+        (rIdx < canonicalRelated.length ||
+            pIdx < canonicalPrimary.length ||
+            sIdx < canonicalSecondary.length ||
+            persIdx < canonicalPersonal.length)) {
       // 1. Up to two related discoveries
       for (
         var i = 0;
-        i < 2 && rIdx < eligibleRelated.length && output.length < limit;
+        i < 2 && rIdx < canonicalRelated.length && output.length < limit;
         i++
       ) {
-        final track = eligibleRelated[rIdx++];
+        final track = canonicalRelated[rIdx++];
         if (seen.add(trackKey(track))) output.add(track);
       }
       // 2. One familiar artist release
-      if (pIdx < eligiblePrimary.length && output.length < limit) {
-        final track = eligiblePrimary[pIdx++];
+      if (pIdx < canonicalPrimary.length && output.length < limit) {
+        final track = canonicalPrimary[pIdx++];
         if (seen.add(trackKey(track))) output.add(track);
       }
       // 3. One collaborating artist track if present
-      if (sIdx < eligibleSecondary.length && output.length < limit) {
-        final track = eligibleSecondary[sIdx++];
+      if (sIdx < canonicalSecondary.length && output.length < limit) {
+        final track = canonicalSecondary[sIdx++];
         if (seen.add(trackKey(track))) output.add(track);
       }
       // 4. One personal rotation track
-      if (persIdx < eligiblePersonal.length && output.length < limit) {
-        final track = eligiblePersonal[persIdx++];
+      if (persIdx < canonicalPersonal.length && output.length < limit) {
+        final track = canonicalPersonal[persIdx++];
         if (seen.add(trackKey(track))) output.add(track);
       }
     }
 
     // Fallback: if output hasn't reached limit, drain any remaining candidates
     final remaining = [
-      ...eligiblePrimary.skip(pIdx),
-      ...eligibleSecondary.skip(sIdx),
-      ...eligibleRelated.skip(rIdx),
-      ...eligiblePersonal.skip(persIdx),
+      ...canonicalPrimary.skip(pIdx),
+      ...canonicalSecondary.skip(sIdx),
+      ...canonicalRelated.skip(rIdx),
+      ...canonicalPersonal.skip(persIdx),
     ];
     for (final track in remaining) {
       if (output.length >= limit) break;
@@ -168,17 +185,30 @@ class TrackWaveService {
     if (ArtistIdentity.isSelfTitled(track)) return false;
     final seconds = track.duration.inSeconds;
     if (seconds > 0 && (seconds < 60 || seconds > 600)) return false;
+    if (_resolver.isReportedReupload(track)) return false;
+
+    final assessment = RecordingAuthenticity.assess(track);
+    // Advertising/links/spam markers are never auto-selected.
+    if (assessment.spam) return false;
+    final quality = RecommendationQuality.current;
+    if (quality == RecommendationQuality.originalsOnly &&
+        !assessment.isOfficial) {
+      return false;
+    }
 
     final seedTags = StreamResolver.variantTags(seed.title);
     final trackTags = StreamResolver.variantTags(track.title);
-    if (seedTags.isEmpty && trackTags.isNotEmpty) return false;
+    if (quality != RecommendationQuality.allVersions) {
+      if (seedTags.isEmpty && trackTags.isNotEmpty) return false;
 
-    // Related feeds contain a lot of covers, karaoke and reposts. These are
-    // useful only when the seed itself explicitly asks for an alternate version.
-    if (seedTags.isEmpty) {
-      if (StreamResolver.looksLikeJunkTitle(track.title)) return false;
-      final raw = '${track.title} ${track.artist}'.toLowerCase();
-      if (_junkUploadPattern.hasMatch(raw)) return false;
+      // Related feeds contain a lot of covers, karaoke and reposts. These are
+      // useful only when the seed itself explicitly asks for an alternate
+      // version or the listener chose "all versions".
+      if (seedTags.isEmpty) {
+        if (StreamResolver.looksLikeJunkTitle(track.title)) return false;
+        final raw = '${track.title} ${track.artist}'.toLowerCase();
+        if (_junkUploadPattern.hasMatch(raw)) return false;
+      }
     }
 
     // Name-squatting: an upload titled just like the performer being played

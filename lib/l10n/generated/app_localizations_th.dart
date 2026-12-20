@@ -10,6 +10,69 @@ class AppLocalizationsTh extends AppLocalizations {
   AppLocalizationsTh([String locale = 'th']) : super(locale);
 
   @override
+  String get quickPlaylist => 'เพลย์ลิสต์';
+
+  @override
+  String get trackShare => 'แชร์';
+
+  @override
+  String get saveMoment => 'บุ๊กมาร์ก';
+
+  @override
+  String get savedMoments => 'บุ๊กมาร์กของฉัน';
+
+  @override
+  String get trackAlbum => 'เปิดอัลบั้ม';
+
+  @override
+  String get trackVersions => 'เวอร์ชันอื่น';
+
+  @override
+  String get switchSource => 'เปลี่ยนแหล่งที่มา';
+
+  @override
+  String get trackDetails => 'รายละเอียดเพลง';
+
+  @override
+  String get hideSong => 'ไม่แนะนำเพลงนี้';
+
+  @override
+  String get restoreSong => 'แนะนำอีกครั้ง';
+
+  @override
+  String get reportSong => 'รายงานปัญหา';
+
+  @override
+  String get wrongSong => 'เพลงไม่ถูกต้อง';
+
+  @override
+  String get poorAudio => 'คุณภาพเสียงไม่ดี';
+
+  @override
+  String get cannotPlay => 'เล่นไม่ได้';
+
+  @override
+  String get shareFrom => 'เริ่มที่';
+
+  @override
+  String get audioProvider => 'แหล่งที่มา';
+
+  @override
+  String get audioFormat => 'รูปแบบ';
+
+  @override
+  String get audioBitrate => 'บิตเรต';
+
+  @override
+  String get trackDuration => 'ระยะเวลา';
+
+  @override
+  String get noOtherSource => 'ไม่พบเพลงที่ตรงกัน';
+
+  @override
+  String get audioControls => 'การตั้งค่าเสียง';
+
+  @override
   String get recognizeMusic => 'ค้นหาเพลงจากเสียง';
 
   @override
@@ -137,6 +200,60 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get equalizerLive => 'การเปลี่ยนแปลงมีผลทันทีและบันทึกไว้บนอุปกรณ์นี้';
+
+  @override
+  String get equalizerCompare => 'เปรียบเทียบ';
+
+  @override
+  String get equalizerCompareHint => 'กดค้างเพื่อฟังต้นฉบับ';
+
+  @override
+  String get equalizerSpeech => 'เสียงพูด';
+
+  @override
+  String get equalizerNight => 'กลางคืน';
+
+  @override
+  String get equalizerCurveHint =>
+      'ลากจุดเพื่อปรับแถบความถี่ แตะสองครั้งเพื่อรีเซ็ตแถบ';
+
+  @override
+  String get equalizerOutput => 'เกนและส่วนเผื่อ';
+
+  @override
+  String equalizerReduction(String db) {
+    return 'การลดระดับเสียง: $db';
+  }
+
+  @override
+  String get equalizerDisabledHint =>
+      'การประมวลผลปิดอยู่ — การตั้งค่าจะมีผลเมื่อเปิดใช้งาน';
+
+  @override
+  String get equalizerMyPresets => 'พรีเซ็ตของฉัน';
+
+  @override
+  String get equalizerSavePreset => 'บันทึกพรีเซ็ต';
+
+  @override
+  String get equalizerPresetName => 'ชื่อพรีเซ็ต';
+
+  @override
+  String get equalizerPresetNameDuplicate =>
+      'มีพรีเซ็ตชื่อนี้อยู่แล้ว — การบันทึกจะแทนที่';
+
+  @override
+  String equalizerPresetLimit(int count) {
+    return 'เก็บพรีเซ็ตได้สูงสุด $count รายการ';
+  }
+
+  @override
+  String get equalizerRenamePreset => 'เปลี่ยนชื่อ';
+
+  @override
+  String equalizerDeletePresetQuestion(String name) {
+    return 'ลบ “$name” หรือไม่?';
+  }
 
   @override
   String get youtubeAccount => 'บัญชี YouTube';
@@ -1281,25 +1398,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sourceServer => 'เซิร์ฟเวอร์';
 
   @override
-  String get serverResolver => 'เซิร์ฟเวอร์ตัวค้นเสียง';
-
-  @override
-  String get serverResolverCaption =>
-      'เซิร์ฟเวอร์ที่คุณโฮสต์เอง (ไม่บังคับ) สำหรับค้นหาสตรีมเสียงแบบเต็ม แอปส่งคำค้นหรือ ID เพลง เซิร์ฟเวอร์ตอบ URL สำหรับเล่น ข้อกำหนดและตัวอย่างการทำงานอยู่ใน docs/REMOTE_RESOLVER.md';
-
-  @override
-  String get serverResolverHint => 'https://hook-resolver.example.com';
-
-  @override
-  String get serverResolverDisabled => 'ยังไม่ได้ตั้งค่า';
-
-  @override
-  String get serverSave => 'บันทึก';
-
-  @override
-  String get serverDisable => 'ปิดใช้งาน';
-
-  @override
   String get onboardingWelcomeTitle => 'ยินดีต้อนรับสู่ Hook';
 
   @override
@@ -1559,48 +1657,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get playbackSettings => 'การเล่น';
-
-  @override
-  String get cookieStatus => 'คุกกี้ YouTube';
-
-  @override
-  String get cookieStatusReady => 'ลงชื่อเข้าใช้แล้ว — เล่นแทร็ก 18+ ได้';
-
-  @override
-  String get cookieStatusVisitor =>
-      'ยังไม่ได้ลงชื่อเข้าใช้ — แทร็ก 18+ จะถูกปฏิเสธ';
-
-  @override
-  String get cookieStatusUnknown => 'ยังไม่ได้ตรวจสอบ';
-
-  @override
-  String get cookieStatusCheck => 'ตรวจสอบ';
-
-  @override
-  String get cookieStatusChecking => 'กำลังตรวจสอบ…';
-
-  @override
-  String get cookieStatusUpload => 'อัปโหลดคุกกี้';
-
-  @override
-  String get cookieStatusUploading => 'กำลังอัปโหลด…';
-
-  @override
-  String cookieUploadAccepted(int cookies) {
-    return 'อัปโหลดคุกกี้ $cookies รายการแล้ว — แทร็ก 18+ ใช้งานได้';
-  }
-
-  @override
-  String cookieUploadRejected(String reason) {
-    return 'เซิร์ฟเวอร์ปฏิเสธไฟล์: $reason';
-  }
-
-  @override
-  String get cookieUploadApology =>
-      'ไฟล์นีไม่ใช่เซสชันที่ลงชื่อเข้าใช้ แทร็ก 18+ จึงยังเล่นไม่ได้ ลงชื่อเข้าใช้ YouTube ด้วยบัญชีที่ยืนยันอายุแล้วและส่งออกใหม่';
-
-  @override
-  String get cookieStatusUnreachable => 'เซิร์ฟเวอร์ไม่ตอบสนอง';
 
   @override
   String get errorAccountSetup =>
@@ -2009,4 +2065,59 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get libraryNoMatches => 'Nothing matches your search';
+
+  @override
+  String get recommendationQuality => 'คุณภาพคำแนะนำ';
+
+  @override
+  String get recommendationQualityOriginalsOnly => 'เฉพาะต้นฉบับ';
+
+  @override
+  String get recommendationQualityOriginalsOnlyHint =>
+      'เฉพาะรีลีสทางการที่ยืนยันแล้วเท่านั้น ไฟล์อัปโหลดที่ยังไม่ยืนยันจะไม่ถูกเสนอ';
+
+  @override
+  String get recommendationQualityPreferOriginals => 'ให้ความสำคัญกับต้นฉบับ';
+
+  @override
+  String get recommendationQualityPreferOriginalsHint =>
+      'ใช้ไฟล์เสียงทางการก่อน ใช้สำเนาจากบุคคลที่สามเฉพาะเมื่อไม่มีต้นฉบับ';
+
+  @override
+  String get recommendationQualityAllVersions => 'ทุกเวอร์ชัน';
+
+  @override
+  String get recommendationQualityAllVersionsHint =>
+      'แสดงรีมิกซ์ คัฟเวอร์ และเวอร์ชันอื่น ๆ ด้วย';
+
+  @override
+  String get reportReupload => 'นี่คือการอัปโหลดซ้ำ';
+
+  @override
+  String get reuploadReportedNotice =>
+      'ทำเครื่องหมายเป็นการอัปโหลดซ้ำแล้ว ไฟล์เสียงนี้จะไม่ถูกเลือกอัตโนมัติอีก';
+
+  @override
+  String get reuploadUndo => 'ยกเลิกเครื่องหมาย';
+
+  @override
+  String get reuploadFindOriginal => 'ค้นหาต้นฉบับ';
+
+  @override
+  String get reuploadSwitchOriginal => 'เปลี่ยนเป็นต้นฉบับ';
+
+  @override
+  String reuploadOriginalFound(String source) {
+    return 'พบต้นฉบับ: $source';
+  }
+
+  @override
+  String get reuploadNoOriginal =>
+      'ยังไม่พบต้นฉบับที่ยืนยันแล้ว ไฟล์เสียงนี้จะถูกตัดออก';
+
+  @override
+  String get reuploadSwitched => 'เปลี่ยนเป็นไฟล์เสียงต้นฉบับแล้ว';
+
+  @override
+  String get reuploadFindingOriginal => 'กำลังค้นหาต้นฉบับ…';
 }

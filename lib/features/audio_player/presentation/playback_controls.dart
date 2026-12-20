@@ -259,10 +259,10 @@ class PlaybackControls extends ConsumerWidget {
             ),
 
             PopupMenuButton<String>(
-              tooltip: strings.moreActions,
+              tooltip: strings.audioControls,
               padding: EdgeInsets.zero,
               icon: Icon(
-                HookIcons.more,
+                HookIcons.mixer,
                 color: textSecondary.withValues(alpha: 0.78),
                 size: 19,
               ),

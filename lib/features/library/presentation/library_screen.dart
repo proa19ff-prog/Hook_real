@@ -416,23 +416,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
             // Tab bar
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              padding: const EdgeInsets.symmetric(horizontal: HookSpace.md),
               child: TabBar(
                 controller: _tabController,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                indicatorColor: colors.textPrimary,
-                indicatorWeight: 2,
+                labelPadding: const EdgeInsets.symmetric(horizontal: HookSpace.sm),
+                indicatorColor: colors.accent,
+                indicatorWeight: 3,
                 indicatorSize: TabBarIndicatorSize.label,
                 labelColor: colors.textPrimary,
                 unselectedLabelColor: colors.textSecondary,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: HookType.body,
+                  fontSize: 14,
                 ),
                 unselectedLabelStyle: const TextStyle(
                   fontWeight: FontWeight.w500,
-                  fontSize: HookType.body,
+                  fontSize: 14,
                 ),
                 dividerColor: colors.border.withValues(alpha: 0.2),
                 tabs: [
@@ -567,16 +568,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   Widget _buildSearchAndSortRow(HookColors colors, AppLocalizations strings) {
     final fieldBorder = OutlineInputBorder(
-      borderRadius: HookRadius.pillAll,
+      borderRadius: HookRadius.lgAll,
       borderSide: BorderSide(color: colors.border.withValues(alpha: 0.35)),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
       child: Row(
         children: [
           Expanded(
             child: SizedBox(
-              height: 40,
+              height: 46,
               child: TextField(
                 key: const ValueKey('library-search-field'),
                 controller: _searchController,
@@ -588,7 +589,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
-                  fillColor: colors.surface,
+                  fillColor: colors.raised,
                   hintText: strings.librarySearchHint,
                   hintStyle: TextStyle(
                     color: colors.textSecondary,
@@ -625,10 +626,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   border: fieldBorder,
                   enabledBorder: fieldBorder,
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: HookRadius.pillAll,
-                    borderSide: BorderSide(
-                      color: colors.textPrimary.withValues(alpha: 0.5),
-                    ),
+                    borderRadius: HookRadius.lgAll,
+                    borderSide: BorderSide(color: colors.accent),
                   ),
                 ),
               ),
@@ -1016,8 +1015,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     icon: const Icon(HookIcons.play, size: 20),
                     label: Text(strings.playAll),
                     style: FilledButton.styleFrom(
-                      backgroundColor: colors.textPrimary,
-                      foregroundColor: colors.background,
+                      backgroundColor: colors.accent,
+                      foregroundColor: colors.onAccent,
+                      shape: const StadiumBorder(),
                       minimumSize: const Size(48, 48),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -1029,6 +1029,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 if (onShuffle != null)
                   IconButton.outlined(
                     tooltip: strings.shuffle,
+                    style: IconButton.styleFrom(shape: const CircleBorder()),
                     constraints: const BoxConstraints(
                       minWidth: 48,
                       minHeight: 48,
@@ -1049,7 +1050,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         // Track List
         Expanded(
           child: ListView.separated(
-            padding: const EdgeInsets.only(bottom: 24, left: 12, right: 12),
+            padding: const EdgeInsets.only(bottom: 24, left: 4, right: 4),
             itemCount: tracks.length,
             separatorBuilder: (_, __) => Divider(
               height: 1,
