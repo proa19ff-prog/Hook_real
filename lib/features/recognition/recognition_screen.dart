@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -76,17 +77,53 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
     });
     try {
       _level.value = 0;
-      final clip = await service.sample(
+      final earlyMatch = Completer<IdentifiedSong?>();
+      final earlyAttempt = Completer<IdentifiedSong?>();
+      var partialStarted = false;
+      final capture = service.sample(
         onLevel: (peak) {
           if (mounted && run == _run) {
             _level.value = math.sqrt(peak * 4).clamp(0, 1);
           }
         },
+        onPartialSample: (partial) {
+          if (partialStarted) return;
+          partialStarted = true;
+          if (active()) setState(() => _stage = _Stage.matching);
+          service
+              .identifyShazam(partial)
+              .then(
+                (candidate) {
+                  if (!earlyAttempt.isCompleted)
+                    earlyAttempt.complete(candidate);
+                  if (candidate == null || !active()) return;
+                  service.stopSampling();
+                  if (!earlyMatch.isCompleted) earlyMatch.complete(candidate);
+                },
+                onError: (Object _, StackTrace __) {
+                  if (!earlyAttempt.isCompleted) earlyAttempt.complete(null);
+                },
+              );
+        },
       );
+      final fullLookup = capture.then((clip) async {
+        if (!active()) return null;
+        setState(() => _stage = _Stage.matching);
+        // Let the five-second request finish first. If it found nothing, retry
+        // with the complete recording before reporting that there was no match.
+        if (partialStarted) {
+          final early = await earlyAttempt.future.timeout(
+            const Duration(seconds: 2),
+            onTimeout: () => null,
+          );
+          if (early != null) return early;
+        }
+        service.cancelRequests();
+        return service.identify(clip);
+      });
+      final song = await Future.any([fullLookup, earlyMatch.future]);
       if (!active()) return;
-      setState(() => _stage = _Stage.matching);
-      final song = await service.identify(clip);
-      if (!active()) return;
+      service.cancelRequests();
       if (song == null) {
         setState(() => _stage = _Stage.missing);
         return;

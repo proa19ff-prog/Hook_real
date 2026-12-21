@@ -33,10 +33,18 @@ class _Recognition extends Fake implements MusicRecognition {
   int starts = 0;
   final clip = Completer<Uint8List>();
   int uploads = 0;
+  int partialUploads = 0;
+  int stopCalls = 0;
+  IdentifiedSong? partialSong = song;
+  void Function(Uint8List)? onPartialSample;
 
   @override
-  Future<Uint8List> sample({void Function(double)? onLevel}) {
+  Future<Uint8List> sample({
+    void Function(double)? onLevel,
+    void Function(Uint8List)? onPartialSample,
+  }) {
     starts++;
+    this.onPartialSample = onPartialSample;
     return clip.future;
   }
 
@@ -44,9 +52,21 @@ class _Recognition extends Fake implements MusicRecognition {
   void cancel() {}
 
   @override
+  void cancelRequests() {}
+
+  @override
+  void stopSampling() => stopCalls++;
+
+  @override
   Future<IdentifiedSong?> identify(Uint8List bytes) async {
     uploads++;
     return song;
+  }
+
+  @override
+  Future<IdentifiedSong?> identifyShazam(Uint8List bytes) async {
+    partialUploads++;
+    return partialSong;
   }
 }
 
@@ -163,4 +183,73 @@ void main() {
       },
     );
   }
+
+  testWidgets('plays an early Shazam match without waiting for the full clip', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
+    await storage.toggleFavorite(track);
+    final player = _Player();
+    final service = _Recognition();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(storage),
+          recognitionProvider.overrideWithValue(service),
+          audioPlayerServiceProvider.overrideWithValue(player),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RecognitionScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recognition-listen')));
+    await tester.pump();
+    service.onPartialSample?.call(Uint8List(20));
+    await tester.pumpAndSettle();
+    expect(service.partialUploads, 1);
+    expect(service.stopCalls, 1);
+    expect(service.uploads, 0);
+    expect(player.currentTrack?.id, track.id);
+  });
+
+  testWidgets('retries the full sample when the early Shazam request misses', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
+    await storage.toggleFavorite(track);
+    final player = _Player();
+    final service = _Recognition()..partialSong = null;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(storage),
+          recognitionProvider.overrideWithValue(service),
+          audioPlayerServiceProvider.overrideWithValue(player),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RecognitionScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recognition-listen')));
+    await tester.pump();
+    service.onPartialSample?.call(Uint8List(20));
+    await tester.pump();
+    service.clip.complete(Uint8List(40));
+    await tester.pumpAndSettle();
+    expect(service.partialUploads, 1);
+    expect(service.uploads, 1);
+    expect(player.currentTrack?.id, track.id);
+  });
 }

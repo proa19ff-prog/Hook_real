@@ -85,6 +85,7 @@ class RecognitionChannel(private val activity: Activity, messenger: BinaryMessen
                 val pcm = ByteArray(RATE * 2 * SECONDS)
                 val block = ShortArray(RATE / 10)
                 var offset = 0
+                var partialSent = false
                 while (offset < pcm.size && generation == session) {
                     val count = mic.read(block, 0, minOf(block.size, (pcm.size - offset) / 2))
                     if (count <= 0) return null
@@ -94,6 +95,13 @@ class RecognitionChannel(private val activity: Activity, messenger: BinaryMessen
                         peak = maxOf(peak, abs(sample))
                         pcm[offset++] = sample.toByte()
                         pcm[offset++] = (sample shr 8).toByte()
+                    }
+                    if (!partialSent && offset >= RATE * 2 * PARTIAL_SECONDS) {
+                        partialSent = true
+                        val partial = pcm.copyOf(RATE * 2 * PARTIAL_SECONDS)
+                        handler.post {
+                            if (generation == session) channel.invokeMethod("partial", partial)
+                        }
                     }
                     val level = peak / 32768.0
                     handler.post {
@@ -130,5 +138,6 @@ class RecognitionChannel(private val activity: Activity, messenger: BinaryMessen
         const val REQUEST = 7321
         private const val RATE = 16000
         private const val SECONDS = 11
+        private const val PARTIAL_SECONDS = 5
     }
 }

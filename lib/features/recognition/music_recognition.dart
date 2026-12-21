@@ -88,11 +88,19 @@ class MusicRecognition {
       receiveTimeout: const Duration(seconds: 12),
     ),
   );
-  CancelToken? _request;
+  final Set<CancelToken> _requests = {};
 
-  Future<Uint8List> sample({void Function(double)? onLevel}) async {
+  Future<Uint8List> sample({
+    void Function(double)? onLevel,
+    void Function(Uint8List)? onPartialSample,
+  }) async {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'level') onLevel?.call(call.arguments as double);
+      if (call.method == 'level') {
+        onLevel?.call(call.arguments as double);
+      } else if (call.method == 'partial') {
+        final pcm = call.arguments;
+        if (pcm is Uint8List && pcm.isNotEmpty) onPartialSample?.call(pcm);
+      }
     });
     try {
       final pcm = await _channel.invokeMethod<Uint8List>('sample');
@@ -128,7 +136,14 @@ class MusicRecognition {
   }
 
   Future<IdentifiedSong?> identify(Uint8List clip) async {
-    final token = _request = CancelToken();
+    return identifyShazam(clip);
+  }
+
+  /// Runs one Shazam request while the microphone can keep capturing a longer
+  /// sample. A short early request must not cancel the full-sample request.
+  Future<IdentifiedSong?> identifyShazam(Uint8List clip) async {
+    final token = CancelToken();
+    _requests.add(token);
     try {
       final signature = await Isolate.run(() => fingerprint(clip));
       if (token.isCancelled) return null;
@@ -158,12 +173,22 @@ class MusicRecognition {
       );
       return IdentifiedSong.parse(jsonDecode(response.data!));
     } finally {
-      if (identical(_request, token)) _request = null;
+      _requests.remove(token);
     }
   }
 
   void cancel() {
-    _request?.cancel();
+    cancelRequests();
+    stopSampling();
+  }
+
+  void cancelRequests() {
+    for (final request in _requests.toList()) {
+      request.cancel();
+    }
+  }
+
+  void stopSampling() {
     _channel.invokeMethod<void>('cancel').ignore();
   }
 
