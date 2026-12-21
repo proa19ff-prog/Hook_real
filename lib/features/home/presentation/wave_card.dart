@@ -13,6 +13,11 @@ import '../../extractor/models/media_track.dart';
 import '../../theme_engine/domain/hook_theme.dart';
 import '../../theme_engine/presentation/track_artwork.dart';
 
+Color _waveSurfaceAccent(Color source) {
+  final hsl = HSLColor.fromColor(source);
+  return hsl.withLightness(hsl.lightness.clamp(0.10, 0.20)).toColor();
+}
+
 /// One playback target, with the seed's cover as the label of the record.
 class WaveCard extends ConsumerStatefulWidget {
   const WaveCard({
@@ -87,6 +92,8 @@ class _WaveCardState extends ConsumerState<WaveCard> {
     final colors = widget.theme.colors;
     // Keep the label legible on both light and dark custom accents.
     final accent = Color.lerp(colors.accent, Colors.white, 0.18)!;
+    // Keep white card copy legible when a custom theme uses a pale accent.
+    final surfaceAccent = _waveSurfaceAccent(colors.accent);
     final ink = HookColors.inkOn(accent);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
@@ -101,14 +108,15 @@ class _WaveCardState extends ConsumerState<WaveCard> {
           return ClipRRect(
             borderRadius: HookRadius.xlAll,
             child: DecoratedBox(
+              key: const ValueKey('wave-card-background'),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: rtl ? Alignment.topRight : Alignment.topLeft,
                   end: rtl ? Alignment.bottomLeft : Alignment.bottomRight,
                   colors: [
                     Color.lerp(const Color(0xFF101012), accent, 0.08)!,
-                    Color.lerp(const Color(0xFF101012), colors.accent, 0.22)!,
-                    colors.accent,
+                  Color.lerp(const Color(0xFF101012), surfaceAccent, 0.22)!,
+                  surfaceAccent,
                   ],
                   stops: const [0, 0.5, 1],
                 ),

@@ -94,14 +94,19 @@ class _RecognitionScreenState extends ConsumerState<RecognitionScreen>
               .identifyShazam(partial)
               .then(
                 (candidate) {
-                  if (!earlyAttempt.isCompleted)
+                  if (!earlyAttempt.isCompleted) {
                     earlyAttempt.complete(candidate);
+                  }
                   if (candidate == null || !active()) return;
                   service.stopSampling();
-                  if (!earlyMatch.isCompleted) earlyMatch.complete(candidate);
+                  if (!earlyMatch.isCompleted) {
+                    earlyMatch.complete(candidate);
+                  }
                 },
                 onError: (Object _, StackTrace __) {
-                  if (!earlyAttempt.isCompleted) earlyAttempt.complete(null);
+                  if (!earlyAttempt.isCompleted) {
+                    earlyAttempt.complete(null);
+                  }
                 },
               );
         },

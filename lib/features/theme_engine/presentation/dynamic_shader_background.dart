@@ -77,6 +77,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
   double _accumulatedTime = 0.0;
   ui.FragmentProgram? _program;
   bool _shaderLoadFailed = false;
+  bool _isScrolling = false;
   String? _paletteUrl;
   bool _isLightBackground = false;
   bool _appResumed = true;
@@ -102,6 +103,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
     final resumed = state == AppLifecycleState.resumed;
     if (resumed == _appResumed) return;
     _appResumed = resumed;
+    if (resumed) _isScrolling = false;
     _updateMotion();
   }
 
@@ -118,6 +120,7 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
     final animate = _appResumed &&
         routeVisible &&
         TickerMode.valuesOf(context).enabled &&
+        !_isScrolling &&
         !MediaQuery.disableAnimationsOf(context) &&
         widget.theme.styling.shaderMeshEnabled;
     if (Platform.isAndroid || Platform.isIOS) {
@@ -147,6 +150,17 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
     _lastFrame = elapsed;
     _accumulatedTime += (dt.inMicroseconds / 1000000.0) * widget.flowSpeed;
     _time.value = _accumulatedTime;
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification && !_isScrolling) {
+      _isScrolling = true;
+      _updateMotion();
+    } else if (notification is ScrollEndNotification && _isScrolling) {
+      _isScrolling = false;
+      _updateMotion();
+    }
+    return false;
   }
 
   @override
@@ -365,12 +379,15 @@ class _DynamicShaderBackgroundState extends State<DynamicShaderBackground>
       iconColor: iconColor,
       cardBackground: cardBg,
       cardBorder: cardBorder,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          RepaintBoundary(child: background),
-          RepaintBoundary(child: widget.child),
-        ],
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _handleScrollNotification,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(child: background),
+            RepaintBoundary(child: widget.child),
+          ],
+        ),
       ),
     );
   }

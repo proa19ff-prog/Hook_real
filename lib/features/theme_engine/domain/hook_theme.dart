@@ -57,10 +57,8 @@ class HookColors {
     final textSecondary =
         parseHex(json['textSecondary'], const Color(0xFF8E92A4));
     final lightBackground = background.computeLuminance() > 0.45;
-    final safePrimaryText =
-        lightBackground ? const Color(0xFF141419) : const Color(0xFFFFFFFF);
-    final safeSecondaryText =
-        lightBackground ? const Color(0xFF4A4A5A) : const Color(0xFFB3B3B3);
+    final safePrimaryText = inkOn(background);
+    final safeSecondaryText = inkOn(background);
 
     // Themes built from a light cover palette often keep dark surface colors
     // (or inherit dark fallbacks) — that painted the search field black on a
@@ -119,7 +117,7 @@ class HookColors {
       textPrimary: contrastRatio(textPrimary, background) >= 4.5
           ? textPrimary
           : safePrimaryText,
-      textSecondary: contrastRatio(textSecondary, background) >= 3
+      textSecondary: contrastRatio(textSecondary, background) >= 4.5
           ? textSecondary
           : safeSecondaryText,
       border: border,

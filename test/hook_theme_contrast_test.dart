@@ -56,6 +56,26 @@ void main() {
     expect(colors.border, const Color(0xFF282B37));
   });
 
+  test('secondary text below 4.5 contrast is replaced with readable text', () {
+    final colors = _colors({
+      'background': '#202020',
+      'textSecondary': '#777777',
+    });
+
+    expect(colors.textSecondary, Colors.white);
+  });
+
+  test('fallback text keeps contrast on a mid-grey custom background', () {
+    final colors = _colors({
+      'background': '#777777',
+      'textPrimary': '#777777',
+      'textSecondary': '#777777',
+    });
+
+    expect(colors.textPrimary, Colors.black);
+    expect(colors.textSecondary, Colors.black);
+  });
+
   test('onAccent picks dark ink for light accents, white for dark ones', () {
     final beige = _colors({'accent': '#E8DCC8'});
     expect(beige.onAccent, const Color(0xFF141419));
@@ -67,5 +87,12 @@ void main() {
       onTeal.computeLuminance() < 0.2 || onTeal.computeLuminance() > 0.8,
       isTrue,
     );
+  });
+
+  test('accent ink keeps sufficient contrast on black, white and mid greys', () {
+    expect(HookColors.inkOn(Colors.black), Colors.white);
+    expect(HookColors.inkOn(Colors.white), const Color(0xFF141419));
+    expect(HookColors.inkOn(const Color(0xFF777777)), Colors.black);
+    expect(HookColors.inkOn(const Color(0xFF808080)), const Color(0xFF141419));
   });
 }

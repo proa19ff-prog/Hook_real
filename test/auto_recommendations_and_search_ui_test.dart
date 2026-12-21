@@ -271,6 +271,47 @@ void main() {
       }
     });
 
+    testWidgets('wave keeps white copy readable with a pale theme accent', (
+      tester,
+    ) async {
+      final paleAccentTheme = theme.copyWith(
+        colors: theme.colors.copyWith(accent: const Color(0xFFFFF1A8)),
+      );
+      await pumpScreen(
+        tester,
+        Scaffold(
+          body: WaveCard(
+            theme: paleAccentTheme,
+            seed: _track('contrast'),
+            onOpenSearch: () {},
+          ),
+        ),
+      );
+
+      final decoration = tester
+          .widget<DecoratedBox>(
+            find.byKey(const ValueKey('wave-card-background')),
+          )
+          .decoration as BoxDecoration;
+      final gradient = decoration.gradient! as LinearGradient;
+      double contrast(Color foreground, Color background) {
+        final foregroundLuminance = foreground.computeLuminance();
+        final backgroundLuminance = background.computeLuminance();
+        final lighter = foregroundLuminance > backgroundLuminance
+            ? foregroundLuminance
+            : backgroundLuminance;
+        final darker = foregroundLuminance < backgroundLuminance
+            ? foregroundLuminance
+            : backgroundLuminance;
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      expect(
+        gradient.colors.map((color) => contrast(Colors.white, color)),
+        everyElement(greaterThanOrEqualTo(4.5)),
+      );
+    });
+
     testWidgets('home screen displays shuffle random button next to search', (
       tester,
     ) async {
