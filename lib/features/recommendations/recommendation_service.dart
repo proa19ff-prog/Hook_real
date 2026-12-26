@@ -18,6 +18,8 @@ class _TasteProfile {
   /// Artist identity key -> accumulated listening count.
   final Map<String, int> plays;
 
+  final Map<String, int> feedback;
+
   /// Artist identity key -> platform-scoped canonical artist id per source.
   final Map<String, Map<TrackSource, String>> hints;
 
@@ -25,6 +27,7 @@ class _TasteProfile {
     required this.affinity,
     required this.display,
     required this.plays,
+    required this.feedback,
     required this.hints,
   });
 
@@ -38,8 +41,8 @@ class RecommendationService {
   RecommendationService({
     required LocalStorageService storage,
     required StreamResolver resolver,
-  })  : _storage = storage, // ignore: prefer_initializing_formals
-        _resolver = resolver; // ignore: prefer_initializing_formals
+  }) : _storage = storage, // ignore: prefer_initializing_formals
+       _resolver = resolver; // ignore: prefer_initializing_formals
 
   static const List<String> popularStarters = [
     'The Weeknd',
@@ -70,14 +73,15 @@ class RecommendationService {
     if (limit <= 0) return const [];
     final profile = _buildProfile(DateTime.now());
     final blocked = _dislikedKeys();
-    final ranked = profile.affinity.entries
-        .where((e) => !blocked.contains(e.key) && e.value > 0)
-        .toList()
-      ..sort((a, b) {
-        final byScore = b.value.compareTo(a.value);
-        if (byScore != 0) return byScore;
-        return a.key.compareTo(b.key);
-      });
+    final ranked =
+        profile.affinity.entries
+            .where((e) => !blocked.contains(e.key) && e.value > 0)
+            .toList()
+          ..sort((a, b) {
+            final byScore = b.value.compareTo(a.value);
+            if (byScore != 0) return byScore;
+            return a.key.compareTo(b.key);
+          });
     return [
       for (final entry in ranked.take(limit))
         profile.display[entry.key] ?? entry.key,
@@ -140,7 +144,7 @@ class RecommendationService {
       var weight = min(count.toDouble(), 12.0) * 0.4;
       final stamp = stamps[key];
       if (stamp != null) {
-        final hours = (nowMs - stamp) / 3600000.0;
+        final hours = max(0, nowMs - stamp) / 3600000.0;
         weight *= 1.0 / (1.0 + hours / 48.0);
       }
       final credits = ArtistIdentity.credits(rawArtist);
@@ -155,7 +159,8 @@ class RecommendationService {
 
     // A start alone is weak evidence. Balance it against manual early
     // skips and completed plays, with a much smaller weight for old events.
-    _storage.getListenFeedback().forEach((key, value) {
+    final feedback = _storage.getListenFeedback();
+    feedback.forEach((key, value) {
       final artist = ArtistIdentity.credits(key.split('|').first).firstOrNull;
       if (artist == null) return;
       final age = max(0, nowMs - (stamps[key] ?? nowMs));
@@ -167,6 +172,7 @@ class RecommendationService {
       affinity: affinity,
       display: display,
       plays: plays,
+      feedback: feedback,
       hints: hints,
     );
   }
@@ -221,7 +227,8 @@ class RecommendationService {
     final wantedId =
         profile.hints[ArtistIdentity.artistKey(artistName)]?[track.source];
     final candidateId = (track.artistId ?? '').trim();
-    final platformId = (wantedId != null &&
+    final platformId =
+        (wantedId != null &&
             wantedId.trim().isNotEmpty &&
             candidateId.isNotEmpty)
         ? wantedId
@@ -250,7 +257,7 @@ class RecommendationService {
     // Spotify-history version still suppresses a SoundCloud re-post.
     final blockedIds = <String>{};
     final blockedKeys = _storage.getHiddenSongs();
-    for (final track in history) {
+    for (final track in [...history, ..._storage.getFavorites()]) {
       blockedIds.add(_providerKey(track));
       blockedKeys.add(_titleArtistKey(track));
     }
@@ -280,7 +287,9 @@ class RecommendationService {
       } catch (_) {}
     }
 
-    final artists = profile.isEmpty ? <String>[] : topPersonalArtists(limit: 2);
+    final artists = candidatePool.isEmpty && !profile.isEmpty
+        ? topPersonalArtists(limit: 2)
+        : <String>[];
     for (final artist in artists) {
       if (dislikedArtists.contains(ArtistIdentity.artistKey(artist))) continue;
       try {
@@ -303,13 +312,14 @@ class RecommendationService {
       candidatePool,
       maxChecks: 16,
     );
-    final eligible = canonical
+    final eligible = _dedupe(canonical)
         .where(
           (track) => _isRecommendable(
             track,
             dislikedArtists: dislikedArtists,
             blockedIds: blockedIds,
             blockedKeys: blockedKeys,
+            profile: profile,
           ),
         )
         .toList();
@@ -317,14 +327,8 @@ class RecommendationService {
     return _applyDjCurator(eligible, limit: limit);
   }
 
-  /// Generates a personalized queue of recommended tracks by evaluating
-  /// candidates through the multi-objective scoring formula:
-  ///
-  /// S(u, i, t) = (α * Sim_collab + β * Sim_audio + γ * Seq_trans) *
-  ///              Φ_reward(u, i) * Ψ_fatigue(u, i, t) +
-  ///              ε * Explore(i)
-  ///
-  /// Followed by DPP diversification and Markov duration smoothing.
+  /// Builds a personalized queue using artist affinity, ranked related tracks,
+  /// recording quality, prior feedback and moderate artist spacing.
   Future<List<MediaTrack>> getPersonalizedRecommendations({
     int limit = 25,
     DateTime? currentTime,
@@ -342,6 +346,7 @@ class RecommendationService {
     final blockedKeys = _storage.getHiddenSongs();
     for (final track in favorites) {
       blockedIds.add(_providerKey(track));
+      blockedKeys.add(_titleArtistKey(track));
     }
     for (final track in history) {
       blockedIds.add(_providerKey(track));
@@ -364,8 +369,9 @@ class RecommendationService {
       final name = profile.display[entry.key] ?? entry.key;
       if (seedKeys.add(entry.key)) artistSeeds.add(name);
     }
-    if (artistSeeds.length < 3) {
-      final shuffled = List<String>.from(popularStarters)..shuffle();
+    if (profile.isEmpty && artistSeeds.length < 3) {
+      final shuffled = List<String>.from(popularStarters)
+        ..shuffle(Random(now.year * 10000 + now.month * 100 + now.day));
       for (final starter in shuffled) {
         if (artistSeeds.length >= 3) break;
         if (_genericStarters.contains(starter.toLowerCase())) continue;
@@ -375,216 +381,175 @@ class RecommendationService {
       }
     }
 
-    // 2. Candidate generation: artist catalog searches gated by credit
-    // identity, plus the related feed of the strongest known recording for
-    // discovery of new artists.
-    final candidatePool = <MediaTrack>[];
-    final seenIds = <String>{};
-    final seenTitleArtist = <String>{};
-    void addCandidates(Iterable<MediaTrack> list) {
-      for (final track in list) {
-        if (seenIds.add(_providerKey(track)) &&
-            seenTitleArtist.add(_titleArtistKey(track))) {
-          candidatePool.add(track);
-        }
-      }
-    }
-
-    Future<void> collectArtistSeed(String artist) async {
+    // Candidate evidence is explicit: catalog rows of preferred artists and
+    // related rankings from a few different well-liked recordings. Collect
+    // results in request order, not network completion order.
+    Future<List<MediaTrack>> collectArtistSeed(String artist) async {
       try {
         final results = await _resolver.search(
           query: artist,
           includeSoundCloud: true,
           includeSpotify: true,
         );
-        // A performer-name query also returns tracks by unrelated acts that
-        // merely share the word ("Villian" by a random uploader). Only
-        // recordings actually credited to the seed artist are candidates.
-        addCandidates(
-          results.where((t) => _creditsSeed(t, artist, profile)),
-        );
-      } catch (_) {}
+        return results.where((t) => _creditsSeed(t, artist, profile)).toList();
+      } catch (_) {
+        return const [];
+      }
     }
 
-    final anchor = _discoveryAnchor(favorites, history, profile);
-    Future<void> collectDiscovery() async {
-      if (anchor == null) return;
+    Future<List<MediaTrack>> collectDiscovery(MediaTrack anchor) async {
       try {
-        final related = await _resolver.relatedTracks(anchor, limit: 24);
-        // A related feed suggests compositions; it never puts its own
-        // uploads into the queue. Only official cards of those compositions
-        // get through (or nothing when no official release exists).
-        final cards = await _resolver.officialCardsForBatch(
-          related,
-          maxChecks: 12,
-        );
-        addCandidates(cards);
-      } catch (_) {}
+        final related = await _resolver.relatedTracks(anchor, limit: 18);
+        return await _resolver.officialCardsForBatch(related, maxChecks: 8);
+      } catch (_) {
+        return const [];
+      }
     }
 
-    await Future.wait<void>([
-      for (final artist in artistSeeds) collectArtistSeed(artist),
-      collectDiscovery(),
-    ]);
-
-    var canonicalPool = await _resolver.officialCardsForBatch(
-      candidatePool,
-      maxChecks: 16,
+    final anchors = _discoveryAnchors(
+      favorites,
+      history,
+      profile,
+      dislikedArtists,
     );
-    if (canonicalPool.length < 10) {
+    final batches = await Future.wait<List<MediaTrack>>([
+      for (final artist in artistSeeds) collectArtistSeed(artist),
+      for (final anchor in anchors) collectDiscovery(anchor),
+    ]);
+    final evidence = <String, double>{};
+    final candidatePool = <MediaTrack>[];
+    for (var batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+      final batch = batches[batchIndex];
+      final isRelated = batchIndex >= artistSeeds.length;
+      for (var rank = 0; rank < batch.length; rank++) {
+        final track = batch[rank];
+        final key = _titleArtistKey(track);
+        final relevance = (isRelated ? 1.0 : 0.75) / (1 + rank * 0.10);
+        evidence.update(
+          key,
+          (old) => max(old, relevance),
+          ifAbsent: () => relevance,
+        );
+        candidatePool.add(track);
+      }
+    }
+    // Only users without a taste profile need a generic starter. A thin
+    // personal pool should be short rather than padded with random genres.
+    if (candidatePool.isEmpty && profile.isEmpty) {
       for (final starter in _genericStarters) {
         try {
-          final fallbacks = await _resolver.search(
-            query: starter,
-            includeSoundCloud: true,
-            includeSpotify: true,
+          candidatePool.addAll(
+            await _resolver.search(
+              query: starter,
+              includeSoundCloud: true,
+              includeSpotify: true,
+            ),
           );
-          addCandidates(fallbacks);
         } catch (_) {}
-        if (candidatePool.length >= 25) break;
       }
-      canonicalPool = await _resolver.officialCardsForBatch(
-        candidatePool,
-        maxChecks: 16,
-      );
     }
-
-    final eligible = canonicalPool
+    final canonicalPool = await _resolver.officialCardsForBatch(
+      _dedupe(candidatePool),
+      maxChecks: 16,
+    );
+    final eligible = _dedupe(canonicalPool)
         .where(
           (track) => _isRecommendable(
             track,
             dislikedArtists: dislikedArtists,
             blockedIds: blockedIds,
             blockedKeys: blockedKeys,
+            profile: profile,
           ),
         )
         .toList();
     if (eligible.isEmpty) return const [];
 
-    // 3. Dynamic Alpha, Beta, Gamma weights: niche sessions with long tracks
-    // favor acoustic resonance (Beta), mainstream sessions favor the
-    // collaborative graph (Alpha).
-    final avgSessionDurationSec = _avgSessionSeconds(history);
-    final isNicheSession =
-        avgSessionDurationSec > 300 ||
-        artistSeeds.any((seed) {
-          final lower = seed.toLowerCase();
-          return lower.contains('phonk') || lower.contains('ambient');
-        });
-    final alpha = isNicheSession ? 0.25 : 0.50; // Sim_collab
-    final beta = isNicheSession ? 0.50 : 0.25; // Sim_audio
-    const gamma = 0.25; // Seq_trans
-    const epsilon = 0.28; // Explore
-
-    final totalHistorySize = max(1, history.length);
-    final lastPlayedArtists = history.isEmpty
-        ? const <String>{}
-        : _artistKeysOf(history.first);
-    final recentArtists = <String>{
-      for (final track in history.take(3)) ..._artistKeysOf(track),
-    };
-    final hour = now.hour;
-
-    // 4. Score each candidate for the listener at this moment.
+    // Duration and words in a title do not reveal genre, tempo or mood.
+    // Prefer actual listening signals, then source-provided related ranking.
+    // Novelty has to come from related evidence, not the size of history.
     final scoredCandidates = <_ScoredTrack>[];
     for (final track in eligible) {
-      final creditKeys = _artistKeysOf(track);
-
-      // A. Core compatibility
-      // 1. Sim_collab: overlap with the listener's favorite/history artists
-      final simCollab =
-          (_affinityOf(track, profile) / 10.0).clamp(0.0, 1.0);
-
-      // 2. Sim_audio: duration resonance with the current listening session
-      final trackDurSec = track.duration.inSeconds;
-      final simAudio = trackDurSec <= 0
-          ? 0.6
-          : exp(
-              -(trackDurSec - avgSessionDurationSec).abs() /
-                  max(60, avgSessionDurationSec),
-            ).clamp(0.1, 1.0);
-
-      // 3. Seq_trans: continuity with the last track + time-of-day fit
-      double seqTrans = 0.5;
-      if (lastPlayedArtists.any(creditKeys.contains)) {
-        seqTrans += 0.3; // artist continuity
-      }
-      final titleLower = track.title.toLowerCase();
-      if ((hour >= 22 || hour < 6) &&
-          (titleLower.contains('night') ||
-              titleLower.contains('lo-fi') ||
-              titleLower.contains('phonk') ||
-              titleLower.contains('chill'))) {
-        seqTrans += 0.25;
-      } else if (hour >= 6 &&
-          hour < 12 &&
-          (titleLower.contains('acoustic') ||
-              titleLower.contains('morning') ||
-              titleLower.contains('pop'))) {
-        seqTrans += 0.2;
-      }
-      seqTrans = seqTrans.clamp(0.1, 1.0);
-
-      final compatibilityCore =
-          (alpha * simCollab) + (beta * simAudio) + (gamma * seqTrans);
-
-      // B. Multi-task engagement multiplier: Phi_reward(u, i)
-      final trackPlays = _playsOf(track, profile);
-      var phiReward = 1.0;
-      if (trackPlays >= 2) phiReward += 1.8; // repeat / favorite factor
-
-      // C. Fatigue & freshness: recently played artists rest for a while
-      final psiFatigue =
-          recentArtists.any(creditKeys.contains) ? 0.65 : 1.0;
-
-      // D. Exploration bonus: UCB over unfamiliar artists, damped for known
-      final knownArtist =
-          creditKeys.any(profile.affinity.containsKey);
-      final novelty = knownArtist ? 0.2 : 1.0;
-      final ucb = sqrt(
-        (2.0 * log(totalHistorySize + 2)) / (trackPlays + 1.0),
-      );
-      final exploreTerm = epsilon * ucb * novelty;
-
+      final affinity = _affinityOf(track, profile);
+      final normalizedAffinity = affinity / (affinity.abs() + 4);
+      final relevance = evidence[_titleArtistKey(track)] ?? 0.30;
+      final quality = RecordingAuthenticity.assess(track).isOfficial
+          ? 0.15
+          : 0.0;
+      final familiarity = _playsOf(track, profile).clamp(0, 12) / 12;
       final score =
-          (compatibilityCore * phiReward * psiFatigue) + exploreTerm;
+          0.95 * normalizedAffinity +
+          0.85 * relevance +
+          quality +
+          (affinity > 0 ? 0.10 * familiarity : 0.0);
       scoredCandidates.add(_ScoredTrack(track: track, score: score));
     }
-
-    scoredCandidates.sort((a, b) => b.score.compareTo(a.score));
+    scoredCandidates.sort((a, b) {
+      final score = b.score.compareTo(a.score);
+      return score != 0
+          ? score
+          : _providerKey(a.track).compareTo(_providerKey(b.track));
+    });
     return _applyDjCurator(
       scoredCandidates.map((s) => s.track).toList(),
       limit: limit,
     );
   }
 
-  /// Picks the strongest already-known recording as the seed for related
-  /// discovery: favorites first, then history, by artist affinity.
-  static MediaTrack? _discoveryAnchor(
+  /// Distinct favorite/recent artists avoid building discovery around just
+  /// one recording. Skip hidden, disliked and negatively rated anchors.
+  List<MediaTrack> _discoveryAnchors(
     List<MediaTrack> favorites,
     List<MediaTrack> history,
     _TasteProfile profile,
+    Set<String> disliked,
   ) {
-    MediaTrack? best;
-    var bestWeight = 0.0;
-    for (final track in [...favorites, ...history]) {
-      final weight = _affinityOf(track, profile);
-      if (weight > bestWeight) {
-        bestWeight = weight;
-        best = track;
-      }
+    final hidden = _storage.getHiddenSongs();
+    final pool = _dedupe([...favorites, ...history])
+        .where(
+          (track) =>
+              _affinityOf(track, profile) > 0 &&
+              !hidden.contains(_titleArtistKey(track)) &&
+              !_artistKeysOf(track).any(disliked.contains) &&
+              !_negativeTrack(track, profile),
+        )
+        .toList();
+    pool.sort(
+      (a, b) => _affinityOf(b, profile).compareTo(_affinityOf(a, profile)),
+    );
+    final seenArtists = <String>{};
+    final out = <MediaTrack>[];
+    for (final track in pool) {
+      final artists = _artistKeysOf(track);
+      if (artists.any(seenArtists.contains)) continue;
+      seenArtists.addAll(artists);
+      out.add(track);
+      if (out.length == 3) break;
     }
-    return best;
+    return out;
   }
 
-  static int _avgSessionSeconds(List<MediaTrack> history) {
-    final durations = history
-        .take(5)
-        .map((t) => t.duration.inSeconds)
-        .where((seconds) => seconds > 30)
+  /// Exact negative feedback remains useful after a song leaves recent history.
+  static bool _negativeTrack(MediaTrack track, _TasteProfile profile) =>
+      (profile.feedback['${track.artist.toLowerCase().trim()}|${track.title.toLowerCase().trim()}'] ??
+          0) <
+      0;
+
+  static List<MediaTrack> _dedupe(Iterable<MediaTrack> tracks) {
+    final bySong = <String, MediaTrack>{};
+    for (final track in tracks) {
+      final key = _titleArtistKey(track);
+      final old = bySong[key];
+      if (old == null ||
+          (!RecordingAuthenticity.assess(old).isOfficial &&
+              RecordingAuthenticity.assess(track).isOfficial)) {
+        bySong[key] = track;
+      }
+    }
+    final seenIds = <String>{};
+    return bySong.values
+        .where((track) => seenIds.add(_providerKey(track)))
         .toList();
-    if (durations.isEmpty) return 210;
-    return durations.fold<int>(0, (a, b) => a + b) ~/ durations.length;
   }
 
   /// Preserve the source's related-track ranking within each group. Space
@@ -602,7 +567,7 @@ class RecommendationService {
       ..._storage.getHistory().map(_titleArtistKey),
     };
     final quality = RecommendationQuality.current;
-    final pool = candidates.where((track) {
+    final pool = _dedupe(candidates).where((track) {
       if (_resolver.isReportedReupload(track)) return false;
       final assessment = RecordingAuthenticity.assess(track);
       if (!RecordingAuthenticity.isAcceptableForRecommendation(
@@ -612,7 +577,9 @@ class RecommendationService {
       )) {
         return false;
       }
-      return !_artistKeysOf(track).any(disliked.contains) &&
+      return !_negativeTrack(track, profile) &&
+          _affinityOf(track, profile) >= -1.5 &&
+          !_artistKeysOf(track).any(disliked.contains) &&
           seen.add(_titleArtistKey(track));
     }).toList();
     final recent = queue.reversed.take(3).map(_artistKeysOf).toList();
@@ -627,8 +594,9 @@ class RecommendationService {
         for (var back = 0; back < recent.length; back++) {
           if (artists.any(recent[back].contains)) cost += (3 - back) * 9;
         }
-        if (batch.length % 4 == 3 && artists.any(profile.affinity.containsKey)) {
-          cost += 12;
+        if (batch.length % 4 == 3 &&
+            artists.any(profile.affinity.containsKey)) {
+          cost += 3;
         }
         if (cost < best) {
           best = cost;
@@ -649,6 +617,7 @@ class RecommendationService {
     required Set<String> dislikedArtists,
     required Set<String> blockedIds,
     required Set<String> blockedKeys,
+    required _TasteProfile profile,
   }) {
     final credits = ArtistIdentity.credits(track.artist);
     if (credits.isEmpty) return false;
@@ -659,6 +628,9 @@ class RecommendationService {
     }
     if (blockedIds.contains(_providerKey(track))) return false;
     if (blockedKeys.contains(_titleArtistKey(track))) return false;
+    if (_negativeTrack(track, profile) || _affinityOf(track, profile) < -1.5) {
+      return false;
+    }
     // Self-titled recordings ("Villian" by Villian) answer a seed query
     // perfectly yet carry no discovery value.
     if (ArtistIdentity.isSelfTitled(track)) return false;
@@ -680,9 +652,8 @@ class RecommendationService {
     return true;
   }
 
-  /// DJ-curator post-processing: preserves score order while enforcing DPP
-  /// diversification (same artist spread at least 3-4 tracks apart) and
-  /// eliminating abrupt duration jumps.
+  /// Moderate artist spacing without moving weak candidates past dozens of
+  /// stronger ones.
   List<MediaTrack> _applyDjCurator(
     List<MediaTrack> rawCandidates, {
     required int limit,
@@ -696,8 +667,6 @@ class RecommendationService {
     curatedQueue.add(remainingPool.removeAt(0));
 
     while (curatedQueue.length < limit && remainingPool.isNotEmpty) {
-      final prevTrack = curatedQueue.last;
-
       var bestCandidateIdx = -1;
       var bestPenalty = double.infinity;
 
@@ -705,20 +674,12 @@ class RecommendationService {
         final candidate = remainingPool[i];
         var penalty = i.toDouble(); // Preserves general score ordering
 
-        // Determinantal Point Process (DPP): penalize recent artists.
+        // Penalize recent artists, but not enough to swamp relevance.
         for (var back = 0; back < min(3, curatedQueue.length); back++) {
           final past = curatedQueue[curatedQueue.length - 1 - back];
           if (_sharesArtist(candidate, past)) {
-            penalty += (3 - back) * 15.0;
+            penalty += (3 - back) * 3.0;
           }
-        }
-
-        // Markov tempo / duration smoothing: penalize extreme jumps (> 2.5x).
-        final prevSec = max(60, prevTrack.duration.inSeconds);
-        final candSec = max(60, candidate.duration.inSeconds);
-        final ratio = candSec / prevSec;
-        if (ratio > 2.5 || ratio < 0.4) {
-          penalty += 8.0;
         }
 
         if (penalty < bestPenalty) {

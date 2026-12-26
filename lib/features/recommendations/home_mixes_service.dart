@@ -4,7 +4,7 @@ import '../extractor/models/media_track.dart';
 import 'recommendation_service.dart';
 
 /// A ready-to-play themed mix: a seed query for the catalog search and a
-/// stable per-mix shuffle of the resulting tracks.
+/// relevance-ranked sequence of resulting tracks.
 class HomeMix {
   final String id;
   final String seedQuery;
@@ -55,10 +55,9 @@ class HomeMixesService {
   }
 
   /// Tracks for a mix card. Personal mixes draw from the listener's profile;
-  /// themed mixes blend a mood query with the listener's top artists, the way
-  /// the wave does, and fall back to the personal pool when the query yields
-  /// nothing. Everything is shuffled with a stable weekly seed so reopening
-  /// the same mix shows the same track order.
+  /// Themed mixes preserve mood-query relevance and fall back to the personal
+  /// pool when the query yields nothing. The ranked order remains intact;
+  /// weekly gets only a small stable rotation near the top.
   Future<List<MediaTrack>> mixTracks(HomeMix mix, {int limit = 30}) async {
     List<MediaTrack> tracks;
     if (mix.seedQuery.isEmpty) {
@@ -69,7 +68,7 @@ class HomeMixesService {
           .timeout(const Duration(seconds: 20), onTimeout: () => const []);
       if (tracks.isEmpty) tracks = await _personal(limit: limit);
     }
-    return _stableShuffle(tracks, mix.id);
+    return mix.id == 'weekly' ? _weeklyRotation(tracks) : tracks;
   }
 
   /// Drops cached pools so the next tap rebuilds mixes from fresh data.
@@ -92,13 +91,10 @@ class HomeMixesService {
     return future;
   }
 
-  List<MediaTrack> _stableShuffle(List<MediaTrack> tracks, String salt) {
+  List<MediaTrack> _weeklyRotation(List<MediaTrack> tracks) {
     if (tracks.length < 2) return tracks;
-    final seed = salt.codeUnits.fold<int>(
-      _weekNumber(DateTime.now()),
-      (acc, c) => acc * 31 + c,
-    );
-    final shuffled = List<MediaTrack>.from(tracks)..shuffle(Random(seed));
-    return shuffled;
+    final offset =
+        1 + _weekNumber(DateTime.now()) % (tracks.length == 2 ? 1 : 2);
+    return [...tracks.skip(offset), ...tracks.take(offset)];
   }
 }

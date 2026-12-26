@@ -348,6 +348,8 @@ void main() {
       220,
       scrollable: scrollable,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('mix-card-night')));
+    await tester.pumpAndSettle();
     expect(find.text('Ночной драйв'), findsOneWidget);
     expect(find.text('Фонк и ночные трассы'), findsOneWidget);
 

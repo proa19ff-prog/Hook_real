@@ -72,7 +72,7 @@ void main() {
         storage: storage,
         resolver: _StubResolver({
           'Madk1d': [_track('m1', artist: 'Madk1d')],
-          'Odezza': [_track('o1', artist: 'Odezza')],
+          'Odezza': [_track('o1', artist: 'Odezza', title: 'New Song')],
         }),
       );
       final picks = await recommender.getPersonalizedRecommendations(

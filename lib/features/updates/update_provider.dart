@@ -74,6 +74,7 @@ class UpdateNotifier extends StateNotifier<UpdateState> {
   /// Manual check from the settings screen. [force] bypasses the 6-hour
   /// gate used by the silent startup check.
   Future<void> check({bool force = true}) async {
+    if (!force && !service.shouldAutoCheck()) return;
     if (state.stage == UpdateStage.checking ||
         state.stage == UpdateStage.downloading) {
       return;

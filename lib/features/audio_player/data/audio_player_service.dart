@@ -157,6 +157,9 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   PlayerLoopMode _loopMode = PlayerLoopMode.off;
   bool _isShuffle = false;
   bool _waveActive = false;
+  bool _explicitWave = false;
+  bool get _allowAutomaticWave =>
+      !_isShuffle && _loopMode == PlayerLoopMode.off;
   MediaTrack? _waveSeed;
   String? _playbackContext;
   int _waveGeneration = 0;
@@ -403,7 +406,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   /// Resolves the next queue item in the background so skipping is instant.
   void _prefetchNext() {
     if (_currentIndex >= _queue.length - 3) {
-      if (!_waveActive && _currentTrack != null) {
+      if (!_waveActive && _allowAutomaticWave && _currentTrack != null) {
         _waveActive = true;
         _waveSeed = _currentTrack;
         _playbackContext =
@@ -497,6 +500,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     Duration position,
   ) async {
     _waveActive = false;
+    _explicitWave = false;
     _waveSeed = null;
     _waveSeen.clear();
     _playbackContext = null;
@@ -512,7 +516,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     if (_queue.isNotEmpty) {
       final current = _queue[_currentIndex];
       // Let the selected track start before radio fans out to other sources.
-      if (_queue.length <= 1) {
+      if (_queue.length <= 1 && _allowAutomaticWave) {
         _waveActive = true;
         _waveSeed = current;
         _waveSeen.add(TrackWaveService.trackKey(current));
@@ -1054,6 +1058,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _waveExtension = null;
     _waveSeen.clear();
     _waveActive = false;
+    _explicitWave = false;
     _waveSeed = null;
     _playbackContext = contextLabel;
     _queue
@@ -1068,6 +1073,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     final currentIsSeed = _currentTrack?.id == seed.id &&
         _currentTrack?.source == seed.source && _player.playing;
     _waveActive = true;
+    _explicitWave = true;
     _waveSeed = seed;
     _playbackContext = '${_strings.waveContextPrefix}: ${seed.title}';
     _waveGeneration++;
@@ -1330,6 +1336,13 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     if (_keepSessionAlive && _player.processingState == ProcessingState.idle) {
       return;
     }
+    final track = _currentTrack;
+    if (track != null && _resumeTimer == null &&
+        _player.processingState != ProcessingState.idle) {
+      // A periodic checkpoint stopped while paused. Re-arm it before play(),
+      // whose future completes only at the next pause or end of playback.
+      _saveResumeState(track);
+    }
     await _player.play();
   }
 
@@ -1368,6 +1381,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
     _waveGeneration++;
     _waveExtension = null;
     _waveActive = false;
+    _explicitWave = false;
     _waveSeed = null;
     _waveSeen.clear();
     _playbackContext = null;
@@ -1460,12 +1474,26 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
         _loopMode = PlayerLoopMode.off;
         break;
     }
+    _stopAutomaticWaveForQueueMode();
     _notifyQueue();
   }
 
   void toggleShuffle() {
     _isShuffle = !_isShuffle;
+    _stopAutomaticWaveForQueueMode();
     _notifyQueue();
+  }
+
+  void _stopAutomaticWaveForQueueMode() {
+    // Loop/shuffle the visible queue. Keep an explicitly started radio
+    // session, but discard in-flight extensions of an automatic one.
+    if (_allowAutomaticWave || _explicitWave || !_waveActive) return;
+    _waveGeneration++;
+    _waveExtension = null;
+    _waveActive = false;
+    _waveSeed = null;
+    _playbackContext = null;
+    _waveSeen.clear();
   }
 
   Future<void> togglePlayPause() async {
@@ -1490,7 +1518,7 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
       unawaited(_storageService?.recordListen(TrackWaveService.trackKey(track), finished: false));
     }
     if (_currentIndex + 1 >= _queue.length) {
-      if (!_waveActive && _currentTrack != null) {
+      if (!_waveActive && _allowAutomaticWave && _currentTrack != null) {
         _waveActive = true;
         _waveSeed = _currentTrack;
         _playbackContext =
@@ -1598,6 +1626,8 @@ class AudioPlayerService extends audio_service.BaseAudioHandler
   }
 
   Future<void> dispose() async {
+    _resumeTimer?.cancel();
+    _resumeTimer = null;
     _playRequestId++;
     _runtimeErrorHandler = null;
     _fallbackDownloadToken?.cancel('Player disposed');

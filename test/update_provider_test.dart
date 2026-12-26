@@ -16,12 +16,17 @@ AppUpdate _update() => const AppUpdate(
     );
 
 class _FakeService extends UpdateService {
-  _FakeService(this.update);
+  _FakeService(this.update, {this.autoCheck = true});
 
   final AppUpdate? update;
+  final bool autoCheck;
 
   @override
-  Future<AppUpdate?> check({bool force = true}) async => update;
+  bool shouldAutoCheck({DateTime? now}) => autoCheck;
+
+  @override
+  Future<AppUpdate?> check({bool force = true}) async =>
+      force || autoCheck ? update : null;
 }
 
 class _ApkAdapter implements HttpClientAdapter {
@@ -92,6 +97,37 @@ void main() {
     await container.read(updateProvider.notifier).check();
     expect(container.read(updateProvider).stage, UpdateStage.available);
     expect(container.read(updateProvider).update!.version, '0.4.0');
+  });
+
+  test('skipped automatic check preserves known update availability', () async {
+    final notifier = UpdateNotifier(
+      service: _FakeService(_update(), autoCheck: false),
+      installer: (_) async => 'started',
+    );
+    addTearDown(notifier.dispose);
+    await notifier.check();
+    expect(notifier.state.stage, UpdateStage.available);
+    await notifier.check(force: false);
+    expect(notifier.state.stage, UpdateStage.available);
+  });
+
+  test('rate-limited release check is a failure, not up-to-date', () async {
+    final dio = Dio();
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      handler.resolve(Response<Map<String, dynamic>>(
+        requestOptions: options,
+        statusCode: 429,
+        data: {'message': 'rate limited'},
+      ));
+    }));
+    final notifier = UpdateNotifier(
+      service: UpdateService(dio: dio),
+      installer: (_) async => 'started',
+    );
+    addTearDown(notifier.dispose);
+    await notifier.check();
+    expect(notifier.state.stage, UpdateStage.failed);
+    expect(notifier.state.failure, 'check');
   });
 
   test('download writes the apk, then hands off to the installer',

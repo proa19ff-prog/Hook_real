@@ -366,6 +366,7 @@ class SyncEngine {
         }
       });
     }
+    _lastLocal = _localEnvelopes();
   }
 
   static const Set<String> _tombstoneTargets = {
@@ -577,6 +578,9 @@ class SyncEngine {
     if (_tombstoneTargets.contains(key)) {
       _recordTombstones(key, t);
     }
+    // Remember each mutation, including additions that are removed before
+    // the next network push, without masking changes to other keys.
+    _lastLocal?[key] = {'t': t, 'v': _readPayload(key)};
     _persistMeta();
   }
 
@@ -644,7 +648,6 @@ class SyncEngine {
   Future<Map<String, Object?>> push() async {
     final envelopes = _localEnvelopes();
     await transport.saveSnapshot(envelopes);
-    _lastLocal = envelopes;
     return envelopes;
   }
 

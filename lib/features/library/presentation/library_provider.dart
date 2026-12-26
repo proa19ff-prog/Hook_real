@@ -174,7 +174,7 @@ class PlaylistsNotifier
         final playlists = _storage.getPlaylists();
         final tracks = playlists[name];
         if (tracks == null) continue;
-        var changed = false;
+        final covers = <(TrackSource, String), String>{};
         var failures = 0;
         for (final index in target.value) {
           if (index >= tracks.length) continue;
@@ -235,17 +235,31 @@ class PlaylistsNotifier
             }
           }
           if (artwork.isNotEmpty) {
-            tracks[index] = track.copyWith(artworkUrl: artwork);
-            changed = true;
+            covers[(track.source, track.id)] = artwork;
           }
           // Be polite to the catalog when resolving a long list.
           await Future<void>.delayed(const Duration(milliseconds: 120));
         }
         // A playlist where every lookup failed is not "done": the next tab
         // visit gets another chance once the network cooperates.
+        // Lookups can finish after the playlist was edited or deleted. Only
+        // patch missing art on matching tracks in the latest stored list.
+        final latest = _storage.getPlaylists()[name];
+        if (latest == null) continue;
+        var changed = false;
+        for (var i = 0; i < latest.length; i++) {
+          final track = latest[i];
+          final cover = covers[(track.source, track.id)];
+          if (cover == null ||
+              ArtworkService.isUsable(TrackArtwork.getHighResUrl(track.artworkUrl))) {
+            continue;
+          }
+          latest[i] = track.copyWith(artworkUrl: cover);
+          changed = true;
+        }
         if (changed || failures == 0) _backfilledNames.add(name);
         if (changed) {
-          await _storage.savePlaylist(name, tracks);
+          await _storage.savePlaylist(name, latest);
           if (mounted) state = _storage.getPlaylists();
         }
       }

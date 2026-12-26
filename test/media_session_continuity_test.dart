@@ -5,11 +5,13 @@ import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hook/core/storage/audio_cache_manager.dart';
+import 'package:hook/core/storage/local_storage_service.dart';
 import 'package:hook/features/audio_player/data/audio_player_service.dart';
 import 'package:hook/features/extractor/models/media_track.dart';
 import 'package:hook/features/extractor/models/resolved_stream.dart';
 import 'package:hook/features/extractor/stream_resolver.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 MediaTrack _track(String id) => MediaTrack(
   id: id,
@@ -26,6 +28,9 @@ class _FakePlayer extends AudioPlayer {
   final states = StreamController<PlayerState>.broadcast();
   final events = StreamController<PlaybackEvent>.broadcast();
   final loaded = <Uri>[];
+  Duration testPosition = Duration.zero;
+  @override
+  Duration get position => testPosition;
   bool _playing = false;
   ProcessingState _processing = ProcessingState.idle;
 
@@ -173,6 +178,60 @@ bool _sessionStayedAlive(List<audio_service.PlaybackState> states) => states
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final shuffle in [false, true]) {
+    test('${shuffle ? 'shuffle' : 'repeat all'} stays in the queue at its end', () async {
+      final player = _FakePlayer();
+      final service = AudioPlayerService(
+        player: player, resolver: _StubResolver(), cacheManager: _NoCache(),
+      );
+      addTearDown(service.dispose);
+      await service.setQueue([_track('first'), _track('last')], startIndex: 1);
+      // A short queue is already warming up an automatic radio continuation.
+      expect(service.waveActive, isTrue);
+      if (shuffle) {
+        service.toggleShuffle();
+      } else {
+        service.toggleLoopMode();
+      }
+      await service.next(auto: true);
+      expect(service.currentTrack?.id, 'first');
+      expect(service.waveActive, isFalse);
+      expect(service.trackQueue.map((track) => track.id), ['first', 'last']);
+    });
+  }
+
+  test('resume checkpoints continue after a pause outlasts their timer', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final player = _FakePlayer();
+    final service = AudioPlayerService(
+      player: player, resolver: _StubResolver(), cacheManager: _NoCache(),
+      storageService: storage,
+    );
+    addTearDown(service.dispose);
+    late void Function() tick;
+    await runZoned(() async {
+      await service.setQueue([_track('first'), _track('second')]);
+      player.testPosition = const Duration(seconds: 21);
+      tick();
+      expect(storage.getResumeState()?['positionMs'], 21000);
+      await service.pause();
+      tick();
+      await service.play();
+      player.testPosition = const Duration(seconds: 61);
+      tick();
+      expect(storage.getResumeState()?['positionMs'], 61000);
+    }, zoneSpecification: ZoneSpecification(
+      createPeriodicTimer: (self, parent, zone, period, callback) {
+        final timer = parent.createPeriodicTimer(zone, period, callback);
+        if (period == const Duration(seconds: 15)) {
+          tick = () { if (timer.isActive) callback(timer); };
+        }
+        return timer;
+      },
+    ));
+  });
 
   test('switching tracks never ends the media session in between', () async {
     final player = _FakePlayer();

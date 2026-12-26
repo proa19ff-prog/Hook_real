@@ -62,29 +62,29 @@ class UpdateService {
   /// [force] skips the interval gate (the manual "check" button).
   Future<AppUpdate?> check({bool force = true}) async {
     if (!force && !shouldAutoCheck()) return null;
-    try {
-      final response = await _dio
-          .get<Map<String, dynamic>>(
-            repoApiUrl,
-            options: Options(
-              validateStatus: (status) => status != null && status < 500,
-              headers: {
-                'Accept': 'application/vnd.github+json',
-                'User-Agent': 'Hook-Music-Player/1.0',
-              },
-            ),
-          )
-          .timeout(const Duration(seconds: 12));
-      if (response.statusCode != 200 || response.data == null) return null;
-      final update = parseRelease(response.data!);
-      await _rememberCheck();
-      if (update == null) return null;
-      final info = await _packageInfo();
-      if (isNewerVersion(update.version, info.version)) return update;
-      return null;
-    } catch (_) {
-      return null;
+    final response = await _dio
+        .get<Map<String, dynamic>>(
+          repoApiUrl,
+          options: Options(
+            headers: {
+              'Accept': 'application/vnd.github+json',
+              'User-Agent': 'Hook-Music-Player/1.0',
+            },
+          ),
+        )
+        .timeout(const Duration(seconds: 12));
+    if (response.statusCode != 200 || response.data == null) {
+      throw StateError('Update check returned an invalid response.');
     }
+    final update = parseRelease(response.data!);
+    if (update != null) {
+      final info = await _packageInfo();
+      await _rememberCheck();
+      if (isNewerVersion(update.version, info.version)) return update;
+    } else {
+      await _rememberCheck();
+    }
+    return null;
   }
 
   /// Picks the release payload: tag becomes the version, the APK asset for

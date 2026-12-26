@@ -168,6 +168,30 @@ void main() {
       expect(transport.saves, isNotEmpty);
     });
 
+    test('deletion before the first pull is not resurrected', () async {
+      final storage = await _storage();
+      await storage.toggleFavorite(_track('existing'));
+      final transport = _FakeTransport();
+      final engine = SyncEngine(
+        storage: storage,
+        transport: transport,
+        clock: nextTime,
+      );
+      await engine.push();
+      final stale = transport.stored;
+      // A new engine is started on app restart; it has not pulled yet.
+      final restarted = SyncEngine(
+        storage: storage,
+        transport: transport,
+        clock: nextTime,
+      );
+      await storage.toggleFavorite(_track('existing'));
+      restarted.onChanged(SyncKeys.favorites);
+      transport.stored = stale;
+      await restarted.pull();
+      expect(storage.getFavorites(), isEmpty);
+    });
+
     test('apply-triggered change events do not recurse into push', () async {
       final storage = await _storage();
       final transport = _FakeTransport()

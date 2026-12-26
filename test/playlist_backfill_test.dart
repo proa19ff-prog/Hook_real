@@ -1,9 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hook/features/artwork/artwork_service.dart';
 import 'package:hook/core/storage/local_storage_service.dart';
 import 'package:hook/features/extractor/models/media_track.dart';
 import 'package:hook/features/extractor/spotify/spotify_catalog_service.dart';
 import 'package:hook/features/library/presentation/library_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _DelayedArtwork extends ArtworkService {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<String?> resolve({
+    required String artist,
+    required String title,
+    Duration? duration,
+  }) async {
+    if (!started.isCompleted) started.complete();
+    await release.future;
+    return 'https://example.com/${Uri.encodeComponent(title)}.jpg';
+  }
+}
 
 class _FakeCatalog extends SpotifyCatalogService {
   int calls = 0;
@@ -62,6 +81,56 @@ void main() {
       storage.getPlaylists()['Liked_Songs']!.first.artworkUrl,
       startsWith('https://example.com/'),
     );
+  });
+
+  test('pending cover lookup does not resurrect a deleted playlist', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
+    await storage.savePlaylist('Mix', [_noArt('a', 'Artist', 'A')]);
+    final artwork = _DelayedArtwork();
+    ArtworkService.instance = artwork;
+    addTearDown(ArtworkService.resetInstance);
+    final notifier = PlaylistsNotifier(storage);
+    addTearDown(notifier.dispose);
+
+    final lookup = notifier.backfillArtwork();
+    await artwork.started.future;
+    await notifier.deletePlaylist('Mix');
+    artwork.release.complete();
+    await lookup;
+    expect(storage.getPlaylists(), isNot(contains('Mix')));
+    expect(notifier.state, isNot(contains('Mix')));
+  });
+
+  test('late covers merge without reverting concurrent playlist edits', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
+    final a = _noArt('a', 'Artist', 'A');
+    final b = _noArt('b', 'Artist', 'B');
+    final c = _noArt('c', 'Artist', 'C');
+    await storage.savePlaylist('Mix', [a, b, c]);
+    final artwork = _DelayedArtwork();
+    ArtworkService.instance = artwork;
+    addTearDown(ArtworkService.resetInstance);
+    final notifier = PlaylistsNotifier(storage);
+    addTearDown(notifier.dispose);
+
+    final lookup = notifier.backfillArtwork();
+    await artwork.started.future;
+    const manual = 'https://example.com/manual.jpg';
+    // Drop b, reverse c/a, replace a's art, add a different source with b's id.
+    await notifier.savePlaylist('Mix', [
+      c.copyWith(title: 'New title'),
+      a.copyWith(artworkUrl: manual),
+      b.copyWith(source: TrackSource.local),
+    ]);
+    artwork.release.complete();
+    await lookup;
+
+    final result = storage.getPlaylists()['Mix']!;
+    expect(result.map((t) => t.title), ['New title', 'A', 'B']);
+    expect(result.map((t) => t.artworkUrl), ['https://example.com/C.jpg', manual, '']);
+    expect(result.last.source, TrackSource.local);
   });
 
   test('playlists with artwork are not touched twice', () async {
